@@ -6,6 +6,8 @@ Portfolio Agent - Modern Portfolio Theory optimization with CVXPY
 import asyncio
 import pickle
 import json
+import os
+import requests
 from datetime import datetime, timedelta
 from typing import Dict, List, Any, Optional, Tuple
 import numpy as np
@@ -102,7 +104,7 @@ class PortfolioAgent:
                 period="1y", 
                 interval="1d",
                 progress=False
-            )['Adj Close']
+            )['Close']  # Use 'Close' since auto_adjust=True by default
             
             if data.empty:
                 logger.warning("Yahoo Finance returned empty data")
@@ -118,24 +120,80 @@ class PortfolioAgent:
             logger.error(f"Yahoo Finance API error: {e}")
             raise
     
+    @circuit_breaker(failure_threshold=3, recovery_timeout=300, name="tiingo_api")
     async def _fetch_tiingo_data(self, assets: List[str]) -> Optional[pd.DataFrame]:
         """Fetch data from Tiingo API (fallback)"""
         try:
-            # This would be implemented with actual Tiingo API calls
-            # For now, we'll simulate the fallback
-            logger.info("Tiingo fallback not fully implemented, using synthetic data")
+            # Get Tiingo API key from environment
+            tiingo_token = os.getenv("TIINGO_API_KEY", "60aac89f037a99e20fa1a49376118af387709ab3")
+            if not tiingo_token:
+                raise ValueError("Tiingo API key not configured")
             
-            # Generate synthetic data for demonstration
-            dates = pd.date_range(end=datetime.now(), periods=252, freq='D')
-            np.random.seed(42)
+            logger.info("Fetching market data from Tiingo API...")
             
-            synthetic_returns = pd.DataFrame(
-                np.random.normal(0.0005, 0.02, (len(dates), len(assets))),
-                index=dates,
-                columns=assets
-            )
+            # Calculate date range (1 year of data)
+            end_date = datetime.now()
+            start_date = end_date - timedelta(days=365)
             
-            return synthetic_returns
+            # Fetch data for each asset
+            all_data = {}
+            for asset in assets:
+                try:
+                    # Tiingo daily prices endpoint
+                    url = f"https://api.tiingo.com/tiingo/daily/{asset}/prices"
+                    headers = {"Authorization": f"Token {tiingo_token}"}
+                    params = {
+                        "startDate": start_date.strftime("%Y-%m-%d"),
+                        "endDate": end_date.strftime("%Y-%m-%d"),
+                        "format": "json"
+                    }
+                    
+                    # Make API request
+                    response = requests.get(url, headers=headers, params=params, timeout=10)
+                    response.raise_for_status()
+                    
+                    data = response.json()
+                    if not data:
+                        logger.warning(f"No data returned for {asset}")
+                        continue
+                    
+                    # Extract adjusted close prices and dates
+                    prices = []
+                    dates = []
+                    for item in data:
+                        if 'adjClose' in item and 'date' in item:
+                            prices.append(item['adjClose'])
+                            dates.append(pd.to_datetime(item['date']))
+                    
+                    if prices:
+                        all_data[asset] = dict(zip(dates, prices))
+                        logger.info(f"Fetched {len(prices)} data points for {asset}")
+                    else:
+                        logger.warning(f"No valid price data for {asset}")
+                        
+                except Exception as e:
+                    logger.warning(f"Failed to fetch data for {asset}: {e}")
+                    continue
+            
+            if not all_data:
+                logger.warning("No data fetched from Tiingo API")
+                return None
+            
+            # Convert to DataFrame
+            df = pd.DataFrame(all_data)
+            
+            # Forward fill missing values and drop rows with all NaN
+            df = df.fillna(method='ffill').dropna()
+            
+            if df.empty:
+                logger.warning("No valid data after processing")
+                return None
+            
+            # Calculate returns
+            returns = df.pct_change().dropna()
+            
+            logger.info(f"Successfully fetched Tiingo data: {returns.shape}")
+            return returns
             
         except Exception as e:
             logger.error(f"Tiingo API error: {e}")
