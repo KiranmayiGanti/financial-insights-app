@@ -1,180 +1,324 @@
-import aiohttp
-import asyncio
-from typing import List, Dict, Any, Optional
-from datetime import datetime, timedelta
+#!/usr/bin/env python3
+"""
+Polygon.io Data Source Service
+Provides access to real-time and historical financial market data
+"""
+
 import logging
+import asyncio
+import aiohttp
+from typing import List, Dict, Any, Optional, Union
+from datetime import datetime, date, timedelta
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
 class PolygonService:
+    """Polygon.io financial data service"""
+    
     def __init__(self):
-        self.base_url = settings.POLYGON_BASE_URL
+        """Initialize Polygon service with API key"""
         self.api_key = settings.POLYGON_API_KEY
-    
-    async def get_real_time_price(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get real-time stock price from Polygon"""
-        if not self.api_key:
-            logger.warning("Polygon API key not configured")
-            return None
+        self.base_url = "https://api.polygon.io"
+        self.session = None
         
-        try:
-            url = f"{self.base_url}/v2/snapshot/locale/us/markets/stocks/tickers/{symbol}"
-            params = {"apikey": self.api_key}
-            
-            async with aiohttp.ClientSession() as session:
-                async with session.get(url, params=params) as response:
-                    if response.status == 200:
-                        data = await response.json()
-                        if data.get("results"):
-                            result = data["results"]
-                            return {
-                                "symbol": symbol,
-                                "price": result.get("c"),  # Close price
-                                "volume": result.get("v"),  # Volume
-                                "open": result.get("o"),    # Open price
-                                "high": result.get("h"),    # High price
-                                "low": result.get("l"),     # Low price
-                                "timestamp": result.get("t"),  # Timestamp
-                                "prev_close": result.get("p"),  # Previous close
-                                "change": result.get("c") - result.get("p") if result.get("c") and result.get("p") else None,
-                                "change_percent": ((result.get("c") - result.get("p")) / result.get("p") * 100) if result.get("c") and result.get("p") else None
-                            }
-                    else:
-                        logger.error(f"Polygon API error: {response.status}")
-                        return None
-        except Exception as e:
-            logger.error(f"Error fetching real-time price from Polygon: {e}")
-            return None
+    async def _get_session(self):
+        """Get or create aiohttp session"""
+        if self.session is None or self.session.closed:
+            self.session = aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=30),
+                headers={
+                    "User-Agent": "FinancialInsightsApp/1.0",
+                    "Accept": "application/json"
+                }
+            )
+        return self.session
     
-    async def get_aggregates(
-        self, 
-        symbol: str, 
-        multiplier: int, 
-        timespan: str, 
-        from_date: str, 
-        to_date: str
-    ) -> Optional[List[Dict[str, Any]]]:
-        """Get aggregated stock data from Polygon"""
-        if not self.api_key:
-            logger.warning("Polygon API key not configured")
-            return None
-        
+    async def close(self):
+        """Close the service session"""
+        if self.session and not self.session.closed:
+            await self.session.close()
+    
+    async def _make_request(self, endpoint: str, params: Dict[str, Any] = None) -> Optional[Dict[str, Any]]:
+        """Make HTTP request to Polygon API"""
         try:
-            url = f"{self.base_url}/v2/aggs/ticker/{symbol}/range/{multiplier}/{timespan}/{from_date}/{to_date}"
-            params = {"apikey": self.api_key}
+            session = await self._get_session()
             
-            async with aiohttp.ClientSession() as session:
-                async with session.get(url, params=params) as response:
-                    if response.status == 200:
-                        data = await response.json()
-                        if data.get("results"):
-                            return [
-                                {
-                                    "timestamp": item.get("t"),
-                                    "open": item.get("o"),
-                                    "high": item.get("h"),
-                                    "low": item.get("l"),
-                                    "close": item.get("c"),
-                                    "volume": item.get("v"),
-                                    "vwap": item.get("vw"),
-                                    "transactions": item.get("n")
-                                }
-                                for item in data["results"]
-                            ]
-                    else:
-                        logger.error(f"Polygon API error: {response.status}")
-                        return None
+            # Add API key to params
+            if params is None:
+                params = {}
+            params["apiKey"] = self.api_key
+            
+            url = f"{self.base_url}{endpoint}"
+            
+            async with session.get(url, params=params) as response:
+                if response.status == 200:
+                    data = await response.json()
+                    return data
+                elif response.status == 429:
+                    logger.warning("Rate limit exceeded, waiting before retry...")
+                    await asyncio.sleep(1)
+                    return await self._make_request(endpoint, params)
+                else:
+                    logger.error(f"API request failed: {response.status} - {await response.text()}")
+                    return None
+                    
         except Exception as e:
-            logger.error(f"Error fetching aggregates from Polygon: {e}")
+            logger.error(f"Request failed: {e}")
             return None
     
-    async def get_company_details(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get company details from Polygon"""
-        if not self.api_key:
-            logger.warning("Polygon API key not configured")
-            return None
-        
-        try:
-            url = f"{self.base_url}/v3/reference/tickers/{symbol}"
-            params = {"apikey": self.api_key}
-            
-            async with aiohttp.ClientSession() as session:
-                async with session.get(url, params=params) as response:
-                    if response.status == 200:
-                        data = await response.json()
-                        if data.get("results"):
-                            result = data["results"]
-                            return {
-                                "symbol": result.get("ticker"),
-                                "company_name": result.get("name"),
-                                "market": result.get("market"),
-                                "locale": result.get("locale"),
-                                "primary_exchange": result.get("primary_exchange"),
-                                "type": result.get("type"),
-                                "active": result.get("active"),
-                                "currency_name": result.get("currency_name"),
-                                "cik": result.get("cik"),
-                                "composite_figi": result.get("composite_figi"),
-                                "share_class_figi": result.get("share_class_figi"),
-                                "market_cap": result.get("market_cap"),
-                                "phone_number": result.get("phone_number"),
-                                "address": result.get("address"),
-                                "description": result.get("description"),
-                                "sic_code": result.get("sic_code"),
-                                "sic_description": result.get("sic_description"),
-                                "ticker_root": result.get("ticker_root"),
-                                "homepage_url": result.get("homepage_url"),
-                                "total_employees": result.get("total_employees"),
-                                "list_date": result.get("list_date"),
-                                "branding": result.get("branding"),
-                                "share_class_shares_outstanding": result.get("share_class_shares_outstanding"),
-                                "weighted_shares_outstanding": result.get("weighted_shares_outstanding")
-                            }
-                    else:
-                        logger.error(f"Polygon API error: {response.status}")
-                        return None
-        except Exception as e:
-            logger.error(f"Error fetching company details from Polygon: {e}")
-            return None
+    # Stock Market Data
+    async def get_stock_details(self, ticker: str) -> Optional[Dict[str, Any]]:
+        """Get detailed information about a stock"""
+        endpoint = f"/v3/reference/tickers/{ticker}"
+        return await self._make_request(endpoint)
     
-    async def get_news(self, symbol: str, limit: int = 10) -> Optional[List[Dict[str, Any]]]:
-        """Get news articles for a symbol from Polygon"""
-        if not self.api_key:
-            logger.warning("Polygon API key not configured")
-            return None
+    async def get_stock_financials(self, ticker: str, period: str = "annual", limit: int = 10) -> Optional[Dict[str, Any]]:
+        """Get financial statements for a stock"""
+        endpoint = f"/v2/reference/financials/{ticker}"
+        params = {
+            "period": period,
+            "limit": limit
+        }
+        return await self._make_request(endpoint, params)
+    
+    async def get_stock_news(self, ticker: str, published_utc: str = None, limit: int = 10) -> Optional[Dict[str, Any]]:
+        """Get news articles for a stock"""
+        endpoint = f"/v2/reference/news"
+        params = {
+            "ticker": ticker,
+            "limit": limit
+        }
+        if published_utc:
+            params["published_utc"] = published_utc
+        return await self._make_request(endpoint, params)
+    
+    async def get_stock_price(self, ticker: str, date: str = None) -> Optional[Dict[str, Any]]:
+        """Get current or historical stock price"""
+        if date:
+            endpoint = f"/v1/open-close/{ticker}/{date}"
+        else:
+            endpoint = f"/v2/snapshot/locale/us/markets/stocks/tickers/{ticker}"
+        return await self._make_request(endpoint)
+    
+    async def get_stock_aggregates(self, ticker: str, multiplier: int = 1, timespan: str = "day", 
+                                  from_date: str = None, to_date: str = None) -> Optional[Dict[str, Any]]:
+        """Get aggregated stock data (OHLCV)"""
+        endpoint = f"/v2/aggs/ticker/{ticker}/range/{multiplier}/{timespan}/{from_date}/{to_date}"
+        return await self._make_request(endpoint)
+    
+    # Market Data
+    async def get_market_status(self) -> Optional[Dict[str, Any]]:
+        """Get current market status (open/closed)"""
+        endpoint = "/v1/marketstatus/now"
+        return await self._make_request(endpoint)
+    
+    async def get_market_holidays(self) -> Optional[Dict[str, Any]]:
+        """Get market holidays"""
+        endpoint = "/v1/marketstatus/upcoming"
+        return await self._make_request(endpoint)
+    
+    async def get_ticker_types(self) -> Optional[Dict[str, Any]]:
+        """Get available ticker types"""
+        endpoint = "/v3/reference/ticker/types"
+        return await self._make_request(endpoint)
+    
+    async def get_ticker_types_v2(self) -> Optional[Dict[str, Any]]:
+        """Get available ticker types (alternative endpoint)"""
+        endpoint = "/v2/reference/types"
+        return await self._make_request(endpoint)
+    
+    # Options Data
+    async def get_options_contracts(self, underlying_asset: str, contract_type: str = None, 
+                                   expiration_date: str = None, strike_price: float = None) -> Optional[Dict[str, Any]]:
+        """Get options contracts for a stock"""
+        endpoint = f"/v3/reference/options/contracts"
+        params = {
+            "underlying_asset": underlying_asset
+        }
+        if contract_type:
+            params["contract_type"] = contract_type
+        if expiration_date:
+            params["expiration_date"] = expiration_date
+        if strike_price:
+            params["strike_price"] = strike_price
+        return await self._make_request(endpoint, params)
+    
+    async def get_options_chain(self, underlying_asset: str, expiration_date: str) -> Optional[Dict[str, Any]]:
+        """Get options chain for a specific expiration"""
+        endpoint = f"/v3/snapshot/options/{underlying_asset}"
+        params = {
+            "expiration_date": expiration_date
+        }
+        return await self._make_request(endpoint, params)
+    
+    # Forex Data
+    async def get_forex_quotes(self, from_currency: str, to_currency: str) -> Optional[Dict[str, Any]]:
+        """Get forex quotes"""
+        endpoint = f"/v2/snapshot/locale/global/markets/forex/tickers/{from_currency}:{to_currency}"
+        return await self._make_request(endpoint)
+    
+    async def get_forex_aggregates(self, from_currency: str, to_currency: str, multiplier: int = 1, 
+                                  timespan: str = "day", from_date: str = None, to_date: str = None) -> Optional[Dict[str, Any]]:
+        """Get aggregated forex data"""
+        endpoint = f"/v2/aggs/ticker/{from_currency}:{to_currency}/range/{multiplier}/{timespan}/{from_date}/{to_date}"
+        return await self._make_request(endpoint)
+    
+    # Crypto Data
+    async def get_crypto_quotes(self, ticker: str) -> Optional[Dict[str, Any]]:
+        """Get crypto quotes"""
+        endpoint = f"/v2/snapshot/locale/global/markets/crypto/tickers/{ticker}"
+        return await self._make_request(endpoint)
+    
+    async def get_crypto_aggregates(self, ticker: str, multiplier: int = 1, timespan: str = "day",
+                                   from_date: str = None, to_date: str = None) -> Optional[Dict[str, Any]]:
+        """Get aggregated crypto data"""
+        endpoint = f"/v2/aggs/ticker/{ticker}/range/{multiplier}/{timespan}/{from_date}/{to_date}"
+        return await self._make_request(endpoint)
+    
+    # Reference Data
+    async def search_tickers(self, search_term: str, type: str = None, market: str = None, 
+                            active: bool = True, limit: int = 10) -> Optional[Dict[str, Any]]:
+        """Search for tickers"""
+        endpoint = "/v3/reference/tickers"
+        params = {
+            "search": search_term,
+            "active": active,
+            "limit": limit
+        }
+        if type:
+            params["type"] = type
+        if market:
+            params["market"] = market
+        return await self._make_request(endpoint, params)
+    
+    async def get_ticker_news(self, ticker: str, published_utc: str = None, order: str = "desc", 
+                              limit: int = 10) -> Optional[Dict[str, Any]]:
+        """Get news for a specific ticker"""
+        endpoint = f"/v2/reference/news"
+        params = {
+            "ticker": ticker,
+            "order": order,
+            "limit": limit
+        }
+        if published_utc:
+            params["published_utc"] = published_utc
+        return await self._make_request(endpoint, params)
+    
+    # Technical Indicators
+    async def get_sma(self, ticker: str, window: int = 20, timespan: str = "day") -> Optional[Dict[str, Any]]:
+        """Get Simple Moving Average"""
+        endpoint = f"/v1/indicators/sma/{ticker}"
+        params = {
+            "window": window,
+            "timespan": timespan
+        }
+        return await self._make_request(endpoint, params)
+    
+    async def get_ema(self, ticker: str, window: int = 20, timespan: str = "day") -> Optional[Dict[str, Any]]:
+        """Get Exponential Moving Average"""
+        endpoint = f"/v1/indicators/ema/{ticker}"
+        params = {
+            "window": window,
+            "timespan": timespan
+        }
+        return await self._make_request(endpoint, params)
+    
+    async def get_rsi(self, ticker: str, window: int = 14, timespan: str = "day") -> Optional[Dict[str, Any]]:
+        """Get Relative Strength Index"""
+        endpoint = f"/v1/indicators/rsi/{ticker}"
+        params = {
+            "window": window,
+            "timespan": timespan
+        }
+        return await self._make_request(endpoint, params)
+    
+    # Bulk Data Operations
+    async def get_bulk_stock_prices(self, tickers: List[str], date: str = None) -> Dict[str, Any]:
+        """Get prices for multiple stocks"""
+        results = {}
+        tasks = []
         
+        for ticker in tickers:
+            if date:
+                task = self.get_stock_price(ticker, date)
+            else:
+                task = self.get_stock_price(ticker)
+            tasks.append(task)
+        
+        responses = await asyncio.gather(*tasks, return_exceptions=True)
+        
+        for i, response in enumerate(responses):
+            ticker = tickers[i]
+            if isinstance(response, Exception):
+                results[ticker] = {"error": str(response)}
+            else:
+                results[ticker] = response
+        
+        return results
+    
+    async def get_bulk_stock_news(self, tickers: List[str], limit_per_ticker: int = 5) -> Dict[str, Any]:
+        """Get news for multiple stocks"""
+        results = {}
+        tasks = []
+        
+        for ticker in tickers:
+            task = self.get_stock_news(ticker, limit=limit_per_ticker)
+            tasks.append(task)
+        
+        responses = await asyncio.gather(*tasks, return_exceptions=True)
+        
+        for i, response in enumerate(responses):
+            ticker = tickers[i]
+            if isinstance(response, Exception):
+                results[ticker] = {"error": str(response)}
+            else:
+                results[ticker] = response
+        
+        return results
+    
+    # Utility Methods
+    def format_date(self, date_obj: Union[date, datetime, str]) -> str:
+        """Format date for Polygon API"""
+        if isinstance(date_obj, str):
+            return date_obj
+        elif isinstance(date_obj, datetime):
+            return date_obj.strftime("%Y-%m-%d")
+        elif isinstance(date_obj, date):
+            return date_obj.strftime("%Y-%m-%d")
+        else:
+            raise ValueError("Invalid date format")
+    
+    def get_trading_dates(self, days: int = 30) -> List[str]:
+        """Get list of trading dates (excluding weekends)"""
+        dates = []
+        current_date = datetime.now()
+        
+        for i in range(days):
+            check_date = current_date - timedelta(days=i)
+            if check_date.weekday() < 5:  # Monday = 0, Friday = 4
+                dates.append(self.format_date(check_date))
+        
+        return dates
+    
+    async def test_connection(self) -> bool:
+        """Test API connection"""
         try:
-            url = f"{self.base_url}/v2/reference/news"
-            params = {
-                "apikey": self.api_key,
-                "ticker": symbol,
-                "limit": limit
-            }
-            
-            async with aiohttp.ClientSession() as session:
-                async with session.get(url, params=params) as response:
-                    if response.status == 200:
-                        data = await response.json()
-                        if data.get("results"):
-                            return [
-                                {
-                                    "id": item.get("id"),
-                                    "publisher": item.get("publisher"),
-                                    "title": item.get("title"),
-                                    "author": item.get("author"),
-                                    "published_utc": item.get("published_utc"),
-                                    "article_url": item.get("article_url"),
-                                    "tickers": item.get("tickers"),
-                                    "image_url": item.get("image_url"),
-                                    "description": item.get("description"),
-                                    "keywords": item.get("keywords")
-                                }
-                                for item in data["results"]
-                            ]
-                    else:
-                        logger.error(f"Polygon API error: {response.status}")
-                        return None
+            result = await self.get_market_status()
+            return result is not None and "status" in result
         except Exception as e:
-            logger.error(f"Error fetching news from Polygon: {e}")
-            return None
+            logger.error(f"Connection test failed: {e}")
+            return False
+    
+    def __enter__(self):
+        return self
+    
+    async def __aenter__(self):
+        return self
+    
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if self.session and not self.session.closed:
+            asyncio.create_task(self.close())
+    
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        await self.close()

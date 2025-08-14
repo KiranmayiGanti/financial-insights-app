@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     
     # API Keys
     TIINGO_API_KEY: str = "60aac89f037a99e20fa1a49376118af387709ab3"  # Default API key
-    POLYGON_API_KEY: Optional[str] = None
+    POLYGON_API_KEY: str = "ULGblaAw1tGPW1ZQER6arT4zVuAo48fE"
     MARKETSTACK_API_KEY: Optional[str] = None
     FINNHUB_API_KEY: Optional[str] = None
     OPENAI_API_KEY: Optional[str] = None
