@@ -84,7 +84,7 @@ class CoreDataIngestionService:
             # Get news articles from NewsAPI
             logger.info("📡 Fetching news articles from NewsAPI...")
             news_data = await self.newsapi_service.get_everything(
-                query="stock market",
+                q="stock market",
                 language="en",
                 page_size=self.max_news_articles
             )
@@ -322,7 +322,8 @@ class CoreDataIngestionService:
         
         # Filter common words that aren't tickers
         common_words = {'THE', 'AND', 'FOR', 'ARE', 'YOU', 'ALL', 'NEW', 'TOP', 'BIG', 'USA'}
-        return list(set([t for t in tickers if t not in common_words])[:10])  # Limit to 10
+        filtered_tickers = [t for t in tickers if t not in common_words]
+        return filtered_tickers[:10]  # Limit to 10
     
     def _extract_sectors(self, content: str) -> List[str]:
         """Extract sectors from content (basic implementation)"""
@@ -366,7 +367,7 @@ class CoreDataIngestionService:
         """Close all service connections"""
         try:
             await self.weaviate_service.close()
-            await self.neo4j_service.close()
+            self.neo4j_service.close()  # Neo4j service close is synchronous
             await self.newsapi_service.close()
         except Exception as e:
             logger.warning(f"Error closing services: {e}")

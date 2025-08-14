@@ -47,7 +47,7 @@ class CrossDatabaseService:
     async def close(self):
         """Close database connections"""
         await self.weaviate_service.close()
-        await self.neo4j_service.close()
+        self.neo4j_service.close()  # Neo4j service close is synchronous
     
     async def __aenter__(self):
         return self
@@ -385,7 +385,7 @@ class CrossDatabaseService:
     
     @circuit_breaker(failure_threshold=3, recovery_timeout=30, name="cross_db_resolve_financial_concept")
     @measure_execution_time
-    async def resolve_financial_concept(self, query: str, complexity_level: str = None) -> CrossDatabaseResult:
+    async def resolve_financial_concept(self, query: str, confidence_threshold: float = 0.7, complexity_level: str = None) -> CrossDatabaseResult:
         """
         Resolve financial concepts using vector search and graph relationships
         

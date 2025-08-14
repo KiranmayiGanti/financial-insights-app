@@ -389,6 +389,70 @@ class SupplementalDataIngestionService:
         
         return {"success": False, "error": "Both ticker sources failed"}
     
+    async def _get_finnhub_company_news(self, symbol: str) -> Dict[str, Any]:
+        """Get company news from Finnhub"""
+        try:
+            news = await self.finnhub_service.get_company_news(symbol)
+            if news and _validate_result(news):
+                return {
+                    "success": True,
+                    "source": "Finnhub",
+                    "articles": news
+                }
+            return {"success": False, "error": "No valid news data"}
+        except Exception as e:
+            logger.debug(f"Finnhub news failed for {symbol}: {e}")
+            return {"success": False, "error": str(e)}
+    
+    async def _get_newsapi_company_news(self, symbol: str) -> Dict[str, Any]:
+        """Get company news from NewsAPI"""
+        try:
+            news = await self.newsapi_service.get_everything(
+                q=f"{symbol} stock",
+                language="en",
+                page_size=20
+            )
+            if news and "articles" in news:
+                return {
+                    "success": True,
+                    "source": "NewsAPI",
+                    "articles": news["articles"]
+                }
+            return {"success": False, "error": "No valid news data"}
+        except Exception as e:
+            logger.debug(f"NewsAPI news failed for {symbol}: {e}")
+            return {"success": False, "error": str(e)}
+    
+    async def _get_polygon_tickers(self) -> Dict[str, Any]:
+        """Get ticker references from Polygon"""
+        try:
+            tickers = await self.polygon_service.get_ticker_reference()
+            if tickers and _validate_result(tickers):
+                return {
+                    "success": True,
+                    "source": "Polygon",
+                    "tickers": tickers
+                }
+            return {"success": False, "error": "No valid ticker data"}
+        except Exception as e:
+            logger.debug(f"Polygon tickers failed: {e}")
+            return {"success": False, "error": str(e)}
+    
+    async def _get_marketstack_tickers(self) -> Dict[str, Any]:
+        """Get ticker references from Marketstack"""
+        try:
+            tickers = await self.marketstack_service.get_tickers()
+            if tickers and _validate_result(tickers):
+                return {
+                    "success": True,
+                    "source": "Marketstack",
+                    "tickers": tickers
+                }
+            return {"success": False, "error": "No valid ticker data"}
+        except Exception as e:
+            logger.debug(f"Marketstack tickers failed: {e}")
+            return {"success": False, "error": str(e)}
+    
     async def _store_tickers_in_neo4j(self, tickers: List[Dict[str, Any]], source: str) -> bool:
         """Store ticker reference data in Neo4j"""
         try:
@@ -519,7 +583,7 @@ class SupplementalDataIngestionService:
         """Close all service connections"""
         try:
             await self.weaviate_service.close()
-            await self.neo4j_service.close()
+            self.neo4j_service.close()  # Neo4j service close is synchronous
             await self.finnhub_service.close()
             await self.newsapi_service.close()
             await self.polygon_service.close()

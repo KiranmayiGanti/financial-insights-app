@@ -394,7 +394,7 @@ class MarketDataIngestionService:
     async def close(self):
         """Close all service connections"""
         try:
-            await self.neo4j_service.close()
+            self.neo4j_service.close()  # Neo4j service close is synchronous
             await self.polygon_service.close()
             await self.marketstack_service.close()
             await self.finnhub_service.close()

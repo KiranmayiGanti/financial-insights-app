@@ -24,6 +24,7 @@ pytest==7.4.3
 pytest-asyncio==0.21.1
 httpx==0.25.2
 openai>=1.6.1
+loguru==0.7.2
 
 # Performance and Monitoring
 psutil==5.9.6
@@ -46,3 +47,7 @@ scipy==1.11.4
 # Financial Data
 alpha-vantage==2.3.1
 polygon-api-client==1.12.3
+
+# FinBERT and Transformers
+torch>=2.0.0
+transformers>=4.30.0

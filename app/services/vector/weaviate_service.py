@@ -136,22 +136,23 @@ class WeaviateService:
     
     async def store_company_profile(
         self,
-        symbol: str,
-        name: str,
-        description: str,
-        sector: str,
+        company_data: Dict[str, Any],
         embedding: List[float]
     ) -> str:
         """Store company profile with embedding"""
         try:
             collection = self.client.collections.get("CompanyProfile")
             
-            # Create properties dict
+            # Extract properties from company data
             properties = {
-                "symbol": symbol,
-                "name": name,
-                "description": description,
-                "sector": sector
+                "symbol": company_data.get("symbol", ""),
+                "name": company_data.get("name", ""),
+                "description": company_data.get("description", ""),
+                "sector": company_data.get("sector", ""),
+                "industry": company_data.get("industry", ""),
+                "country": company_data.get("country", ""),
+                "marketCap": company_data.get("marketCap", 0),
+                "indexedAt": company_data.get("indexedAt", "")
             }
             
             # Insert data
@@ -167,15 +168,53 @@ class WeaviateService:
             logger.error(f"Failed to store company profile: {e}")
             raise
     
+    async def update_company_profile(
+        self,
+        company_id: str,
+        company_data: Dict[str, Any],
+        embedding: List[float]
+    ) -> bool:
+        """Update existing company profile with new data and embedding"""
+        try:
+            collection = self.client.collections.get("CompanyProfile")
+            
+            # Extract properties from company data
+            properties = {
+                "symbol": company_data.get("symbol", ""),
+                "name": company_data.get("name", ""),
+                "description": company_data.get("description", ""),
+                "sector": company_data.get("sector", ""),
+                "industry": company_data.get("industry", ""),
+                "country": company_data.get("country", ""),
+                "marketCap": str(company_data.get("marketCap", 0)),
+                "indexedAt": company_data.get("indexedAt", "")
+            }
+            
+            # Update data
+            collection.data.update(
+                uuid=company_id,
+                properties=properties,
+                vector=embedding
+            )
+            
+            logger.info(f"Company profile updated with ID: {company_id}")
+            return True
+            
+        except Exception as e:
+            logger.error(f"Failed to update company profile: {e}")
+            raise
+    
     async def search_market_news(
         self, 
+        query: Optional[str] = None,
         ticker: Optional[List[str]] = None,
         sectors: Optional[List[str]] = None,
         sentiment_min: Optional[float] = None,
         sentiment_max: Optional[float] = None,
         date_from: Optional[str] = None,
         source: Optional[str] = None,
-        limit: int = 10
+        limit: int = 10,
+        alpha: Optional[float] = None
     ) -> List[Dict[str, Any]]:
         """Search market news with advanced filtering"""
         try:
@@ -191,6 +230,12 @@ class WeaviateService:
             # Apply filters in Python
             filtered_results = []
             for obj in results.objects:
+                # Check query filter first (if provided)
+                if query:
+                    content = obj.properties.get("content", "").lower()
+                    if query.lower() not in content:
+                        continue
+                
                 # Check ticker filter
                 if ticker and not any(t in obj.properties.get("ticker", []) for t in ticker):
                     continue
@@ -340,6 +385,134 @@ class WeaviateService:
             logger.error(f"Failed to perform hybrid search: {e}")
             raise
     
+    async def search_company_profiles(
+        self,
+        query: str,
+        limit: int = 10,
+        alpha: Optional[float] = None
+    ) -> List[Dict[str, Any]]:
+        """Search company profiles by name or description"""
+        try:
+            collection = self.client.collections.get("CompanyProfile")
+            
+            # For now, use simple text search in Python
+            # This will be replaced with proper vector search when vectorizer is configured
+            results = collection.query.fetch_objects(
+                limit=100,  # Fetch more to filter
+                return_properties=["symbol", "name", "description", "sector"]
+            )
+            
+            # Simple text search in Python
+            filtered_results = []
+            query_lower = query.lower()
+            
+            for obj in results.objects:
+                name = obj.properties.get("name", "").lower()
+                description = obj.properties.get("description", "").lower()
+                
+                # Check if query appears in name or description
+                if query_lower in name or query_lower in description:
+                    filtered_results.append(obj)
+                    
+                    # Limit results
+                    if len(filtered_results) >= limit:
+                        break
+            
+            # Format results
+            formatted_results = []
+            for obj in filtered_results:
+                formatted_results.append({
+                    "id": obj.uuid,
+                    "symbol": obj.properties.get("symbol"),
+                    "name": obj.properties.get("name"),
+                    "description": obj.properties.get("description"),
+                    "sector": obj.properties.get("sector"),
+                    "score": obj.score if hasattr(obj, 'score') else None
+                })
+            
+            return formatted_results
+            
+        except Exception as e:
+            logger.error(f"Failed to search company profiles: {e}")
+            raise
+    
+    async def search_market_news_by_query(
+        self,
+        query: str,
+        ticker: Optional[List[str]] = None,
+        sectors: Optional[List[str]] = None,
+        sentiment_min: Optional[float] = None,
+        sentiment_max: Optional[float] = None,
+        date_from: Optional[str] = None,
+        source: Optional[str] = None,
+        limit: int = 10
+    ) -> List[Dict[str, Any]]:
+        """Search market news by query text with filtering"""
+        try:
+            collection = self.client.collections.get("MarketNews")
+            
+            # For now, use simple text search in Python
+            # This will be replaced with proper vector search when vectorizer is configured
+            results = collection.query.fetch_objects(
+                limit=100,  # Fetch more to filter
+                return_properties=["ticker", "content", "source", "publishedDate", "sentimentScore", "sectors"]
+            )
+            
+            # Simple text search in Python
+            filtered_results = []
+            query_lower = query.lower()
+            
+            for obj in results.objects:
+                content = obj.properties.get("content", "").lower()
+                
+                # Check if query appears in content
+                if query_lower in content:
+                    # Apply additional filters
+                    if ticker and not any(t in obj.properties.get("ticker", []) for t in ticker):
+                        continue
+                    
+                    if sectors and not any(s in obj.properties.get("sectors", []) for s in sectors):
+                        continue
+                    
+                    sentiment = obj.properties.get("sentimentScore", 0)
+                    if sentiment_min is not None and sentiment < sentiment_min:
+                        continue
+                    if sentiment_max is not None and sentiment > sentiment_max:
+                        continue
+                    
+                    if date_from:
+                        published_date = obj.properties.get("publishedDate", "")
+                        if isinstance(published_date, str) and published_date < f"{date_from}T00:00:00Z":
+                            continue
+                    
+                    if source and obj.properties.get("source") != source:
+                        continue
+                    
+                    filtered_results.append(obj)
+                    
+                    # Limit results
+                    if len(filtered_results) >= limit:
+                        break
+            
+            # Format results
+            formatted_results = []
+            for obj in filtered_results:
+                formatted_results.append({
+                    "id": obj.uuid,
+                    "ticker": obj.properties.get("ticker"),
+                    "content": obj.properties.get("content"),
+                    "source": obj.properties.get("source"),
+                    "publishedDate": obj.properties.get("publishedDate"),
+                    "sentimentScore": obj.properties.get("sentimentScore"),
+                    "sectors": obj.properties.get("sectors")
+                })
+            
+            return formatted_results
+            
+        except Exception as e:
+            logger.error(f"Failed to search market news by query: {e}")
+            raise
+    
     async def search_companies_by_description(
         self, 
         query: str, 
@@ -485,7 +658,7 @@ class WeaviateService:
                     break
             
             if not target_obj:
-                raise ValueError(f"Company with symbol {target_symbol} not found")
+                raise ValueError(f"Company with symbol '{target_symbol}' not found")
             
             # For now, we'll use a simple approach without vector similarity
             # This will be enhanced when proper vector search is configured
@@ -571,7 +744,8 @@ class WeaviateService:
         complexity_level: Optional[str] = None,
         related_concepts: Optional[List[str]] = None,
         query: Optional[str] = None,
-        limit: int = 10
+        limit: int = 10,
+        alpha: Optional[float] = None
     ) -> List[Dict[str, Any]]:
         """Search financial concepts with advanced filtering"""
         try:
@@ -1195,25 +1369,38 @@ class WeaviateService:
         try:
             collection = self.client.collections.get(collection_name)
             
-            # Get collection info
-            collection_info = collection.config.get()
-            
-            # Get object count
+            # Get collection info - handle different config access patterns
             try:
-                # Query to get total count
+                collection_info = collection.config.get()
+            except AttributeError:
+                # Fallback for different Weaviate client versions
+                collection_info = collection.config
+            
+            # Get object count - simplified approach
+            try:
+                # Try to get a sample of objects to estimate count
                 response = collection.query.fetch_objects(limit=1)
-                # This is a simplified approach - in production you'd want a proper count query
+                # For now, return a placeholder - in production you'd want a proper count query
                 total_objects = 0  # Placeholder for actual count
             except Exception as e:
                 logger.warning(f"Could not get object count for {collection_name}: {e}")
                 total_objects = 0
             
+            # Safely extract properties
+            properties = []
+            try:
+                if hasattr(collection_info, 'properties'):
+                    properties = [prop.name for prop in collection_info.properties]
+                elif isinstance(collection_info, dict) and 'properties' in collection_info:
+                    properties = [prop.get('name', 'unknown') for prop in collection_info['properties']]
+            except Exception as e:
+                logger.warning(f"Could not extract properties: {e}")
+            
             return {
                 "collection_name": collection_name,
                 "total_objects": total_objects,
-                "vectorizer": collection_info.get("vectorizer", "unknown"),
-                "vector_index_config": collection_info.get("vectorIndexConfig", {}),
-                "properties": [prop.name for prop in collection_info.get("properties", [])]
+                "vectorizer": getattr(collection_info, 'vectorizer', 'unknown') if hasattr(collection_info, 'vectorizer') else 'unknown',
+                "properties": properties
             }
             
         except Exception as e:

@@ -111,6 +111,34 @@ class Neo4jGraphService:
         if self.driver:
             self.driver.close()
     
+    async def execute_query(self, query: str, parameters: Dict[str, Any] = None) -> List[Dict[str, Any]]:
+        """Execute a Cypher query and return results"""
+        try:
+            with self.driver.session() as session:
+                if parameters is None:
+                    parameters = {}
+                
+                result = session.run(query, parameters)
+                records = []
+                
+                for record in result:
+                    # Convert Neo4j record to dictionary
+                    record_dict = {}
+                    for key in record.keys():
+                        value = record[key]
+                        # Handle Neo4j specific types
+                        if hasattr(value, '__dict__') and 'value' in value.__dict__:
+                            record_dict[key] = value.value
+                        else:
+                            record_dict[key] = value
+                    records.append(record_dict)
+                
+                return records
+                
+        except Exception as e:
+            logger.error(f"Failed to execute query: {e}")
+            return []
+    
     # Company Management
     async def create_company(self, company_data: Dict[str, Any]) -> bool:
         """Create a company node"""
@@ -575,7 +603,7 @@ class Neo4jGraphService:
             return 0
         
         try:
-            async with self.driver.session() as session:
+            with self.driver.session() as session:
                 # Use UNWIND for efficient batch processing
                 query = """
                 UNWIND $companies AS company
@@ -590,7 +618,7 @@ class Neo4jGraphService:
                 }
                 """
                 
-                result = await session.run(query, companies=companies)
+                result = session.run(query, companies=companies)
                 summary = result.consume()
                 
                 logger.info(f"Successfully created/updated {summary.counters.nodes_created} company nodes")
@@ -603,7 +631,7 @@ class Neo4jGraphService:
     async def update_company_market_data(self, symbol: str, market_data: Dict[str, Any]) -> bool:
         """Update company node with latest market data"""
         try:
-            async with self.driver.session() as session:
+            with self.driver.session() as session:
                 query = """
                 MATCH (c:Company {symbol: $symbol})
                 SET c += {
@@ -615,7 +643,7 @@ class Neo4jGraphService:
                 RETURN c.symbol AS symbol
                 """
                 
-                result = await session.run(query, {
+                result = session.run(query, {
                     "symbol": symbol,
                     "lastPrice": market_data.get("lastPrice", 0.0),
                     "lastVolume": market_data.get("lastVolume", 0),
