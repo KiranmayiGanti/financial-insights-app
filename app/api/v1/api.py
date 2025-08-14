@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.v1.endpoints import auth, stocks, portfolios, insights, screening
+from app.api.v1.endpoints import auth, stocks, portfolios, insights, screening, ai_insights, vector_search, tiingo
 
 api_router = APIRouter()
 
@@ -9,3 +9,6 @@ api_router.include_router(stocks.router, prefix="/stocks", tags=["stocks"])
 api_router.include_router(portfolios.router, prefix="/portfolios", tags=["portfolios"])
 api_router.include_router(insights.router, prefix="/insights", tags=["insights"])
 api_router.include_router(screening.router, prefix="/screening", tags=["screening"])
+api_router.include_router(ai_insights.router, prefix="/ai", tags=["ai-insights"])
+api_router.include_router(vector_search.router, prefix="/vector", tags=["vector-search"])
+api_router.include_router(tiingo.router, prefix="/tiingo", tags=["tiingo"])

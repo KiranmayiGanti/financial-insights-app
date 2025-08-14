@@ -15,29 +15,36 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     
-    # Database - Neo4j
-    NEO4J_URI: str = "bolt://localhost:7687"
+    # Database - Neo4j Aura Cloud
+    NEO4J_URI: str = "neo4j+s://5260b19b.databases.neo4j.io"
     NEO4J_USER: str = "neo4j"
-    NEO4J_PASSWORD: str = "password"
+    NEO4J_PASSWORD: str = "iurWKN93jEQIOwhYwBe7zCzdo91-GekIpbPdK3p-Vrk"
+    NEO4J_DATABASE: str = "neo4j"
     
-    # Database - Qdrant
-    QDRANT_HOST: str = "localhost"
-    QDRANT_PORT: int = 6333
+    # Vector Database - Weaviate (WCS)
+    WEAVIATE_URL: str = "https://jmelfrn5awtq9axekg.c0.us-west3.gcp.weaviate.cloud"
+    WEAVIATE_API_KEY: str = "ODg0eXRaWHpXbGF0SDRkVV8vUmRMcG82WnppNkNocHBWRmZCdk1NYThYYWhSZTdLWWpDLzA2NkJGV3BzPV92MjAw"
     
     # Redis
     REDIS_URL: str = "redis://localhost:6379"
     
     # API Keys
-    TIINGO_API_KEY: Optional[str] = None
+    TIINGO_API_KEY: str = "60aac89f037a99e20fa1a49376118af387709ab3"  # Default API key
     POLYGON_API_KEY: Optional[str] = None
     MARKETSTACK_API_KEY: Optional[str] = None
     FINNHUB_API_KEY: Optional[str] = None
+    OPENAI_API_KEY: Optional[str] = None
     
     # External API URLs
     TIINGO_BASE_URL: str = "https://api.tiingo.com"
     POLYGON_BASE_URL: str = "https://api.polygon.io"
     MARKETSTACK_BASE_URL: str = "http://api.marketstack.com/v1"
     FINNHUB_BASE_URL: str = "https://finnhub.io/api/v1"
+    
+    # OpenAI Configuration
+    OPENAI_MODEL: str = "gpt-3.5-turbo"
+    OPENAI_MAX_TOKENS: int = 1000
+    OPENAI_TEMPERATURE: float = 0.7
     
     # Application Settings
     DEBUG: bool = True
@@ -55,3 +62,13 @@ if os.getenv("SECRET_KEY"):
     settings.SECRET_KEY = os.getenv("SECRET_KEY")
 if os.getenv("NEO4J_PASSWORD"):
     settings.NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD")
+if os.getenv("OPENAI_API_KEY"):
+    settings.OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+if os.getenv("NEO4J_URI"):
+    settings.NEO4J_URI = os.getenv("NEO4J_URI")
+if os.getenv("NEO4J_DATABASE"):
+    settings.NEO4J_DATABASE = os.getenv("NEO4J_DATABASE")
+if os.getenv("WEAVIATE_URL"):
+    settings.WEAVIATE_URL = os.getenv("WEAVIATE_URL")
+if os.getenv("WEAVIATE_API_KEY"):
+    settings.WEAVIATE_API_KEY = os.getenv("WEAVIATE_API_KEY")

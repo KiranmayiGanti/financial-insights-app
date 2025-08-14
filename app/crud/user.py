@@ -1,14 +1,14 @@
 from typing import Optional, List
 from app.models.user import User, UserCreate, UserUpdate
-from app.core.database import get_neo4j_driver
+from app.core.database import get_neo4j_session
 import uuid
 from datetime import datetime
 
 async def create_user(user_data: dict) -> User:
-    """Create a new user in Neo4j"""
-    driver = get_neo4j_driver()
+    """Create a new user in Neo4j Aura Cloud"""
+    session = get_neo4j_session()
     
-    with driver.session() as session:
+    with session:
         # Create user node
         result = session.run(
             """
@@ -41,10 +41,10 @@ async def create_user(user_data: dict) -> User:
             raise Exception("Failed to create user")
 
 async def get_user_by_email(email: str) -> Optional[User]:
-    """Get user by email from Neo4j"""
-    driver = get_neo4j_driver()
+    """Get user by email from Neo4j Aura Cloud"""
+    session = get_neo4j_session()
     
-    with driver.session() as session:
+    with session:
         result = session.run(
             """
             MATCH (u:User {email: $email})
@@ -67,10 +67,10 @@ async def get_user_by_email(email: str) -> Optional[User]:
         return None
 
 async def get_user_by_id(user_id: str) -> Optional[User]:
-    """Get user by ID from Neo4j"""
-    driver = get_neo4j_driver()
+    """Get user by ID from Neo4j Aura Cloud"""
+    session = get_neo4j_session()
     
-    with driver.session() as session:
+    with session:
         result = session.run(
             """
             MATCH (u:User {id: $user_id})
@@ -93,8 +93,8 @@ async def get_user_by_id(user_id: str) -> Optional[User]:
         return None
 
 async def update_user(user_id: str, user_update: UserUpdate) -> Optional[User]:
-    """Update user in Neo4j"""
-    driver = get_neo4j_driver()
+    """Update user in Neo4j Aura Cloud"""
+    session = get_neo4j_session()
     
     # Build update query dynamically
     update_fields = []
@@ -117,7 +117,7 @@ async def update_user(user_id: str, user_update: UserUpdate) -> Optional[User]:
     
     update_fields.append("u.updated_at = $updated_at")
     
-    with driver.session() as session:
+    with session:
         result = session.run(
             f"""
             MATCH (u:User {{id: $user_id}})
@@ -141,10 +141,10 @@ async def update_user(user_id: str, user_update: UserUpdate) -> Optional[User]:
         return None
 
 async def delete_user(user_id: str) -> bool:
-    """Delete user from Neo4j"""
-    driver = get_neo4j_driver()
+    """Delete user from Neo4j Aura Cloud"""
+    session = get_neo4j_session()
     
-    with driver.session() as session:
+    with session:
         result = session.run(
             """
             MATCH (u:User {id: $user_id})
@@ -158,10 +158,10 @@ async def delete_user(user_id: str) -> bool:
         return deleted_record["deleted"] > 0 if deleted_record else False
 
 async def list_users(skip: int = 0, limit: int = 100) -> List[User]:
-    """List users from Neo4j with pagination"""
-    driver = get_neo4j_driver()
+    """List users from Neo4j Aura Cloud with pagination"""
+    session = get_neo4j_session()
     
-    with driver.session() as session:
+    with session:
         result = session.run(
             """
             MATCH (u:User)
