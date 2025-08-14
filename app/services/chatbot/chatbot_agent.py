@@ -103,7 +103,7 @@ class ChatbotAgent:
                         "related_concepts": [c.get('concept', '') for c in context if c.get('concept')],
                         "confidence": self._calculate_confidence(context),
                         "timestamp": datetime.now().isoformat(),
-                        "model": "gpt-3.5-turbo-via-ollama"
+                        "model": "llama2-via-ollama"  # Updated model name
                     }
                 }
                 
@@ -299,7 +299,7 @@ class ChatbotAgent:
         """Call the LLM with circuit breaker protection"""
         try:
             response = self.llm.chat.completions.create(
-                model="gpt-3.5-turbo",
+                model="llama2",  # Use the available llama2 model
                 messages=[{"role": "user", "content": prompt}],
                 max_tokens=500,
                 temperature=0.7
@@ -374,10 +374,11 @@ class ChatbotAgent:
             logger.error(f"Failed to get conversation history: {e}")
             return []
     
-    async def close(self):
+    def close(self):
         """Close connections"""
         try:
-            if hasattr(self.neo4j, 'close'):
-                await self.neo4j.close()
+            if hasattr(self, 'neo4j_driver') and self.neo4j_driver:
+                self.neo4j_driver.close()
+                logger.info("Neo4j connection closed")
         except Exception as e:
             logger.warning(f"Error closing Neo4j connection: {e}")
