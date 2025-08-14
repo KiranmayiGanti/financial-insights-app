@@ -58,3 +58,6 @@ aiohttp>=3.9.1
 # Portfolio Optimization
 cvxpy>=1.4.0
 redis>=5.0.1
+
+# Chatbot Agent
+openai>=1.6.1
