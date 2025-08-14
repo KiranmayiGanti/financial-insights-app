@@ -1165,6 +1165,31 @@ class WeaviateService:
             logger.error(f"Failed to delete document: {e}")
             raise
     
+    async def insert_market_news_batch(self, articles: List[Dict[str, Any]]) -> int:
+        """Insert multiple market news articles in batch"""
+        if not articles:
+            return 0
+        
+        try:
+            collection = self.client.collections.get("MarketNews")
+            success_count = 0
+            
+            for article in articles:
+                try:
+                    # Insert article data
+                    collection.data.insert(properties=article)
+                    success_count += 1
+                except Exception as e:
+                    logger.warning(f"Failed to insert article: {e}")
+                    continue
+            
+            logger.info(f"Successfully inserted {success_count}/{len(articles)} articles to MarketNews collection")
+            return success_count
+            
+        except Exception as e:
+            logger.error(f"Batch insertion failed: {e}")
+            return 0
+    
     async def close(self):
         """Close the Weaviate connection"""
         if self.client:

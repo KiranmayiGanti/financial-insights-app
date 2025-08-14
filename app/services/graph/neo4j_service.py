@@ -569,6 +569,37 @@ class Neo4jGraphService:
             logger.error(f"Failed to get graph statistics: {e}")
             return {}
     
+    async def create_companies_batch(self, companies: List[Dict[str, Any]]) -> int:
+        """Create multiple company nodes in batch"""
+        if not companies:
+            return 0
+        
+        try:
+            async with self.driver.session() as session:
+                # Use UNWIND for efficient batch processing
+                query = """
+                UNWIND $companies AS company
+                MERGE (c:Company {symbol: company.symbol})
+                SET c += {
+                    name: company.name,
+                    exchange: company.exchange,
+                    type: company.type,
+                    price: company.price,
+                    currency: company.currency,
+                    lastUpdated: datetime()
+                }
+                """
+                
+                result = await session.run(query, companies=companies)
+                summary = result.consume()
+                
+                logger.info(f"Successfully created/updated {summary.counters.nodes_created} company nodes")
+                return summary.counters.nodes_created
+                
+        except Exception as e:
+            logger.error(f"Batch company creation failed: {e}")
+            return 0
+    
     def __enter__(self):
         return self
     
