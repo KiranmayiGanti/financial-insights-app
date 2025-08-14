@@ -600,6 +600,40 @@ class Neo4jGraphService:
             logger.error(f"Batch company creation failed: {e}")
             return 0
     
+    async def update_company_market_data(self, symbol: str, market_data: Dict[str, Any]) -> bool:
+        """Update company node with latest market data"""
+        try:
+            async with self.driver.session() as session:
+                query = """
+                MATCH (c:Company {symbol: $symbol})
+                SET c += {
+                    lastPrice: $lastPrice,
+                    lastVolume: $lastVolume,
+                    lastUpdated: datetime($lastUpdated),
+                    dataSource: $dataSource
+                }
+                RETURN c.symbol AS symbol
+                """
+                
+                result = await session.run(query, {
+                    "symbol": symbol,
+                    "lastPrice": market_data.get("lastPrice", 0.0),
+                    "lastVolume": market_data.get("lastVolume", 0),
+                    "lastUpdated": market_data.get("lastUpdated", datetime.now().isoformat()),
+                    "dataSource": market_data.get("dataSource", "Unknown")
+                })
+                
+                if result.single():
+                    logger.debug(f"Successfully updated market data for {symbol}")
+                    return True
+                else:
+                    logger.warning(f"Company {symbol} not found for market data update")
+                    return False
+                    
+        except Exception as e:
+            logger.error(f"Failed to update market data for {symbol}: {e}")
+            return False
+    
     def __enter__(self):
         return self
     
