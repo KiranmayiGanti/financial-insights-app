@@ -34,10 +34,12 @@ class Settings(BaseSettings):
     MARKETSTACK_API_KEY: str = "e4abc4c2c3abc15a028aab884553d3e3"
     FINNHUB_API_KEY: str = "d2d6u8pr01qjem5jcf6gd2d6u8pr01qjem5jcf70"
     OPENAI_API_KEY: Optional[str] = None
+    NEWSAPI_KEY: str = "d4e0a5cbeee042e58c81d82740c86601"
     
     # External API URLs
     TIINGO_BASE_URL: str = "https://api.tiingo.com"
     POLYGON_BASE_URL: str = "https://api.polygon.io"
+    NEWSAPI_BASE_URL: str = "https://newsapi.org/v2"
     MARKETSTACK_BASE_URL: str = "http://api.marketstack.com/v1"
     FINNHUB_BASE_URL: str = "https://finnhub.io/api/v1"
     
