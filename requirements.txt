@@ -54,3 +54,7 @@ transformers>=4.30.0
 
 # Sentiment Analysis
 aiohttp>=3.9.1
+
+# Portfolio Optimization
+cvxpy>=1.4.0
+redis>=5.0.1
