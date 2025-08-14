@@ -378,6 +378,11 @@ class DataIngestionMetrics:
     def update_data_quality_score(self, data_type: str, source: str, score: float):
         """Update data quality score metrics"""
         self.data_quality_score.labels(data_type=data_type, source=source).set(score)
+    
+    def record_cross_database_operation(self, operation: str, status: str, duration: float):
+        """Record cross-database operation metrics"""
+        self.database_operations.labels(database="cross_database", operation=operation, status=status).inc()
+        self.database_latency.labels(database="cross_database", operation=operation).observe(duration)
 
 # ============================================================================
 # STORAGE OPTIMIZATION
