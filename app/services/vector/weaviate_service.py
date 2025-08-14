@@ -1424,3 +1424,21 @@ class WeaviateService:
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         """Async context manager exit"""
         await self.close()
+
+    async def update_news_metadata(self, article_id: str, metadata: Dict[str, Any]) -> bool:
+        """Update metadata for a news article"""
+        try:
+            collection = self.client.collections.get("MarketNews")
+            
+            # Update the article with new metadata
+            collection.data.update(
+                uuid=article_id,
+                properties=metadata
+            )
+            
+            logger.info(f"Updated metadata for article: {article_id}")
+            return True
+            
+        except Exception as e:
+            logger.error(f"Failed to update news metadata: {e}")
+            raise

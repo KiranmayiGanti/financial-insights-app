@@ -51,3 +51,6 @@ polygon-api-client==1.12.3
 # FinBERT and Transformers
 torch>=2.0.0
 transformers>=4.30.0
+
+# Sentiment Analysis
+aiohttp>=3.9.1
