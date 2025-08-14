@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     TIINGO_API_KEY: str = "60aac89f037a99e20fa1a49376118af387709ab3"  # Default API key
     POLYGON_API_KEY: str = "ULGblaAw1tGPW1ZQER6arT4zVuAo48fE"
     MARKETSTACK_API_KEY: str = "e4abc4c2c3abc15a028aab884553d3e3"
-    FINNHUB_API_KEY: Optional[str] = None
+    FINNHUB_API_KEY: str = "d2d6u8pr01qjem5jcf6gd2d6u8pr01qjem5jcf70"
     OPENAI_API_KEY: Optional[str] = None
     
     # External API URLs
