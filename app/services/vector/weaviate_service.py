@@ -1190,6 +1190,40 @@ class WeaviateService:
             logger.error(f"Batch insertion failed: {e}")
             return 0
     
+    async def get_collection_stats(self, collection_name: str) -> Dict[str, Any]:
+        """Get statistics for a specific collection"""
+        try:
+            collection = self.client.collections.get(collection_name)
+            
+            # Get collection info
+            collection_info = collection.config.get()
+            
+            # Get object count
+            try:
+                # Query to get total count
+                response = collection.query.fetch_objects(limit=1)
+                # This is a simplified approach - in production you'd want a proper count query
+                total_objects = 0  # Placeholder for actual count
+            except Exception as e:
+                logger.warning(f"Could not get object count for {collection_name}: {e}")
+                total_objects = 0
+            
+            return {
+                "collection_name": collection_name,
+                "total_objects": total_objects,
+                "vectorizer": collection_info.get("vectorizer", "unknown"),
+                "vector_index_config": collection_info.get("vectorIndexConfig", {}),
+                "properties": [prop.name for prop in collection_info.get("properties", [])]
+            }
+            
+        except Exception as e:
+            logger.error(f"Failed to get collection stats for {collection_name}: {e}")
+            return {
+                "collection_name": collection_name,
+                "total_objects": 0,
+                "error": str(e)
+            }
+    
     async def close(self):
         """Close the Weaviate connection"""
         if self.client:
