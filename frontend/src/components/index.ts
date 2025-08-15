@@ -36,3 +36,4 @@ export { default as AdvancedSentimentDemo } from './AdvancedSentimentDemo';
 export { default as AdvancedChatDemo } from './AdvancedChatDemo';
 export { default as ErrorRecoveryDemo } from './ErrorRecoveryDemo';
 export { default as PerformanceOptimizationDemo } from './PerformanceOptimizationDemo';
+export { default as IntegrationChecklistDemo } from './IntegrationChecklistDemo';
