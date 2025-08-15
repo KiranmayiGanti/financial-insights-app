@@ -34,3 +34,4 @@ export { default as MCPErrorContext } from '../contexts/MCPErrorContext';
 export { default as AdvancedPortfolioDemo } from './AdvancedPortfolioDemo';
 export { default as AdvancedSentimentDemo } from './AdvancedSentimentDemo';
 export { default as AdvancedChatDemo } from './AdvancedChatDemo';
+export { default as ErrorRecoveryDemo } from './ErrorRecoveryDemo';
