@@ -64,3 +64,6 @@ openai>=1.6.1
 
 # Enhanced Chatbot Agent - Market Data Integration
 tenacity>=8.2.0  # Retry logic with exponential backoff
+
+# Cache Agent - Redis and Prometheus
+prometheus-client>=0.19.0  # Prometheus metrics for cache performance

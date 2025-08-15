@@ -1,0 +1,154 @@
+version: '3.8'
+
+services:
+  # Neo4j Test Database
+  neo4j-test:
+    image: neo4j:5.12
+    container_name: neo4j-test
+    environment:
+      NEO4J_AUTH: none
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_dbms_security_procedures_unrestricted: apoc.*
+    ports:
+      - "7475:7474"  # HTTP
+      - "7688:7687"  # Bolt
+    volumes:
+      - neo4j-test-data:/data
+      - neo4j-test-logs:/logs
+      - neo4j-test-import:/var/lib/neo4j/import
+      - neo4j-test-plugins:/plugins
+    healthcheck:
+      test: ["CMD", "cypher-shell", "-u", "neo4j", "-p", "password", "RETURN 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Weaviate Test Database
+  weaviate-test:
+    image: semitechnologies/weaviate:1.22
+    container_name: weaviate-test
+    environment:
+      ENABLE_MODULES: "text2vec-transformers"
+      DEFAULT_VECTORIZER_MODULE: "text2vec-transformers"
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "true"
+      PERSISTENCE_DATA_PATH: "/var/lib/weaviate"
+      DEFAULT_DB: "weaviate"
+      QUERY_DEFAULTS_LIMIT: 25
+      AUTHENTICATION_APIKEY_ENABLED: "true"
+      AUTHENTICATION_APIKEY_ALLOWED_KEYS: "sk-1234567890abcdef"
+      AUTHENTICATION_APIKEY_USERS: "wvs@wvs.io"
+      CLUSTER_HOSTNAME: "node1"
+    ports:
+      - "8081:8080"
+    volumes:
+      - weaviate-test-data:/var/lib/weaviate
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/v1/.well-known/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Redis Test Cache
+  redis-test:
+    image: redis:6.2-alpine
+    container_name: redis-test
+    ports:
+      - "6380:6379"
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-test-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # PostgreSQL Test Database (if needed for additional features)
+  postgres-test:
+    image: postgres:15-alpine
+    container_name: postgres-test
+    environment:
+      POSTGRES_DB: financial_test
+      POSTGRES_USER: test_user
+      POSTGRES_PASSWORD: test_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-test-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test_user -d financial_test"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Test Runner Service
+  test-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    container_name: test-runner
+    depends_on:
+      neo4j-test:
+        condition: service_healthy
+      weaviate-test:
+        condition: service_healthy
+      redis-test:
+        condition: service_healthy
+      postgres-test:
+        condition: service_healthy
+    environment:
+      # Neo4j Test Connection
+      NEO4J_TEST_URI: "bolt://localhost:7688"
+      NEO4J_TEST_USER: "neo4j"
+      NEO4J_TEST_PASSWORD: "password"
+      
+      # Weaviate Test Connection
+      WEAVIATE_TEST_URL: "http://localhost:8081"
+      WEAVIATE_TEST_API_KEY: "sk-1234567890abcdef"
+      
+      # Redis Test Connection
+      REDIS_TEST_HOST: "localhost"
+      REDIS_TEST_PORT: "6380"
+      REDIS_TEST_PASSWORD: ""
+      
+      # PostgreSQL Test Connection
+      POSTGRES_TEST_HOST: "localhost"
+      POSTGRES_TEST_PORT: "5433"
+      POSTGRES_TEST_DB: "financial_test"
+      POSTGRES_TEST_USER: "test_user"
+      POSTGRES_TEST_PASSWORD: "test_password"
+      
+      # Test Configuration
+      TEST_ENVIRONMENT: "docker"
+      PYTHONPATH: "/app"
+      PYTEST_ADDOPTS: "-v --tb=short --strict-markers"
+    volumes:
+      - .:/app
+      - /app/venv
+      - /app/__pycache__
+      - /app/.pytest_cache
+    working_dir: /app
+    command: >
+      sh -c "
+        echo 'Waiting for all services to be healthy...' &&
+        sleep 10 &&
+        echo 'Running tests...' &&
+        python -m pytest tests/ -v --tb=short
+      "
+
+volumes:
+  neo4j-test-data:
+  neo4j-test-logs:
+  neo4j-test-import:
+  neo4j-test-plugins:
+  weaviate-test-data:
+  redis-test-data:
+  postgres-test-data:
+
+networks:
+  default:
+    name: financial-test-network
