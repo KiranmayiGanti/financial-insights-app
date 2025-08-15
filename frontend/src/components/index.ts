@@ -27,3 +27,4 @@ export { default as MCPDataIntegrationDemo } from './MCPDataIntegrationDemo';
 export { default as PortfolioSummary } from './PortfolioSummary';
 export { default as MarketDataWidget } from './MarketDataWidget';
 export { default as UIIntegrationExample } from './UIIntegrationExample';
+export { default as WebSocketDemo } from './WebSocketDemo';
