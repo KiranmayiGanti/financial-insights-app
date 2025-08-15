@@ -1,391 +1,469 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useCallback, useState } from 'react';
 import {
+  Box,
   Card,
   CardContent,
   Typography,
-  Box,
-  Grid,
   Chip,
   IconButton,
-  Tooltip,
+  Tooltip as MuiTooltip,
   Alert,
   Skeleton,
-  Paper,
   LinearProgress,
   Collapse,
-  Button,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem
+  Paper
 } from '@mui/material';
 import {
-  PieChart,
-  ShowChart,
   Refresh,
-  ExpandMore,
-  ExpandLess,
   TrendingUp,
   TrendingDown,
-  AccountBalance,
-  Visibility,
-  VisibilityOff
+  Info,
+  ExpandMore,
+  ExpandLess,
+  PieChart,
+  BarChart,
+  ShowChart
 } from '@mui/icons-material';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { ResponsivePie } from '@nivo/pie';
+import { ResponsiveBar } from '@nivo/bar';
+import { ResponsiveLine } from '@nivo/line';
+import { useSWRConfig } from 'swr';
+
 import { usePortfolioData } from '../hooks/useMCPData';
+import { useMarketStream } from '../hooks/useMarketStream';
+import { useMCPContext } from '../contexts/MCPContext';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { usePerformanceOptimization } from '../hooks/usePerformanceOptimization';
+import { MCPErrorBoundary } from './MCPErrorBoundary';
+
+// Enhanced tooltip component
+const EnhancedTooltip = ({ datum, portfolio, streamData, showDetails = false }) => {
+  const allocation = portfolio?.allocations.find(a => a.symbol === datum.id);
+  const realTimeData = streamData?.[datum.id];
+  
+  if (!allocation) return null;
+  
+  const currentPrice = realTimeData?.price || allocation.current_price;
+  const changePercent = realTimeData?.change || allocation.change_percent;
+  const isPositive = changePercent >= 0;
+  
+  const allocationValue = (datum.value * portfolio.total_value) / 100;
+  const previousValue = allocationValue / (1 + changePercent / 100);
+  const valueChange = allocationValue - previousValue;
+  
+  return (
+    <Paper
+      elevation={8}
+      sx={{
+        p: 2,
+        minWidth: 250,
+        bgcolor: 'background.paper',
+        border: '1px solid',
+        borderColor: 'divider'
+      }}
+    >
+      {/* Header */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+        <Typography variant="h6" component="span" sx={{ fontWeight: 'bold' }}>
+          {datum.id}
+        </Typography>
+        <Chip
+          label={`${changePercent >= 0 ? '+' : ''}${changePercent.toFixed(2)}%`}
+          size="small"
+          color={isPositive ? 'success' : 'error'}
+          variant="outlined"
+          icon={isPositive ? <TrendingUp /> : <TrendingDown />}
+        />
+      </Box>
+      
+      {/* Company Name */}
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        {allocation.name}
+      </Typography>
+      
+      {/* Allocation Info */}
+      <Box sx={{ mb: 1 }}>
+        <Typography variant="body2" component="div">
+          <strong>Allocation:</strong> {datum.value}%
+        </Typography>
+        <Typography variant="body2" component="div">
+          <strong>Value:</strong> ${allocationValue.toLocaleString()}
+        </Typography>
+      </Box>
+      
+      {/* Price Info */}
+      <Box sx={{ mb: 1 }}>
+        <Typography variant="body2" component="div">
+          <strong>Current Price:</strong> ${currentPrice?.toFixed(2)}
+        </Typography>
+        {realTimeData && (
+          <Typography variant="body2" component="div">
+            <strong>Change:</strong> ${(currentPrice - allocation.previous_price)?.toFixed(2)}
+          </Typography>
+        )}
+      </Box>
+      
+      {/* Performance Metrics */}
+      {showDetails && (
+        <Box sx={{ mt: 1, pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
+          <Typography variant="caption" color="text.secondary" component="div">
+            <strong>Value Change:</strong> ${valueChange.toLocaleString()}
+          </Typography>
+          <Typography variant="caption" color="text.secondary" component="div">
+            <strong>Weight in Portfolio:</strong> {((allocationValue / portfolio.total_value) * 100).toFixed(2)}%
+          </Typography>
+          {allocation.sector && (
+            <Typography variant="caption" color="text.secondary" component="div">
+              <strong>Sector:</strong> {allocation.sector}
+            </Typography>
+          )}
+        </Box>
+      )}
+      
+      {/* Real-time indicator */}
+      {realTimeData && (
+        <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          <Box
+            sx={{
+              width: 8,
+              height: 8,
+              borderRadius: '50%',
+              bgcolor: 'success.main',
+              animation: 'pulse 2s infinite'
+            }}
+          />
+          <Typography variant="caption" color="success.main">
+            Live Data
+          </Typography>
+        </Box>
+      )}
+    </Paper>
+  );
+};
 
 // Loading skeleton component
 const LoadingSkeleton = () => (
-  <Card>
-    <CardContent>
-      <Skeleton variant="text" width="40%" height={32} />
-      <Skeleton variant="rectangular" height={400} sx={{ my: 2 }} />
-      <Grid container spacing={2}>
-        <Grid item xs={6}>
-          <Skeleton variant="rectangular" height={60} />
-        </Grid>
-        <Grid item xs={6}>
-          <Skeleton variant="rectangular" height={60} />
-        </Grid>
-      </Grid>
-    </CardContent>
-  </Card>
+  <Box sx={{ p: 3, textAlign: 'center' }}>
+    <Skeleton variant="circular" width={200} height={200} sx={{ mx: 'auto', mb: 2 }} />
+    <Skeleton variant="text" width="60%" sx={{ mx: 'auto' }} />
+    <Skeleton variant="text" width="40%" sx={{ mx: 'auto' }} />
+  </Box>
 );
 
-// Error state component
-const ErrorState = ({ component, error, onRetry }) => (
-  <Card>
-    <CardContent>
-      <Alert 
-        severity="error" 
-        action={
-          onRetry && (
-            <IconButton
-              color="inherit"
-              size="small"
-              onClick={onRetry}
-            >
-              <Refresh />
-            </IconButton>
-          )
-        }
-      >
-        Failed to load {component}
-        {error && (
-          <Typography variant="caption" display="block" sx={{ mt: 1 }}>
-            {error.message || 'Unknown error occurred'}
-          </Typography>
-        )}
-      </Alert>
-    </CardContent>
-  </Card>
+// Error fallback component
+const ErrorFallback = ({ error, onRetry }) => (
+  <Alert severity="error" sx={{ m: 2 }}>
+    <Typography variant="body2" gutterBottom>
+      Failed to load portfolio data
+    </Typography>
+    <Typography variant="caption" color="text.secondary">
+      {error?.message || 'Unknown error occurred'}
+    </Typography>
+    {onRetry && (
+      <Box sx={{ mt: 1 }}>
+        <IconButton size="small" onClick={onRetry}>
+          <Refresh />
+        </IconButton>
+      </Box>
+    )}
+  </Alert>
 );
 
 // Portfolio summary component
-const PortfolioSummary = ({ data, showDetails = true }) => {
+const PortfolioSummary = ({ portfolio, streamData }) => {
   const [expanded, setExpanded] = useState(false);
   
-  if (!data) return null;
+  const summary = useMemo(() => {
+    if (!portfolio) return null;
+    
+    const totalValue = portfolio.total_value;
+    const totalChange = portfolio.allocations.reduce((sum, item) => {
+      const realTimeData = streamData?.[item.symbol];
+      const change = realTimeData?.change || item.change_percent;
+      return sum + (change * item.percentage / 100);
+    }, 0);
+    
+    const totalChangePercent = (totalChange / totalValue) * 100;
+    const isPositive = totalChangePercent >= 0;
+    
+    return {
+      totalValue,
+      totalChange,
+      totalChangePercent,
+      isPositive,
+      allocationCount: portfolio.allocations.length,
+      topPerformers: portfolio.allocations
+        .map(item => ({
+          ...item,
+          change: streamData?.[item.symbol]?.change || item.change_percent
+        }))
+        .sort((a, b) => b.change - a.change)
+        .slice(0, 3)
+    };
+  }, [portfolio, streamData]);
   
-  const totalValue = data.total_value || 0;
-  const totalInvested = data.total_invested || 0;
-  const totalGains = data.total_gains || 0;
-  const allocations = data.allocations || [];
-  
-  // Calculate summary metrics
-  const totalReturn = totalInvested > 0 ? ((totalValue - totalInvested) / totalInvested) * 100 : 0;
-  const topHoldings = allocations.slice(0, 3);
-  const otherHoldings = allocations.slice(3);
-  const otherPercentage = otherHoldings.reduce((sum, item) => sum + (item.percentage || 0), 0);
+  if (!summary) return null;
   
   return (
-    <Box sx={{ mt: 2 }}>
-      {/* Summary Header */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography variant="h6">
-          Portfolio Summary
-        </Typography>
-        <Button
-          size="small"
-          onClick={() => setExpanded(!expanded)}
-          endIcon={expanded ? <ExpandLess /> : <ExpandMore />}
-        >
-          {expanded ? 'Show Less' : 'Show More'}
-        </Button>
-      </Box>
-      
-      {/* Key Metrics */}
-      <Grid container spacing={2} sx={{ mb: 2 }}>
-        <Grid item xs={6} md={3}>
-          <Box sx={{ textAlign: 'center' }}>
-            <Typography variant="h6" color="primary">
-              ${totalValue.toLocaleString()}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Total Value
-            </Typography>
-          </Box>
-        </Grid>
-        <Grid item xs={6} md={3}>
-          <Box sx={{ textAlign: 'center' }}>
-            <Typography 
-              variant="h6" 
-              color={totalReturn >= 0 ? 'success.main' : 'error.main'}
-            >
-              {totalReturn >= 0 ? '+' : ''}{totalReturn.toFixed(2)}%
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Total Return
-            </Typography>
-          </Box>
-        </Grid>
-        <Grid item xs={6} md={3}>
-          <Box sx={{ textAlign: 'center' }}>
-            <Typography variant="h6" color="text.secondary">
-              ${totalInvested.toLocaleString()}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Invested
-            </Typography>
-          </Box>
-        </Grid>
-        <Grid item xs={6} md={3}>
-          <Box sx={{ textAlign: 'center' }}>
-            <Typography 
-              variant="h6" 
-              color={totalGains >= 0 ? 'success.main' : 'error.main'}
-            >
-              ${totalGains.toLocaleString()}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Total Gains
-            </Typography>
-          </Box>
-        </Grid>
-      </Grid>
-      
-      {/* Top Holdings */}
-      <Box sx={{ mb: 2 }}>
-        <Typography variant="subtitle2" gutterBottom>
-          Top Holdings
-        </Typography>
-        {topHoldings.map((holding, index) => (
-          <Box key={holding.symbol || index} sx={{ mb: 1 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-              <Typography variant="body2" fontWeight="medium">
-                {holding.symbol || holding.name || `Holding ${index + 1}`}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {holding.percentage?.toFixed(1)}%
-              </Typography>
-            </Box>
-            <LinearProgress 
-              variant="determinate" 
-              value={holding.percentage || 0} 
-              sx={{
-                height: 6,
-                borderRadius: 3,
-                backgroundColor: 'grey.200',
-                '& .MuiLinearProgress-bar': {
-                  backgroundColor: `hsl(${(index * 137.5) % 360}, 70%, 50%)`,
-                  borderRadius: 3
-                }
-              }}
-            />
-          </Box>
-        ))}
-        
-        {otherHoldings.length > 0 && (
-          <Box sx={{ mt: 2 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-              <Typography variant="body2" color="text.secondary">
-                Other Holdings ({otherHoldings.length})
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {otherPercentage.toFixed(1)}%
-              </Typography>
-            </Box>
-            <LinearProgress 
-              variant="determinate" 
-              value={otherPercentage} 
-              sx={{
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: 'grey.200',
-                '& .MuiLinearProgress-bar': {
-                  backgroundColor: 'grey.500',
-                  borderRadius: 2
-                }
-              }}
-            />
-          </Box>
-        )}
-      </Box>
-      
-      {/* Expanded Details */}
-      <Collapse in={expanded}>
-        <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-          <Typography variant="subtitle2" gutterBottom>
-            All Holdings
-          </Typography>
-          <Grid container spacing={1}>
-            {allocations.map((holding, index) => (
-              <Grid item xs={6} md={4} key={holding.symbol || index}>
-                <Paper variant="outlined" sx={{ p: 1, textAlign: 'center' }}>
-                  <Typography variant="body2" fontWeight="medium">
-                    {holding.symbol || holding.name || `Holding ${index + 1}`}
-                  </Typography>
-                  <Typography variant="h6" color="primary">
-                    {holding.percentage?.toFixed(1)}%
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    ${(holding.percentage * totalValue / 100).toLocaleString()}
-                  </Typography>
-                </Paper>
-              </Grid>
-            ))}
-          </Grid>
+    <Card sx={{ mb: 2 }}>
+      <CardContent>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+          <Typography variant="h6">Portfolio Summary</Typography>
+          <IconButton size="small" onClick={() => setExpanded(!expanded)}>
+            {expanded ? <ExpandLess /> : <ExpandMore />}
+          </IconButton>
         </Box>
-      </Collapse>
-    </Box>
+        
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+          <Typography variant="h4" component="div">
+            ${summary.totalValue.toLocaleString()}
+          </Typography>
+          <Chip
+            label={`${summary.totalChangePercent >= 0 ? '+' : ''}${summary.totalChangePercent.toFixed(2)}%`}
+            color={summary.isPositive ? 'success' : 'error'}
+            variant="filled"
+            icon={summary.isPositive ? <TrendingUp /> : <TrendingDown />}
+          />
+        </Box>
+        
+        <Typography variant="body2" color="text.secondary">
+          {summary.allocationCount} holdings • Total Change: ${summary.totalChange.toLocaleString()}
+        </Typography>
+        
+        <Collapse in={expanded}>
+          <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
+            <Typography variant="subtitle2" gutterBottom>
+              Top Performers
+            </Typography>
+            {summary.topPerformers.map((item, index) => (
+              <Box key={item.symbol} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                <Typography variant="body2">
+                  {index + 1}. {item.symbol}
+                </Typography>
+                <Chip
+                  label={`${item.change >= 0 ? '+' : ''}${item.change.toFixed(2)}%`}
+                  size="small"
+                  color={item.change >= 0 ? 'success' : 'error'}
+                  variant="outlined"
+                />
+              </Box>
+            ))}
+          </Box>
+        </Collapse>
+      </CardContent>
+    </Card>
   );
 };
 
 // Chart legend component
-const ChartLegend = ({ data, onLegendClick, selectedItems = [] }) => {
-  if (!data || data.length === 0) return null;
+const ChartLegend = ({ data, onItemClick, selectedItems = [] }) => {
+  const [expanded, setExpanded] = useState(true);
   
   return (
-    <Box sx={{ mt: 2 }}>
-      <Typography variant="subtitle2" gutterBottom>
-        Asset Allocation
-      </Typography>
-      <Grid container spacing={1}>
-        {data.map((item, index) => {
-          const isSelected = selectedItems.includes(item.id);
-          const color = item.color || `hsl(${(index * 137.5) % 360}, 70%, 50%)`;
-          
-          return (
-            <Grid item xs={6} md={4} key={item.id}>
-              <Box 
-                sx={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: 1, 
-                  cursor: 'pointer',
-                  opacity: isSelected ? 1 : 0.6,
-                  '&:hover': { opacity: 1 }
-                }}
-                onClick={() => onLegendClick?.(item.id)}
-              >
-                <Box 
-                  sx={{ 
-                    width: 12, 
-                    height: 12, 
-                    borderRadius: '50%', 
-                    backgroundColor: color,
-                    border: isSelected ? '2px solid' : 'none',
-                    borderColor: 'text.primary'
-                  }} 
+    <Card sx={{ mt: 2 }}>
+      <CardContent>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+          <Typography variant="subtitle2">Holdings</Typography>
+          <IconButton size="small" onClick={() => setExpanded(!expanded)}>
+            {expanded ? <ExpandLess /> : <ExpandMore />}
+          </IconButton>
+        </Box>
+        
+        <Collapse in={expanded}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+            {data.map((item) => {
+              const isSelected = selectedItems.includes(item.id);
+              const change = item.change_percent || 0;
+              const isPositive = change >= 0;
+              
+              return (
+                <Chip
+                  key={item.id}
+                  label={`${item.id} (${item.percentage}%)`}
+                  size="small"
+                  variant={isSelected ? "filled" : "outlined"}
+                  color={isPositive ? "success" : "error"}
+                  onClick={() => onItemClick?.(item.id)}
+                  sx={{
+                    cursor: 'pointer',
+                    '&:hover': {
+                      opacity: 0.8
+                    }
+                  }}
                 />
-                <Typography variant="body2" sx={{ flexGrow: 1 }}>
-                  {item.label}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {item.value.toFixed(1)}%
-                </Typography>
-              </Box>
-            </Grid>
-          );
-        })}
-      </Grid>
-    </Box>
+              );
+            })}
+          </Box>
+        </Collapse>
+      </CardContent>
+    </Card>
   );
 };
 
-export const PortfolioChart = ({ 
-  onInteraction,
-  onFeatureUsage,
+// Main PortfolioChart component
+export const PortfolioChart = ({
   showSummary = true,
   showLegend = true,
-  chartHeight = 400,
-  compact = false,
-  chartType = 'pie' // 'pie', 'donut', 'compact'
+  chartType = 'pie', // 'pie', 'donut', 'bar', 'line'
+  height = 500,
+  enableRealTime = true,
+  enablePerformanceOptimization = true,
+  onItemClick = null,
+  onDataUpdate = null,
+  compact = false
 }) => {
   const analytics = useAnalytics('PortfolioChart');
-  const [selectedItems, setSelectedItems] = useState([]);
-  const [showUnallocated, setShowUnallocated] = useState(false);
+  const { mutate } = useSWRConfig();
+  const { trackPerformance } = useMCPContext();
   
-  // Fetch portfolio data with MCP hook
-  const { 
-    data, 
-    error, 
-    isLoading, 
-    mutate 
-  } = usePortfolioData({
-    detailed: true,
-    include_unallocated: showUnallocated,
-    include_performance: true,
-    include_metrics: true
-  });
-
-  // Track component interactions
-  const handleRefresh = () => {
-    analytics.trackComponent('PortfolioChart', 'refresh_requested');
-    mutate();
-  };
-
-  const handleLegendClick = (itemId) => {
-    analytics.trackComponent('PortfolioChart', 'legend_item_clicked', { itemId });
-    setSelectedItems(prev => 
-      prev.includes(itemId) 
-        ? prev.filter(id => id !== itemId)
-        : [...prev, itemId]
-    );
-    onInteraction?.('legend_item_clicked', { itemId });
-  };
-
-  const handleChartInteraction = (data) => {
-    analytics.trackComponent('PortfolioChart', 'chart_interaction', { 
-      type: data.type,
-      data: data.data 
-    });
-    onInteraction?.('chart_interaction', data);
-  };
-
-  // Track feature usage
-  React.useEffect(() => {
-    if (data) {
-      onFeatureUsage?.('portfolio_chart_viewed', {
-        hasAllocations: !!data.allocations?.length,
-        hasPerformance: !!data.performance,
-        hasMetrics: !!data.metrics,
-        totalValue: data.total_value,
-        chartType: chartType
-      });
+  // Performance optimization
+  const performance = usePerformanceOptimization({
+    enableBatching: enablePerformanceOptimization,
+    enablePreloading: enablePerformanceOptimization,
+    onBatchComplete: (batchInfo) => {
+      analytics.trackComponent('PortfolioChart', 'batch_completed', batchInfo);
     }
-  }, [data, chartType, onFeatureUsage]);
-
-  // Transform data for chart
-  const chartData = useMemo(() => {
-    if (!data?.allocations) return [];
+  });
+  
+  // Portfolio data
+  const { data: portfolio, error, isLoading, mutate: refreshPortfolio } = usePortfolioData({
+    detailed: true,
+    include_benchmarks: true,
+    include_sectors: true
+  });
+  
+  // Real-time market data stream
+  const { data: streamData, isConnected: isStreamConnected } = useMarketStream(
+    portfolio?.allocations?.map(item => item.symbol) || [],
+    {
+      autoConnect: enableRealTime,
+      enableHeartbeat: true,
+      reconnectAttempts: 5
+    }
+  );
+  
+  // Chart type state
+  const [currentChartType, setCurrentChartType] = useState(chartType);
+  const [selectedItems, setSelectedItems] = useState([]);
+  const [showDetails, setShowDetails] = useState(false);
+  
+  // Real-time data reconciliation
+  useEffect(() => {
+    if (streamData && portfolio && enableRealTime) {
+      const startTime = performance.now();
+      
+      try {
+        const updated = portfolio.allocations.map(item => {
+          const realTimeData = streamData[item.symbol];
+          if (realTimeData) {
+            return {
+              ...item,
+              current_price: realTimeData.price || item.current_price,
+              change_percent: realTimeData.change || item.change_percent,
+              volume: realTimeData.volume || item.volume,
+              last_updated: new Date().toISOString()
+            };
+          }
+          return item;
+        });
+        
+        // Update SWR cache without revalidation
+        mutate('/mcp/portfolio', { ...portfolio, allocations: updated }, false);
+        
+        // Track performance
+        const duration = performance.now() - startTime;
+        trackPerformance('portfolio_realtime_update', duration, 'success');
+        
+        // Call custom update handler
+        onDataUpdate?.(updated, streamData, {
+          type: 'realtime_update',
+          duration,
+          symbolCount: Object.keys(streamData).length
+        });
+        
+        // Analytics tracking
+        analytics.trackComponent('PortfolioChart', 'realtime_update', {
+          symbolCount: Object.keys(streamData).length,
+          duration
+        });
+        
+      } catch (error) {
+        const duration = performance.now() - startTime;
+        trackPerformance('portfolio_realtime_update', duration, 'error');
+        
+        analytics.trackComponent('PortfolioChart', 'realtime_update_error', {
+          error: error.message,
+          duration
+        });
+      }
+    }
+  }, [streamData, portfolio, enableRealTime, mutate, trackPerformance, onDataUpdate, analytics]);
+  
+  // Preload related data when portfolio loads
+  useEffect(() => {
+    if (portfolio && enablePerformanceOptimization) {
+      const symbols = portfolio.allocations.map(item => item.symbol);
+      
+      // Preload market data, news, and sentiment for portfolio symbols
+      performance.preloadData([
+        '/market/data',
+        '/market/news',
+        '/sentiment/overview'
+      ], { symbols });
+    }
+  }, [portfolio, enablePerformanceOptimization, performance]);
+  
+  // Handle item selection
+  const handleItemClick = useCallback((symbol) => {
+    setSelectedItems(prev => {
+      if (prev.includes(symbol)) {
+        return prev.filter(s => s !== symbol);
+      } else {
+        return [...prev, symbol];
+      }
+    });
     
-    return data.allocations.map((item, index) => ({
-      id: item.symbol || item.name || `Asset ${index + 1}`,
-      label: item.name || item.symbol || `Asset ${index + 1}`,
-      value: item.percentage || 0,
-      color: item.color || `hsl(${(index * 137.5) % 360}, 70%, 50%)`,
-      symbol: item.symbol,
-      value_usd: item.value || 0
+    onItemClick?.(symbol);
+    
+    analytics.trackComponent('PortfolioChart', 'item_clicked', { symbol });
+  }, [onItemClick, analytics]);
+  
+  // Get dynamic colors based on performance
+  const getColor = useCallback((symbol) => {
+    const allocation = portfolio?.allocations.find(a => a.symbol === symbol);
+    if (!allocation) return '#8884d8';
+    
+    const change = streamData?.[symbol]?.change || allocation.change_percent;
+    
+    if (change >= 5) return '#4caf50';      // Strong positive
+    if (change >= 0) return '#8bc34a';      // Positive
+    if (change >= -5) return '#ff9800';     // Slight negative
+    return '#f44336';                       // Strong negative
+  }, [portfolio, streamData]);
+  
+  // Transform data for different chart types
+  const chartData = useMemo(() => {
+    if (!portfolio?.allocations) return [];
+    
+    return portfolio.allocations.map(item => ({
+      id: item.symbol,
+      label: item.name,
+      value: item.percentage,
+      color: getColor(item.symbol),
+      change_percent: streamData?.[item.symbol]?.change || item.change_percent,
+      current_price: streamData?.[item.symbol]?.price || item.current_price,
+      sector: item.sector,
+      allocation_value: (item.percentage * portfolio.total_value) / 100
     }));
-  }, [data?.allocations]);
-
-  // Chart configuration based on type
-  const chartConfig = useMemo(() => {
-    const baseConfig = {
+  }, [portfolio, streamData, getColor]);
+  
+  // Render chart based on type
+  const renderChart = () => {
+    const commonProps = {
+      data: chartData,
       margin: { top: 40, right: 80, bottom: 80, left: 80 },
+      innerRadius: currentChartType === 'donut' ? 0.6 : 0,
       padAngle: 0.7,
       cornerRadius: 3,
       activeOuterRadiusOffset: 8,
@@ -399,195 +477,223 @@ export const PortfolioChart = ({
       arcLabelsSkipAngle: 10,
       arcLabelsTextColor: { from: 'color', modifiers: [['darker', 2]] },
       tooltip: ({ datum }) => (
-        <Box sx={{ 
-          bgcolor: 'background.paper', 
-          p: 1.5, 
-          borderRadius: 1, 
-          boxShadow: 3,
-          border: '1px solid',
-          borderColor: 'divider'
-        }}>
-          <Typography variant="subtitle2" fontWeight="bold">
-            {datum.label}
-          </Typography>
-          <Typography variant="body2" color="primary">
-            {datum.value.toFixed(1)}%
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            ${datum.value_usd.toLocaleString()}
-          </Typography>
-        </Box>
+        <EnhancedTooltip
+          datum={datum}
+          portfolio={portfolio}
+          streamData={streamData}
+          showDetails={showDetails}
+        />
       )
     };
-
-    switch (chartType) {
-      case 'donut':
-        return {
-          ...baseConfig,
-          innerRadius: 0.6,
-          margin: { top: 40, right: 120, bottom: 80, left: 120 }
-        };
-      case 'compact':
-        return {
-          ...baseConfig,
-          innerRadius: 0.3,
-          margin: { top: 20, right: 60, bottom: 40, left: 60 },
-          arcLabelsSkipAngle: 20
-        };
-      default: // pie
-        return {
-          ...baseConfig,
-          innerRadius: 0
-        };
+    
+    switch (currentChartType) {
+      case 'bar':
+        return (
+          <ResponsiveBar
+            data={chartData}
+            keys={['value']}
+            indexBy="id"
+            margin={{ top: 40, right: 80, bottom: 80, left: 80 }}
+            padding={0.3}
+            colors={({ data }) => data.color}
+            tooltip={({ data }) => (
+              <EnhancedTooltip
+                datum={{ id: data.indexValue, value: data.value }}
+                portfolio={portfolio}
+                streamData={streamData}
+                showDetails={showDetails}
+              />
+            )}
+          />
+        );
+        
+      case 'line':
+        return (
+          <ResponsiveLine
+            data={[{
+              id: 'portfolio',
+              data: chartData.map(item => ({
+                x: item.id,
+                y: item.value
+              }))
+            }]}
+            margin={{ top: 40, right: 80, bottom: 80, left: 80 }}
+            xScale={{ type: 'point' }}
+            yScale={{ type: 'linear', min: 'auto', max: 'auto' }}
+            axisTop={null}
+            axisRight={null}
+            pointSize={10}
+            pointColor={{ theme: 'background' }}
+            pointBorderWidth={2}
+            pointBorderColor={{ from: 'serieColor' }}
+            pointLabelYOffset={-12}
+            useMesh={true}
+            tooltip={({ point }) => (
+              <EnhancedTooltip
+                datum={{ id: point.data.x, value: point.data.y }}
+                portfolio={portfolio}
+                streamData={streamData}
+                showDetails={showDetails}
+              />
+            )}
+          />
+        );
+        
+      default:
+        return <ResponsivePie {...commonProps} />;
     }
-  }, [chartType]);
-
-  // Show loading state
+  };
+  
+  // Handle refresh
+  const handleRefresh = useCallback(async () => {
+    try {
+      await refreshPortfolio();
+      analytics.trackComponent('PortfolioChart', 'manual_refresh');
+    } catch (error) {
+      analytics.trackComponent('PortfolioChart', 'refresh_error', { error: error.message });
+    }
+  }, [refreshPortfolio, analytics]);
+  
+  // Loading state
   if (isLoading) {
     return <LoadingSkeleton />;
   }
-
-  // Show error state
+  
+  // Error state
   if (error) {
     return (
-      <ErrorState 
-        component="Portfolio Allocation" 
-        error={error}
+      <ErrorFallback 
+        error={error} 
         onRetry={handleRefresh}
       />
     );
   }
-
-  // Show no data state
-  if (!data || !data.allocations || data.allocations.length === 0) {
+  
+  // No data state
+  if (!portfolio || !portfolio.allocations) {
     return (
-      <Card>
-        <CardContent>
-          <Alert severity="info">
-            No portfolio allocation data available
-          </Alert>
-        </CardContent>
-      </Card>
+      <Alert severity="info" sx={{ m: 2 }}>
+        No portfolio data available
+      </Alert>
     );
   }
-
+  
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-    >
-      <Card sx={{ height: '100%' }}>
-        <CardContent>
-          {/* Header */}
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <PieChart color="primary" />
-              <Typography variant="h6" component="h3">
-                Portfolio Allocation
-              </Typography>
-              <Chip 
-                label={chartType.toUpperCase()} 
-                size="small" 
-                variant="outlined"
-                color="primary"
-              />
+    <MCPErrorBoundary agent="PortfolioChart">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+      >
+        <Card sx={{ height: '100%' }}>
+          <CardContent>
+            {/* Header */}
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PieChart color="primary" />
+                <Typography variant="h6">Portfolio Allocation</Typography>
+                {isStreamConnected && (
+                  <Chip
+                    label="Live"
+                    size="small"
+                    color="success"
+                    variant="outlined"
+                    icon={<TrendingUp />}
+                  />
+                )}
+              </Box>
+              
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                {/* Chart type selector */}
+                <MuiTooltip title="Chart Type">
+                  <IconButton
+                    size="small"
+                    onClick={() => {
+                      const types = ['pie', 'donut', 'bar', 'line'];
+                      const currentIndex = types.indexOf(currentChartType);
+                      const nextType = types[(currentIndex + 1) % types.length];
+                      setCurrentChartType(nextType);
+                      analytics.trackComponent('PortfolioChart', 'chart_type_changed', { type: nextType });
+                    }}
+                  >
+                    {currentChartType === 'pie' && <PieChart />}
+                    {currentChartType === 'donut' && <PieChart />}
+                    {currentChartType === 'bar' && <BarChart />}
+                    {currentChartType === 'line' && <ShowChart />}
+                  </IconButton>
+                </MuiTooltip>
+                
+                {/* Details toggle */}
+                <MuiTooltip title="Toggle Details">
+                  <IconButton
+                    size="small"
+                    onClick={() => setShowDetails(!showDetails)}
+                  >
+                    <Info />
+                  </IconButton>
+                </MuiTooltip>
+                
+                {/* Refresh button */}
+                <MuiTooltip title="Refresh Data">
+                  <IconButton
+                    size="small"
+                    onClick={handleRefresh}
+                    disabled={isLoading}
+                  >
+                    <Refresh />
+                  </IconButton>
+                </MuiTooltip>
+              </Box>
             </Box>
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              <Tooltip title="Toggle unallocated funds">
-                <IconButton 
-                  size="small" 
-                  onClick={() => setShowUnallocated(!showUnallocated)}
-                  color={showUnallocated ? 'primary' : 'default'}
-                >
-                  {showUnallocated ? <Visibility /> : <VisibilityOff />}
-                </IconButton>
-              </Tooltip>
-              <Tooltip title="Refresh data">
-                <IconButton 
-                  size="small" 
-                  onClick={handleRefresh}
-                  disabled={isLoading}
-                >
-                  <Refresh />
-                </IconButton>
-              </Tooltip>
-            </Box>
-          </Box>
-
-          {/* Chart Container */}
-          <Box sx={{ 
-            height: chartHeight, 
-            position: 'relative',
-            '& .nivo-pie': {
-              cursor: 'pointer'
-            }
-          }}>
-            <ResponsivePie
-              data={chartData}
-              {...chartConfig}
-              onClick={(node) => handleChartInteraction({
-                type: 'slice_clicked',
-                data: node.data
-              })}
-              onMouseEnter={(node) => handleChartInteraction({
-                type: 'slice_hovered',
-                data: node.data
-              })}
-            />
-          </Box>
-
-          {/* Chart Legend */}
-          {showLegend && (
-            <ChartLegend 
-              data={chartData}
-              onLegendClick={handleLegendClick}
-              selectedItems={selectedItems}
-            />
-          )}
-
-          {/* Portfolio Summary */}
-          {showSummary && (
-            <PortfolioSummary 
-              data={data}
-              showDetails={!compact}
-            />
-          )}
-
-          {/* Footer */}
-          <Box sx={{ 
-            display: 'flex', 
-            justifyContent: 'space-between', 
-            alignItems: 'center',
-            mt: 2,
-            pt: 1,
-            borderTop: '1px solid',
-            borderColor: 'divider'
-          }}>
-            <Typography variant="caption" color="text.secondary">
-              {data.allocations.length} assets • Last updated: {data.updated_at ? new Date(data.updated_at).toLocaleString() : 'Unknown'}
-            </Typography>
             
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              <Chip 
-                label={`${chartData.length} allocations`}
-                size="small"
-                variant="outlined"
-                icon={<PieChart />}
+            {/* Portfolio Summary */}
+            {showSummary && !compact && (
+              <PortfolioSummary 
+                portfolio={portfolio} 
+                streamData={streamData} 
               />
-              {data.total_value && (
-                <Chip 
-                  label={`$${(data.total_value / 1000000).toFixed(1)}M`}
-                  size="small"
-                  variant="outlined"
-                  icon={<AccountBalance />}
-                />
+            )}
+            
+            {/* Chart */}
+            <Box sx={{ height, position: 'relative' }}>
+              {renderChart()}
+              
+              {/* Performance optimization status */}
+              {enablePerformanceOptimization && (
+                <Box sx={{ position: 'absolute', top: 8, right: 8 }}>
+                  <Chip
+                    label={`Queue: ${performance.getQueueStatus().requestQueue.totalPending}`}
+                    size="small"
+                    variant="outlined"
+                    color="primary"
+                  />
+                </Box>
               )}
             </Box>
-          </Box>
-        </CardContent>
-      </Card>
-    </motion.div>
+            
+            {/* Chart Legend */}
+            {showLegend && !compact && (
+              <ChartLegend
+                data={chartData}
+                onItemClick={handleItemClick}
+                selectedItems={selectedItems}
+              />
+            )}
+            
+            {/* Performance metrics (development only) */}
+            {process.env.NODE_ENV === 'development' && (
+              <Box sx={{ mt: 2, p: 1, bgcolor: 'grey.100', borderRadius: 1 }}>
+                <Typography variant="caption" color="text.secondary">
+                  Performance: {performance.getPerformanceMetrics().averageResponseTime.toFixed(0)}ms | 
+                  Cache Hit Rate: {performance.getPerformanceMetrics().cacheHitRate.toFixed(1)}% | 
+                  Real-time: {isStreamConnected ? 'Connected' : 'Disconnected'}
+                </Typography>
+              </Box>
+            )}
+          </CardContent>
+        </Card>
+      </motion.div>
+    </MCPErrorBoundary>
   );
 };
 

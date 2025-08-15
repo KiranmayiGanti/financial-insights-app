@@ -31,3 +31,4 @@ export { default as WebSocketDemo } from './WebSocketDemo';
 export { default as MCPErrorBoundary } from './MCPErrorBoundary';
 export { default as MCPContext } from '../contexts/MCPContext';
 export { default as MCPErrorContext } from '../contexts/MCPErrorContext';
+export { default as AdvancedPortfolioDemo } from './AdvancedPortfolioDemo';
