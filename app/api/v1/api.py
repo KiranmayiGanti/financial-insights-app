@@ -8,26 +8,24 @@ from app.api.v1.endpoints import (
     screening,
     stocks,
     vector_search,
-    user_profiling,
-    sentiment,
-    portfolio_optimization,
-    chatbot,
     cache,
-    orchestrator
+    orchestrator,
+    mcp,
+    analysis,
+    feedback
 )
 
 api_router = APIRouter()
 
-api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
-api_router.include_router(insights.router, prefix="/insights", tags=["insights"])
-api_router.include_router(stocks.router, prefix="/stocks", tags=["stocks"])
-api_router.include_router(portfolios.router, prefix="/portfolios", tags=["portfolios"])
-api_router.include_router(screening.router, prefix="/screening", tags=["screening"])
-api_router.include_router(ai_insights.router, prefix="/ai-insights", tags=["ai-insights"])
-api_router.include_router(vector_search.router, prefix="/vector-search", tags=["vector-search"])
-api_router.include_router(user_profiling.router, prefix="/user-profiling", tags=["user-profiling"])
-api_router.include_router(sentiment.router, prefix="/sentiment", tags=["sentiment"])
-api_router.include_router(portfolio_optimization.router, prefix="/portfolio-optimization", tags=["portfolio-optimization"])
-api_router.include_router(chatbot.router, prefix="/chatbot", tags=["chatbot"])
-api_router.include_router(cache.router, prefix="/cache", tags=["cache"])
-api_router.include_router(orchestrator.router, prefix="/orchestrator", tags=["orchestrator"])
+api_router.include_router(auth.router, prefix="/auth", tags=["Authentication"])
+api_router.include_router(stocks.router, prefix="/stocks", tags=["Stocks"])
+api_router.include_router(insights.router, prefix="/insights", tags=["Insights"])
+api_router.include_router(portfolios.router, prefix="/portfolios", tags=["Portfolios"])
+api_router.include_router(screening.router, prefix="/screening", tags=["Screening"])
+api_router.include_router(vector_search.router, prefix="/vector", tags=["Vector Search"])
+api_router.include_router(ai_insights.router, prefix="/ai", tags=["AI Insights"])
+api_router.include_router(mcp.router, tags=["Model Context Protocol"])
+api_router.include_router(analysis.router, prefix="/analysis", tags=["Stock Analysis"])
+api_router.include_router(feedback.router, prefix="/feedback", tags=["Feedback & Learning"])
+api_router.include_router(cache.router, prefix="/cache", tags=["Caching"])
+api_router.include_router(orchestrator.router, prefix="/orchestrator", tags=["Orchestration"])

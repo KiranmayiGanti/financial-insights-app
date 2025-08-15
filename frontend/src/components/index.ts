@@ -29,3 +29,5 @@ export { default as MarketDataWidget } from './MarketDataWidget';
 export { default as UIIntegrationExample } from './UIIntegrationExample';
 export { default as WebSocketDemo } from './WebSocketDemo';
 export { default as MCPErrorBoundary } from './MCPErrorBoundary';
+export { default as MCPContext } from '../contexts/MCPContext';
+export { default as MCPErrorContext } from '../contexts/MCPErrorContext';

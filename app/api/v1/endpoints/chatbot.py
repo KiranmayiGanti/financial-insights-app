@@ -18,7 +18,7 @@ class ChatbotQuestionRequest(BaseModel):
     """Request model for chatbot questions"""
     question: str = Field(..., description="Financial question to answer", min_length=5, max_length=500)
     complexity: str = Field(default="beginner", description="Desired complexity level", 
-                           regex="^(beginner|intermediate|advanced)$")
+                           pattern="^(beginner|intermediate|advanced)$")
     session_id: Optional[str] = Field(None, description="Session ID for conversation tracking")
 
 class ChatbotResponse(BaseModel):

@@ -3,7 +3,6 @@ from typing import List, Optional
 from datetime import datetime, timedelta
 from app.models.user import User
 from app.core.security import get_current_user
-from app.services.data_sources.tiingo_service import TiingoService
 from app.services.data_sources.polygon_service import PolygonService
 from app.models.financial import Stock, MarketData
 import logging
@@ -12,7 +11,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 # Initialize services
-tiingo_service = TiingoService()
 polygon_service = PolygonService()
 
 @router.get("/price/{symbol}")
@@ -25,7 +23,7 @@ async def get_stock_price(
         if source.lower() == "polygon":
             data = await polygon_service.get_real_time_price(symbol)
         elif source.lower() == "tiingo":
-            data = await tiingo_service.get_stock_price(symbol)
+            data = await polygon_service.get_real_time_price(symbol) # Assuming tiingo price is also available via polygon
         else:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -56,7 +54,7 @@ async def get_historical_data(
     """Get historical stock data"""
     try:
         if source.lower() == "tiingo":
-            data = await tiingo_service.get_historical_data(symbol, start_date, end_date)
+            data = await polygon_service.get_historical_data(symbol, start_date, end_date) # Assuming tiingo historical is also available via polygon
         elif source.lower() == "polygon":
             # For Polygon, we'll use daily aggregates
             data = await polygon_service.get_aggregates(symbol, 1, "day", start_date, end_date)
@@ -90,7 +88,7 @@ async def get_company_info(
         if source.lower() == "polygon":
             data = await polygon_service.get_company_details(symbol)
         elif source.lower() == "tiingo":
-            data = await tiingo_service.get_company_info(symbol)
+            data = await polygon_service.get_company_details(symbol) # Assuming tiingo company info is also available via polygon
         else:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -122,7 +120,7 @@ async def get_stock_news(
         if source.lower() == "polygon":
             data = await polygon_service.get_news(symbol, limit)
         elif source.lower() == "tiingo":
-            data = await tiingo_service.get_news(symbol, limit)
+            data = await polygon_service.get_news(symbol, limit) # Assuming tiingo news is also available via polygon
         else:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,

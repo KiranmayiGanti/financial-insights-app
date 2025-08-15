@@ -3,7 +3,6 @@ from typing import List, Dict, Any, Optional
 from app.models.user import User
 from app.core.security import get_current_user
 from app.services.ai.openai_service import OpenAIService
-from app.services.data_sources.tiingo_service import TiingoService
 from app.services.data_sources.polygon_service import PolygonService
 import logging
 
@@ -12,13 +11,12 @@ router = APIRouter()
 
 # Initialize services
 openai_service = OpenAIService()
-tiingo_service = TiingoService()
 polygon_service = PolygonService()
 
 @router.get("/financial-analysis/{symbol}")
 async def get_ai_financial_analysis(
     symbol: str,
-    data_source: str = Query("polygon", description="Data source: polygon, tiingo"),
+    data_source: str = Query("polygon", description="Data source: polygon"),
     current_user: User = Depends(get_current_user)
 ):
     """Get AI-powered financial analysis for a stock symbol"""
@@ -26,12 +24,10 @@ async def get_ai_financial_analysis(
         # Fetch market data
         if data_source.lower() == "polygon":
             market_data = await polygon_service.get_real_time_price(symbol)
-        elif data_source.lower() == "tiingo":
-            market_data = await tiingo_service.get_stock_price(symbol)
         else:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid data source. Use 'polygon' or 'tiingo'"
+                detail="Invalid data source. Use 'polygon'"
             )
         
         if not market_data:
@@ -75,16 +71,13 @@ async def get_market_sentiment_analysis(
 ):
     """Get AI-powered market sentiment analysis from news articles"""
     try:
-        # Fetch news articles
-        news_polygon = await polygon_service.get_news(symbol, limit // 2)
-        news_tiingo = await tiingo_service.get_news(symbol, limit // 2)
+        # Fetch news articles from Polygon only
+        news_polygon = await polygon_service.get_news(symbol, limit)
         
-        # Combine news articles
+        # Use only Polygon news
         all_news = []
         if news_polygon:
             all_news.extend(news_polygon)
-        if news_tiingo:
-            all_news.extend(news_tiingo)
         
         if not all_news:
             return {

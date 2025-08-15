@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     
     # Redis
     REDIS_URL: str = "redis://localhost:6379"
+    REDIS_HOST: str = "localhost"
+    REDIS_PORT: int = 6379
+    REDIS_DB: int = 0
     
     # API Keys
     FINANCIALMODELINGPREP_API_KEY: str = "qN8gPnTgXRWRuvcYoMpcROVQuO3w33St"  # Replaced Tiingo

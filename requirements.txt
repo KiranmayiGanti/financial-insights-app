@@ -1,18 +1,18 @@
-fastapi==0.104.1
-uvicorn[standard]==0.24.0
+fastapi>=0.104.1
+uvicorn[standard]>=0.24.0
 python-multipart==0.0.6
 python-dotenv==1.0.0
 requests==2.31.0
 pandas==2.1.3
 numpy==1.25.2
-pydantic==2.5.0
+pydantic>=2.8.0,<3.0.0
 neo4j==5.15.0
 weaviate-client==4.16.7
 python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
 python-dateutil==2.8.2
 yfinance==0.2.28
-websockets==12.0
+websockets>=10.3,<12.0
 aiohttp==3.9.1
 asyncio-mqtt==0.1.1
 redis==5.0.1
@@ -22,48 +22,38 @@ alembic==1.13.1
 psycopg2-binary==2.9.9
 pytest==7.4.3
 pytest-asyncio==0.21.1
-httpx==0.25.2
+httpx>=0.26.0,<0.29.0
 openai>=1.6.1
 loguru==0.7.2
-
-# Performance and Monitoring
+# Performance monitoring
 psutil==5.9.6
 memory-profiler==0.61.0
 prometheus-client==0.19.0
-
-# Enhanced Testing
+# Testing and quality
 pytest-cov==4.1.0
 pytest-benchmark==4.0.0
-
-# Development Tools
+# Code formatting and linting
 black==23.12.0
 flake8==6.1.0
 mypy==1.8.0
-
-# Data Processing
-scikit-learn==1.3.2
+# Machine Learning
+scikit-learn>=1.3.0,<2.0.0
 scipy==1.11.4
-
-# Financial Data
+# Financial data sources
 alpha-vantage==2.3.1
 polygon-api-client==1.12.3
-
-# FinBERT and Transformers
+# AI and NLP
 torch>=2.0.0
 transformers>=4.30.0
-
-# Sentiment Analysis
-aiohttp>=3.9.1
-
-# Portfolio Optimization
+# Portfolio optimization
 cvxpy>=1.4.0
-redis>=5.0.1
+# Resilience and retry logic
+tenacity>=8.2.0
 
-# Chatbot Agent
-openai>=1.6.1
+# ML and NLP dependencies for enhanced symbol detection
+scikit-learn>=1.3.0,<2.0.0
+joblib>=1.3.0,<2.0.0
+pybloom-live>=3.0.0,<4.0.0
 
-# Enhanced Chatbot Agent - Market Data Integration
-tenacity>=8.2.0  # Retry logic with exponential backoff
-
-# Cache Agent - Redis and Prometheus
-prometheus-client>=0.19.0  # Prometheus metrics for cache performance
+# spaCy for NLP (optional - will fallback if not available)
+spacy>=3.6.0,<4.0.0

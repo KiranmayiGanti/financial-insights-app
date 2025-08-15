@@ -3,7 +3,6 @@ from typing import List, Optional
 from app.models.user import User
 from app.models.financial import MarketInsight, MarketInsightCreate
 from app.core.security import get_current_user
-from app.core.database import get_qdrant_client
 import logging
 
 logger = logging.getLogger(__name__)
@@ -17,7 +16,7 @@ async def get_market_insights(
 ):
     """Get market insights with optional filtering"""
     try:
-        # Implementation would query Qdrant for insights
+        # Implementation would query database for insights
         # For now, return a placeholder response
         return []
     except Exception as e:
@@ -34,9 +33,7 @@ async def search_insights(
 ):
     """Search for market insights using semantic search"""
     try:
-        qdrant_client = get_qdrant_client()
-        
-        # This would implement semantic search using Qdrant
+        # This would implement semantic search using vector database
         # For now, return a placeholder response
         return {
             "query": query,
