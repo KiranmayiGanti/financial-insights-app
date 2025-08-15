@@ -24,3 +24,6 @@ export { default as MarketDataCard } from './MarketDataCard';
 export { default as PerformanceDemo } from './PerformanceDemo';
 export { default as MobileResponsiveDemo } from './MobileResponsiveDemo';
 export { default as MCPDataIntegrationDemo } from './MCPDataIntegrationDemo';
+export { default as PortfolioSummary } from './PortfolioSummary';
+export { default as MarketDataWidget } from './MarketDataWidget';
+export { default as UIIntegrationExample } from './UIIntegrationExample';
