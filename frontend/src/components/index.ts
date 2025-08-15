@@ -6,3 +6,7 @@ export { default as ThemeToggle } from './ThemeToggle';
 export { default as PriceCard } from './PriceCard';
 export { default as MarketDataGrid } from './MarketDataGrid';
 export { default as MarketDataDemo } from './MarketDataDemo';
+export { default as CircuitBreakerIcon } from './CircuitBreakerIcon';
+export { default as Toast } from './Toast';
+export { default as ErrorBoundary } from './ErrorBoundary';
+export { default as ErrorHandlingDemo } from './ErrorHandlingDemo';
