@@ -28,3 +28,4 @@ export { default as PortfolioSummary } from './PortfolioSummary';
 export { default as MarketDataWidget } from './MarketDataWidget';
 export { default as UIIntegrationExample } from './UIIntegrationExample';
 export { default as WebSocketDemo } from './WebSocketDemo';
+export { default as MCPErrorBoundary } from './MCPErrorBoundary';
