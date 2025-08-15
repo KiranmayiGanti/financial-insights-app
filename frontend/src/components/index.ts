@@ -33,3 +33,4 @@ export { default as MCPContext } from '../contexts/MCPContext';
 export { default as MCPErrorContext } from '../contexts/MCPErrorContext';
 export { default as AdvancedPortfolioDemo } from './AdvancedPortfolioDemo';
 export { default as AdvancedSentimentDemo } from './AdvancedSentimentDemo';
+export { default as AdvancedChatDemo } from './AdvancedChatDemo';
