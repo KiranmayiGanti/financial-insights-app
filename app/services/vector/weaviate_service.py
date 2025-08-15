@@ -5,6 +5,7 @@ from weaviate.classes.query import Filter
 from typing import List, Dict, Any, Optional
 import logging
 from app.core.config import settings
+from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
@@ -31,9 +32,9 @@ class WeaviateService:
             raise
     
     def _create_collections(self):
-        """Create required collections based on the specified schema with selective vectorization"""
+        """Create Weaviate collections with selective vectorization"""
         try:
-            # Market News Collection (Semantic search for news/articles)
+            # Market News Collection
             if not self.client.collections.exists("MarketNews"):
                 self.client.collections.create(
                     name="MarketNews",
@@ -43,14 +44,12 @@ class WeaviateService:
                         {"name": "source", "data_type": weaviate.classes.config.DataType.TEXT},
                         {"name": "publishedDate", "data_type": weaviate.classes.config.DataType.DATE},
                         {"name": "sentimentScore", "data_type": weaviate.classes.config.DataType.NUMBER},
-                        {"name": "sectors", "data_type": weaviate.classes.config.DataType.TEXT_ARRAY},
-                        {"name": "relatedCompanyIds", "data_type": weaviate.classes.config.DataType.TEXT_ARRAY},
-                        {"name": "companyRelevanceScores", "data_type": weaviate.classes.config.DataType.NUMBER_ARRAY}
+                        {"name": "sectors", "data_type": weaviate.classes.config.DataType.TEXT_ARRAY}
                     ]
                 )
                 logger.info("MarketNews collection created with selective vectorization")
             
-            # Company Profile Collection (Semantic company search)
+            # Company Profile Collection
             if not self.client.collections.exists("CompanyProfile"):
                 self.client.collections.create(
                     name="CompanyProfile",
@@ -58,14 +57,12 @@ class WeaviateService:
                         {"name": "symbol", "data_type": weaviate.classes.config.DataType.TEXT},
                         {"name": "name", "data_type": weaviate.classes.config.DataType.TEXT},
                         {"name": "description", "data_type": weaviate.classes.config.DataType.TEXT},
-                        {"name": "sector", "data_type": weaviate.classes.config.DataType.TEXT},
-                        {"name": "relatedNewsIds", "data_type": weaviate.classes.config.DataType.TEXT_ARRAY},
-                        {"name": "relatedConceptIds", "data_type": weaviate.classes.config.DataType.TEXT_ARRAY}
+                        {"name": "sector", "data_type": weaviate.classes.config.DataType.TEXT}
                     ]
                 )
                 logger.info("CompanyProfile collection created with selective vectorization")
             
-            # Financial Concept Collection (Educational chatbot knowledge)
+            # Financial Concept Collection
             if not self.client.collections.exists("FinancialConcept"):
                 self.client.collections.create(
                     name="FinancialConcept",
@@ -73,9 +70,7 @@ class WeaviateService:
                         {"name": "name", "data_type": weaviate.classes.config.DataType.TEXT},
                         {"name": "definition", "data_type": weaviate.classes.config.DataType.TEXT},
                         {"name": "complexityLevel", "data_type": weaviate.classes.config.DataType.TEXT},
-                        {"name": "relatedConcepts", "data_type": weaviate.classes.config.DataType.TEXT_ARRAY},
-                        {"name": "relevantSectors", "data_type": weaviate.classes.config.DataType.TEXT_ARRAY},
-                        {"name": "relatedCompanyIds", "data_type": weaviate.classes.config.DataType.TEXT_ARRAY}
+                        {"name": "relatedConcepts", "data_type": weaviate.classes.config.DataType.TEXT_ARRAY}
                     ]
                 )
                 logger.info("FinancialConcept collection created with selective vectorization")
@@ -92,6 +87,22 @@ class WeaviateService:
                     ]
                 )
                 logger.info("UserPortfolio collection created with selective vectorization")
+            
+            # User Behavior Collection (Behavioral embeddings)
+            if not self.client.collections.exists("UserBehavior"):
+                self.client.collections.create(
+                    name="UserBehavior",
+                    properties=[
+                        {"name": "userId", "data_type": weaviate.classes.config.DataType.TEXT},
+                        {"name": "searchHistory", "data_type": weaviate.classes.config.DataType.TEXT_ARRAY},
+                        {"name": "sessionEmbedding", "data_type": weaviate.classes.config.DataType.NUMBER_ARRAY},
+                        {"name": "interestEmbedding", "data_type": weaviate.classes.config.DataType.NUMBER_ARRAY},
+                        {"name": "lastActivity", "data_type": weaviate.classes.config.DataType.DATE},
+                        {"name": "createdAt", "data_type": weaviate.classes.config.DataType.DATE},
+                        {"name": "updatedAt", "data_type": weaviate.classes.config.DataType.DATE}
+                    ]
+                )
+                logger.info("UserBehavior collection created for behavioral data")
                 
         except Exception as e:
             logger.error(f"Failed to create collections: {e}")
@@ -1143,37 +1154,193 @@ class WeaviateService:
             raise
     
     async def store_user_portfolio(
-        self,
+        self, 
         user_id: str,
         risk_tolerance: str,
         holdings: List[str],
         investment_goals: List[str],
-        embedding: List[float]
+        embedding: Optional[List[float]] = None
     ) -> str:
-        """Store user portfolio with embedding"""
+        """Store user portfolio in Weaviate"""
         try:
-            collection = self.client.collections.get("UserPortfolio")
-            
-            # Create properties dict
-            properties = {
+            data_object = {
                 "userId": user_id,
                 "riskTolerance": risk_tolerance,
                 "holdings": holdings,
                 "investmentGoals": investment_goals
             }
             
-            # Insert data
-            result = collection.data.insert(
-                properties=properties,
-                vector=embedding
-            )
+            if embedding:
+                # Store with custom embedding
+                result = self.client.collections.get("UserPortfolio").data.insert(
+                    data_object=data_object,
+                    vector=embedding
+                )
+            else:
+                # Store without custom embedding
+                result = self.client.collections.get("UserPortfolio").data.insert(
+                    data_object=data_object
+                )
             
-            logger.info(f"User portfolio stored with ID: {result}")
+            logger.info(f"User portfolio stored: {result}")
             return result
             
         except Exception as e:
             logger.error(f"Failed to store user portfolio: {e}")
             raise
+
+    async def store_user_behavior(
+        self,
+        user_id: str,
+        search_history: List[str],
+        session_embedding: List[float],
+        interest_embedding: List[float]
+    ) -> str:
+        """Store user behavioral data in Weaviate"""
+        try:
+            data_object = {
+                "userId": user_id,
+                "searchHistory": search_history[-50:],  # Keep last 50 searches
+                "sessionEmbedding": session_embedding,
+                "interestEmbedding": interest_embedding,
+                "lastActivity": datetime.utcnow().isoformat(),
+                "createdAt": datetime.utcnow().isoformat(),
+                "updatedAt": datetime.utcnow().isoformat()
+            }
+            
+            # Use interest embedding as vector for similarity search
+            result = self.client.collections.get("UserBehavior").data.insert(
+                data_object=data_object,
+                vector=interest_embedding
+            )
+            
+            logger.info(f"User behavior stored: {result}")
+            return result
+            
+        except Exception as e:
+            logger.error(f"Failed to store user behavior: {e}")
+            raise
+
+    async def update_user_behavior(
+        self,
+        user_id: str,
+        search_query: str = None,
+        session_embedding: List[float] = None,
+        interest_embedding: List[float] = None
+    ) -> bool:
+        """Update existing user behavioral data"""
+        try:
+            # Get existing behavior data
+            existing = self.client.collections.get("UserBehavior").query.fetch_objects(
+                where={"path": ["userId"], "operator": "Equal", "valueString": user_id}
+            )
+            
+            if not existing.objects:
+                # Create new behavior record if none exists
+                await self.store_user_behavior(
+                    user_id=user_id,
+                    search_history=[search_query] if search_query else [],
+                    session_embedding=session_embedding or [0.0] * 768,
+                    interest_embedding=interest_embedding or [0.0] * 768
+                )
+                return True
+            
+            # Update existing record
+            behavior_obj = existing.objects[0]
+            current_data = behavior_obj.properties
+            
+            # Update search history
+            if search_query:
+                current_data["searchHistory"] = current_data.get("searchHistory", []) + [search_query]
+                current_data["searchHistory"] = current_data["searchHistory"][-50:]  # Keep last 50
+            
+            # Update embeddings if provided
+            if session_embedding:
+                current_data["sessionEmbedding"] = session_embedding
+            if interest_embedding:
+                current_data["interestEmbedding"] = interest_embedding
+            
+            current_data["lastActivity"] = datetime.utcnow().isoformat()
+            current_data["updatedAt"] = datetime.utcnow().isoformat()
+            
+            # Update the object
+            self.client.collections.get("UserBehavior").data.update(
+                uuid=behavior_obj.uuid,
+                data_object=current_data,
+                vector=current_data.get("interestEmbedding", [0.0] * 768)
+            )
+            
+            logger.info(f"User behavior updated: {user_id}")
+            return True
+            
+        except Exception as e:
+            logger.error(f"Failed to update user behavior: {e}")
+            return False
+
+    async def find_similar_users(
+        self, 
+        user_id: str, 
+        limit: int = 5,
+        certainty: float = 0.85
+    ) -> List[str]:
+        """Find users with similar behavioral patterns using vector similarity"""
+        try:
+            # Get user's interest embedding
+            user_query = self.client.collections.get("UserBehavior").query.fetch_objects(
+                where={"path": ["userId"], "operator": "Equal", "valueString": user_id}
+            )
+            
+            if not user_query.objects:
+                logger.warning(f"No behavior data found for user: {user_id}")
+                return []
+            
+            user_behavior = user_query.objects[0]
+            user_vector = user_behavior.properties.get("interestEmbedding", [0.0] * 768)
+            
+            # Find similar users using vector search
+            similar_users = self.client.collections.get("UserBehavior").query.near_vector(
+                near_vector=user_vector,
+                limit=limit + 1,  # +1 to exclude self
+                certainty=certainty
+            )
+            
+            # Filter out the user themselves and return user IDs
+            similar_user_ids = []
+            for user in similar_users.objects:
+                if user.properties["userId"] != user_id:
+                    similar_user_ids.append(user.properties["userId"])
+            
+            logger.info(f"Found {len(similar_user_ids)} similar users for {user_id}")
+            return similar_user_ids[:limit]
+            
+        except Exception as e:
+            logger.error(f"Failed to find similar users: {e}")
+            return []
+
+    async def get_user_behavior_summary(self, user_id: str) -> Optional[Dict[str, Any]]:
+        """Get comprehensive user behavior summary"""
+        try:
+            result = self.client.collections.get("UserBehavior").query.fetch_objects(
+                where={"path": ["userId"], "operator": "Equal", "valueString": user_id}
+            )
+            
+            if not result.objects:
+                return None
+            
+            behavior = result.objects[0].properties
+            return {
+                "user_id": behavior["userId"],
+                "search_history": behavior.get("searchHistory", []),
+                "last_activity": behavior.get("lastActivity"),
+                "session_embedding_dim": len(behavior.get("sessionEmbedding", [])),
+                "interest_embedding_dim": len(behavior.get("interestEmbedding", [])),
+                "created_at": behavior.get("createdAt"),
+                "updated_at": behavior.get("updatedAt")
+            }
+            
+        except Exception as e:
+            logger.error(f"Failed to get user behavior summary: {e}")
+            return None
     
     async def search_similar_portfolios(
         self,
