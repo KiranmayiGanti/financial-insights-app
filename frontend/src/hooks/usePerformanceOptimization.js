@@ -1,626 +1,842 @@
-import { useCallback, useRef, useEffect, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useSWR, useSWRConfig } from 'swr';
+
 import { useMCPContext } from '../contexts/MCPContext';
 import { useAnalytics } from './useAnalytics';
-import { REQUEST_PRIORITY, REQUEST_TYPES } from '../services/mcpClient';
 
 // Performance optimization configuration
 const PERFORMANCE_CONFIG = {
-  // Batch processing
-  BATCH: {
-    MAX_SIZE: 20,
-    FLUSH_INTERVAL: 500,
-    PRIORITY_WEIGHTS: {
-      [REQUEST_PRIORITY.CRITICAL]: 4,
-      [REQUEST_PRIORITY.HIGH]: 3,
-      [REQUEST_PRIORITY.MEDIUM]: 2,
-      [REQUEST_PRIORITY.LOW]: 1
-    }
+  // Debouncing settings
+  DEBOUNCE: {
+    DEFAULT_DELAY: 300,
+    MIN_DELAY: 100,
+    MAX_DELAY: 1000,
+    ADAPTIVE_THRESHOLD: 1000
   },
   
-  // Preloading
-  PRELOAD: {
-    ENABLED: true,
-    MAX_CONCURRENT: 3,
-    TIMEOUT: 10000,
-    RETRY_ATTEMPTS: 2
+  // Batching settings
+  BATCHING: {
+    MAX_BATCH_SIZE: 10,
+    BATCH_TIMEOUT: 100,
+    PRIORITY_LEVELS: ['high', 'medium', 'low'],
+    RETRY_ATTEMPTS: 3
   },
   
-  // Caching
+  // Caching settings
   CACHE: {
-    ENABLED: true,
-    TTL: 5 * 60 * 1000, // 5 minutes
-    MAX_SIZE: 1000,
-    CLEANUP_INTERVAL: 60000 // 1 minute
+    DEFAULT_TTL: 300000, // 5 minutes
+    MAX_CACHE_SIZE: 1000,
+    CLEANUP_INTERVAL: 60000, // 1 minute
+    PRIORITY_LEVELS: ['critical', 'high', 'medium', 'low']
   },
   
-  // Performance thresholds
-  THRESHOLDS: {
-    SLOW_REQUEST: 1000,
-    VERY_SLOW_REQUEST: 3000,
-    CRITICAL_REQUEST: 10000,
-    MEMORY_WARNING: 50 * 1024 * 1024, // 50MB
-    MEMORY_CRITICAL: 100 * 1024 * 1024 // 100MB
+  // Web Worker settings
+  WORKER: {
+    MAX_WORKERS: 4,
+    WORKER_TIMEOUT: 30000,
+    FALLBACK_THRESHOLD: 100000 // 100KB data threshold
+  },
+  
+  // Performance monitoring
+  MONITORING: {
+    METRICS_WINDOW: 60000, // 1 minute
+    ALERT_THRESHOLDS: {
+      RESPONSE_TIME: 1000,
+      MEMORY_USAGE: 50, // MB
+      CACHE_HIT_RATE: 0.8
+    }
   }
 };
 
-// Request queue item structure
-const createRequestItem = (endpoint, context, options = {}) => ({
-  id: crypto.randomUUID(),
-  endpoint,
-  context,
-  options: {
-    priority: REQUEST_PRIORITY.MEDIUM,
-    timeout: 30000,
-    retryAttempts: 3,
-    ...options
-  },
-  timestamp: Date.now(),
-  attempts: 0,
-  status: 'pending' // pending, processing, completed, failed, cancelled
-});
-
-/**
- * Hook for performance optimization of MCP requests
- * Implements batch processing, preloading, and performance monitoring
- */
-export const usePerformanceOptimization = ({
-  // Configuration
-  enableBatching = true,
-  enablePreloading = true,
-  enableCaching = true,
-  enableMonitoring = true,
+// Web Worker manager for heavy data processing
+class WorkerManager {
+  constructor() {
+    this.workers = new Map();
+    this.activeWorkers = 0;
+    this.workerQueue = [];
+    this.maxWorkers = PERFORMANCE_CONFIG.WORKER.MAX_WORKERS;
+  }
   
-  // Custom handlers
-  onBatchComplete = null,
-  onPreloadComplete = null,
-  onPerformanceAlert = null,
-  
-  // Performance options
-  maxBatchSize = PERFORMANCE_CONFIG.BATCH.MAX_SIZE,
-  batchFlushInterval = PERFORMANCE_CONFIG.BATCH.FLUSH_INTERVAL,
-  preloadTimeout = PERFORMANCE_CONFIG.PRELOAD.TIMEOUT
-}) => {
-  const analytics = useAnalytics('PerformanceOptimization');
-  const {
-    trackPerformance,
-    updateCacheStatus,
-    batchContextUpdate
-  } = useMCPContext();
-  
-  // Request queue and state
-  const requestQueue = useRef(new Map());
-  const processingQueue = useRef(new Set());
-  const preloadQueue = useRef(new Map());
-  const cache = useRef(new Map());
-  const performanceMetrics = useRef({
-    totalRequests: 0,
-    batchedRequests: 0,
-    preloadedRequests: 0,
-    cacheHits: 0,
-    cacheMisses: 0,
-    averageResponseTime: 0,
-    memoryUsage: 0
-  });
-  
-  // Performance monitoring
-  const performanceObserver = useRef(null);
-  const memoryObserver = useRef(null);
-  
-  // Initialize performance monitoring
-  useEffect(() => {
-    if (!enableMonitoring) return;
+  async processData(data, operation, options = {}) {
+    const { priority = 'medium', timeout = PERFORMANCE_CONFIG.WORKER.WORKER_TIMEOUT } = options;
     
-    // Performance observer for navigation timing
-    if ('PerformanceObserver' in window) {
-      performanceObserver.current = new PerformanceObserver((list) => {
-        list.getEntries().forEach((entry) => {
-          if (entry.entryType === 'navigation') {
-            trackPerformance('page_load', entry.loadEventEnd - entry.loadEventStart, 'success');
-          }
-        });
-      });
-      
-      performanceObserver.current.observe({ entryTypes: ['navigation'] });
+    // Check if data size exceeds threshold for Web Worker
+    const dataSize = JSON.stringify(data).length;
+    if (dataSize < PERFORMANCE_CONFIG.WORKER.FALLBACK_THRESHOLD) {
+      // Use main thread for small data
+      return this.processInMainThread(data, operation);
     }
     
-    // Memory monitoring (if available)
-    if ('memory' in performance) {
-      const checkMemory = () => {
-        const memory = performance.memory;
-        performanceMetrics.current.memoryUsage = memory.usedJSHeapSize;
-        
-        if (memory.usedJSHeapSize > PERFORMANCE_CONFIG.THRESHOLDS.MEMORY_CRITICAL) {
-          onPerformanceAlert?.({
-            type: 'memory_critical',
-            usage: memory.usedJSHeapSize,
-            threshold: PERFORMANCE_CONFIG.THRESHOLDS.MEMORY_CRITICAL
-          });
-          
-          analytics.trackComponent('PerformanceOptimization', 'memory_critical', {
-            usage: memory.usedJSHeapSize,
-            threshold: PERFORMANCE_CONFIG.THRESHOLDS.MEMORY_CRITICAL
-          });
-        } else if (memory.usedJSHeapSize > PERFORMANCE_CONFIG.THRESHOLDS.MEMORY_WARNING) {
-          onPerformanceAlert?.({
-            type: 'memory_warning',
-            usage: memory.usedJSHeapSize,
-            threshold: PERFORMANCE_CONFIG.THRESHOLDS.MEMORY_WARNING
-          });
+    // Queue worker request
+    return new Promise((resolve, reject) => {
+      const request = {
+        id: Date.now() + Math.random(),
+        data,
+        operation,
+        priority,
+        resolve,
+        reject,
+        timestamp: Date.now()
+      };
+      
+      this.workerQueue.push(request);
+      this.processQueue();
+      
+      // Set timeout
+      setTimeout(() => {
+        reject(new Error(`Worker operation timed out after ${timeout}ms`));
+        this.removeRequest(request.id);
+      }, timeout);
+    });
+  }
+  
+  async processInMainThread(data, operation) {
+    // Fallback processing in main thread
+    switch (operation) {
+      case 'dataProcessing':
+        return this.processDataInMainThread(data);
+      case 'complexCalculation':
+        return this.performComplexCalculation(data);
+      case 'dataTransformation':
+        return this.transformData(data);
+      default:
+        return data;
+    }
+  }
+  
+  processDataInMainThread(data) {
+    // Simulate data processing
+    return new Promise(resolve => {
+      setTimeout(() => {
+        resolve({
+          ...data,
+          processed: true,
+          timestamp: Date.now(),
+          method: 'main_thread'
+        });
+      }, 100);
+    });
+  }
+  
+  performComplexCalculation(data) {
+    // Simulate complex calculations
+    return new Promise(resolve => {
+      const result = data.map(item => ({
+        ...item,
+        calculated: item.value * Math.random(),
+        timestamp: Date.now()
+      }));
+      
+      setTimeout(() => resolve(result), 200);
+    });
+  }
+  
+  transformData(data) {
+    // Simulate data transformation
+    return new Promise(resolve => {
+      const transformed = {
+        original: data,
+        transformed: data.map(item => ({
+          ...item,
+          transformed: true,
+          processedAt: Date.now()
+        })),
+        metadata: {
+          transformType: 'standard',
+          timestamp: Date.now()
         }
       };
       
-      memoryObserver.current = setInterval(checkMemory, 10000);
-      checkMemory(); // Initial check
+      setTimeout(() => resolve(transformed), 150);
+    });
+  }
+  
+  async processQueue() {
+    if (this.activeWorkers >= this.maxWorkers || this.workerQueue.length === 0) {
+      return;
     }
     
-    return () => {
-      if (performanceObserver.current) {
-        performanceObserver.current.disconnect();
-      }
-      if (memoryObserver.current) {
-        clearInterval(memoryObserver.current);
-      }
-    };
-  }, [enableMonitoring, trackPerformance, onPerformanceAlert, analytics]);
-  
-  // Cache management
-  const getCachedData = useCallback((key) => {
-    if (!enableCaching) return null;
+    // Sort queue by priority
+    this.workerQueue.sort((a, b) => {
+      const priorityOrder = { high: 3, medium: 2, low: 1 };
+      return priorityOrder[b.priority] - priorityOrder[a.priority];
+    });
     
-    const cached = cache.current.get(key);
-    if (!cached) return null;
+    const request = this.workerQueue.shift();
+    this.activeWorkers++;
+    
+    try {
+      const worker = new Worker('/mcpDataWorker.js');
+      this.workers.set(request.id, worker);
+      
+      worker.onmessage = (e) => {
+        request.resolve(e.data);
+        this.cleanupWorker(request.id);
+      };
+      
+      worker.onerror = (error) => {
+        request.reject(error);
+        this.cleanupWorker(request.id);
+      };
+      
+      worker.postMessage({
+        operation: request.operation,
+        data: request.data,
+        id: request.id
+      });
+      
+    } catch (error) {
+      // Fallback to main thread processing
+      try {
+        const result = await this.processInMainThread(request.data, request.operation);
+        request.resolve(result);
+      } catch (fallbackError) {
+        request.reject(fallbackError);
+      }
+      this.cleanupWorker(request.id);
+    }
+  }
+  
+  cleanupWorker(requestId) {
+    const worker = this.workers.get(requestId);
+    if (worker) {
+      worker.terminate();
+      this.workers.delete(requestId);
+    }
+    this.activeWorkers--;
+    
+    // Process next item in queue
+    if (this.workerQueue.length > 0) {
+      this.processQueue();
+    }
+  }
+  
+  removeRequest(requestId) {
+    this.workerQueue = this.workerQueue.filter(req => req.id !== requestId);
+  }
+  
+  getStatus() {
+    return {
+      activeWorkers: this.activeWorkers,
+      maxWorkers: this.maxWorkers,
+      queueLength: this.workerQueue.length,
+      totalWorkers: this.workers.size
+    };
+  }
+}
+
+// Intelligent cache manager with TTL and priority
+class CacheManager {
+  constructor() {
+    this.cache = new Map();
+    this.accessCounts = new Map();
+    this.priorities = new Map();
+    this.ttls = new Map();
+    this.cleanupInterval = null;
+    this.startCleanup();
+  }
+  
+  set(key, value, options = {}) {
+    const {
+      ttl = PERFORMANCE_CONFIG.CACHE.DEFAULT_TTL,
+      priority = 'medium',
+      maxSize = PERFORMANCE_CONFIG.CACHE.MAX_CACHE_SIZE
+    } = options;
+    
+    // Check cache size and evict if necessary
+    if (this.cache.size >= maxSize) {
+      this.evictLowestPriority();
+    }
     
     const now = Date.now();
-    if (now - cached.timestamp > PERFORMANCE_CONFIG.CACHE.TTL) {
-      cache.current.delete(key);
-      return null;
-    }
+    this.cache.set(key, value);
+    this.accessCounts.set(key, 0);
+    this.priorities.set(key, priority);
+    this.ttls.set(key, now + ttl);
     
-    performanceMetrics.current.cacheHits++;
-    return cached.data;
-  }, [enableCaching]);
+    return value;
+  }
   
-  const setCachedData = useCallback((key, data) => {
-    if (!enableCaching) return;
-    
-    // Cleanup old entries if cache is full
-    if (cache.current.size >= PERFORMANCE_CONFIG.CACHE.MAX_SIZE) {
-      const oldestKey = cache.current.keys().next().value;
-      cache.current.delete(oldestKey);
-    }
-    
-    cache.current.set(key, {
-      data,
-      timestamp: Date.now()
-    });
-  }, [enableCaching]);
-  
-  const clearCache = useCallback(() => {
-    cache.current.clear();
-    performanceMetrics.current.cacheHits = 0;
-    performanceMetrics.current.cacheMisses = 0;
-    
-    analytics.trackComponent('PerformanceOptimization', 'cache_cleared');
-  }, [analytics]);
-  
-  // Batch processing
-  const addToBatch = useCallback((endpoint, context, options = {}) => {
-    if (!enableBatching) return null;
-    
-    const requestItem = createRequestItem(endpoint, context, options);
-    const batchKey = getBatchKey(endpoint, options.priority);
-    
-    if (!requestQueue.current.has(batchKey)) {
-      requestQueue.current.set(batchKey, []);
-    }
-    
-    requestQueue.current.get(batchKey).push(requestItem);
-    
-    // Schedule batch processing if queue is getting full
-    if (requestQueue.current.get(batchKey).length >= maxBatchSize) {
-      scheduleBatchProcessing(batchKey);
-    }
-    
-    performanceMetrics.current.totalRequests++;
-    performanceMetrics.current.batchedRequests++;
-    
-    return requestItem.id;
-  }, [enableBatching, maxBatchSize]);
-  
-  const getBatchKey = (endpoint, priority) => {
-    const priorityWeight = PERFORMANCE_CONFIG.BATCH.PRIORITY_WEIGHTS[priority] || 1;
-    return `${priorityWeight}_${endpoint.split('/')[1] || 'general'}`;
-  };
-  
-  const scheduleBatchProcessing = useCallback((batchKey) => {
-    setTimeout(() => {
-      processBatch(batchKey);
-    }, batchFlushInterval);
-  }, [batchFlushInterval]);
-  
-  const processBatch = useCallback(async (batchKey) => {
-    const batch = requestQueue.current.get(batchKey);
-    if (!batch || batch.length === 0) return;
-    
-    // Sort by priority and timestamp
-    batch.sort((a, b) => {
-      const priorityDiff = PERFORMANCE_CONFIG.BATCH.PRIORITY_WEIGHTS[b.options.priority] - 
-                          PERFORMANCE_CONFIG.BATCH.PRIORITY_WEIGHTS[a.options.priority];
-      if (priorityDiff !== 0) return priorityDiff;
-      return a.timestamp - b.timestamp;
-    });
-    
-    // Process batch
-    const batchStartTime = Date.now();
-    const results = [];
-    const errors = [];
-    
-    try {
-      // Mark as processing
-      batch.forEach(item => {
-        item.status = 'processing';
-        processingQueue.current.add(item.id);
-      });
+  get(key) {
+    const value = this.cache.get(key);
+    if (value) {
+      const now = Date.now();
+      const ttl = this.ttls.get(key);
       
-      // Process requests in parallel (with concurrency limit)
-      const concurrencyLimit = Math.min(batch.length, 5);
-      const chunks = [];
-      
-      for (let i = 0; i < batch.length; i += concurrencyLimit) {
-        chunks.push(batch.slice(i, i + concurrencyLimit));
+      if (now > ttl) {
+        // Expired, remove from cache
+        this.delete(key);
+        return null;
       }
       
-      for (const chunk of chunks) {
-        const chunkPromises = chunk.map(async (item) => {
-          try {
-            // Simulate request processing (replace with actual MCP client call)
-            const result = await simulateRequest(item);
-            
-            results.push({
-              id: item.id,
-              endpoint: item.endpoint,
-              data: result,
-              status: 'success'
-            });
-            
-            item.status = 'completed';
-            
-          } catch (error) {
-            errors.push({
-              id: item.id,
-              endpoint: item.endpoint,
-              error: error.message,
-              status: 'failed'
-            });
-            
-            item.status = 'failed';
-          } finally {
-            processingQueue.current.delete(item.id);
-          }
-        });
-        
-        await Promise.allSettled(chunkPromises);
-      }
+      // Update access count
+      const accessCount = this.accessCounts.get(key) || 0;
+      this.accessCounts.set(key, accessCount + 1);
       
-      const batchDuration = Date.now() - batchStartTime;
-      
-      // Track performance
-      trackPerformance(`batch_${batchKey}`, batchDuration, errors.length === 0 ? 'success' : 'partial');
-      
-      // Update metrics
-      performanceMetrics.current.averageResponseTime = 
-        (performanceMetrics.current.averageResponseTime + batchDuration) / 2;
-      
-      // Call completion handler
-      onBatchComplete?.({
-        batchKey,
-        results,
-        errors,
-        duration: batchDuration,
-        totalRequests: batch.length
-      });
-      
-      // Analytics tracking
-      analytics.trackComponent('PerformanceOptimization', 'batch_completed', {
-        batchKey,
-        totalRequests: batch.length,
-        successCount: results.length,
-        errorCount: errors.length,
-        duration: batchDuration
-      });
-      
-    } catch (error) {
-      const batchDuration = Date.now() - batchStartTime;
-      
-      analytics.trackComponent('PerformanceOptimization', 'batch_error', {
-        batchKey,
-        error: error.message,
-        duration: batchDuration
-      });
-      
-      // Mark all items as failed
-      batch.forEach(item => {
-        item.status = 'failed';
-        processingQueue.current.delete(item.id);
-      });
+      return value;
     }
     
-    // Clear processed batch
-    requestQueue.current.delete(batchKey);
-  }, [trackPerformance, onBatchComplete, analytics]);
+    return null;
+  }
   
-  // Preloading system
-  const preloadData = useCallback(async (endpoints, context = {}) => {
-    if (!enablePreloading) return null;
+  delete(key) {
+    this.cache.delete(key);
+    this.accessCounts.delete(key);
+    this.priorities.delete(key);
+    this.ttls.delete(key);
+  }
+  
+  evictLowestPriority() {
+    const priorityOrder = { critical: 4, high: 3, medium: 2, low: 1 };
     
-    const preloadId = crypto.randomUUID();
-    const preloadStartTime = Date.now();
+    let lowestPriority = 'critical';
+    let lowestKey = null;
     
-    // Create preload queue entry
-    preloadQueue.current.set(preloadId, {
-      endpoints,
-      context,
-      status: 'pending',
-      startTime: preloadStartTime,
-      results: [],
-      errors: []
-    });
-    
-    try {
-      // Process preload requests with concurrency limit
-      const concurrencyLimit = PERFORMANCE_CONFIG.PRELOAD.MAX_CONCURRENT;
-      const chunks = [];
-      
-      for (let i = 0; i < endpoints.length; i += concurrencyLimit) {
-        chunks.push(endpoints.slice(i, i + concurrencyLimit));
+    for (const [key, priority] of this.priorities) {
+      if (priorityOrder[priority] < priorityOrder[lowestPriority]) {
+        lowestPriority = priority;
+        lowestKey = key;
       }
-      
-      for (const chunk of chunks) {
-        const chunkPromises = chunk.map(async (endpoint) => {
-          try {
-            // Check cache first
-            const cacheKey = `${endpoint}_${JSON.stringify(context)}`;
-            const cached = getCachedData(cacheKey);
-            
-            if (cached) {
-              return { endpoint, data: cached, fromCache: true };
-            }
-            
-            // Simulate request (replace with actual MCP client call)
-            const data = await simulateRequest({
-              endpoint,
-              context,
-              options: { priority: REQUEST_PRIORITY.LOW }
-            });
-            
-            // Cache the result
-            setCachedData(cacheKey, data);
-            
-            return { endpoint, data, fromCache: false };
-            
-          } catch (error) {
-            throw { endpoint, error: error.message };
-          }
-        });
-        
-        const chunkResults = await Promise.allSettled(chunkPromises);
-        
-        chunkResults.forEach((result, index) => {
-          if (result.status === 'fulfilled') {
-            preloadQueue.current.get(preloadId).results.push(result.value);
-          } else {
-            preloadQueue.current.get(preloadId).errors.push(result.reason);
-          }
-        });
-      }
-      
-      const preloadDuration = Date.now() - preloadStartTime;
-      
-      // Update preload status
-      preloadQueue.current.get(preloadId).status = 'completed';
-      preloadQueue.current.get(preloadId).duration = preloadDuration;
-      
-      // Track performance
-      trackPerformance('preload_batch', preloadDuration, 'success');
-      
-      // Update metrics
-      performanceMetrics.current.preloadedRequests += endpoints.length;
-      
-      // Call completion handler
-      onPreloadComplete?.({
-        preloadId,
-        results: preloadQueue.current.get(preloadId).results,
-        errors: preloadQueue.current.get(preloadId).errors,
-        duration: preloadDuration,
-        totalEndpoints: endpoints.length
-      });
-      
-      // Analytics tracking
-      analytics.trackComponent('PerformanceOptimization', 'preload_completed', {
-        preloadId,
-        totalEndpoints: endpoints.length,
-        successCount: preloadQueue.current.get(preloadId).results.length,
-        errorCount: preloadQueue.current.get(preloadId).errors.length,
-        duration: preloadDuration
-      });
-      
-      return preloadId;
-      
-    } catch (error) {
-      const preloadDuration = Date.now() - preloadStartTime;
-      
-      // Update preload status
-      preloadQueue.current.get(preloadId).status = 'failed';
-      preloadQueue.current.get(preloadId).error = error.message;
-      preloadQueue.current.get(preloadId).duration = preloadDuration;
-      
-      analytics.trackComponent('PerformanceOptimization', 'preload_error', {
-        preloadId,
-        error: error.message,
-        duration: preloadDuration
-      });
-      
-      throw error;
     }
-  }, [enablePreloading, getCachedData, setCachedData, trackPerformance, onPreloadComplete, analytics]);
+    
+    if (lowestKey) {
+      this.delete(lowestKey);
+    }
+  }
   
-  // Performance monitoring
-  const getPerformanceMetrics = useCallback(() => {
-    const metrics = { ...performanceMetrics.current };
-    
-    // Calculate additional metrics
-    metrics.cacheHitRate = metrics.totalRequests > 0 ? 
-      (metrics.cacheHits / (metrics.cacheHits + metrics.cacheMisses)) * 100 : 0;
-    
-    metrics.batchEfficiency = metrics.totalRequests > 0 ? 
-      (metrics.batchedRequests / metrics.totalRequests) * 100 : 0;
-    
-    metrics.preloadEfficiency = metrics.totalRequests > 0 ? 
-      (metrics.preloadedRequests / metrics.totalRequests) * 100 : 0;
-    
-    return metrics;
-  }, []);
+  clear() {
+    this.cache.clear();
+    this.accessCounts.clear();
+    this.priorities.clear();
+    this.ttls.clear();
+  }
   
-  const resetMetrics = useCallback(() => {
-    performanceMetrics.current = {
-      totalRequests: 0,
-      batchedRequests: 0,
-      preloadedRequests: 0,
-      cacheHits: 0,
-      cacheMisses: 0,
-      averageResponseTime: 0,
-      memoryUsage: 0
+  getStats() {
+    const now = Date.now();
+    let expiredCount = 0;
+    let totalSize = 0;
+    
+    for (const [key, ttl] of this.ttls) {
+      if (now > ttl) {
+        expiredCount++;
+      }
+      totalSize += JSON.stringify(this.cache.get(key)).length;
+    }
+    
+    return {
+      size: this.cache.size,
+      expiredCount,
+      totalSize: Math.round(totalSize / 1024), // KB
+      priorities: Object.fromEntries(
+        Array.from(this.priorities.values()).reduce((acc, priority) => {
+          acc[priority] = (acc[priority] || 0) + 1;
+          return acc;
+        }, {})
+      )
     };
-    
-    analytics.trackComponent('PerformanceOptimization', 'metrics_reset');
-  }, [analytics]);
+  }
   
-  // Queue management
-  const getQueueStatus = useCallback(() => {
-    const status = {
-      requestQueue: {
-        size: requestQueue.current.size,
-        totalPending: Array.from(requestQueue.current.values()).reduce((sum, batch) => sum + batch.length, 0)
-      },
-      processingQueue: {
-        size: processingQueue.current.size
-      },
-      preloadQueue: {
-        size: preloadQueue.current.size,
-        pending: Array.from(preloadQueue.current.values()).filter(p => p.status === 'pending').length,
-        completed: Array.from(preloadQueue.current.values()).filter(p => p.status === 'completed').length,
-        failed: Array.from(preloadQueue.current.values()).filter(p => p.status === 'failed').length
-      },
-      cache: {
-        size: cache.current.size,
-        maxSize: PERFORMANCE_CONFIG.CACHE.MAX_SIZE
-      }
-    };
-    
-    return status;
-  }, []);
-  
-  const clearQueues = useCallback(() => {
-    requestQueue.current.clear();
-    processingQueue.current.clear();
-    preloadQueue.current.clear();
-    
-    analytics.trackComponent('PerformanceOptimization', 'queues_cleared');
-  }, [analytics]);
-  
-  // Utility functions
-  const isQueueEmpty = useCallback(() => {
-    return requestQueue.current.size === 0 && 
-           processingQueue.current.size === 0 && 
-           preloadQueue.current.size === 0;
-  }, []);
-  
-  const getEstimatedWaitTime = useCallback((priority = REQUEST_PRIORITY.MEDIUM) => {
-    const priorityWeight = PERFORMANCE_CONFIG.BATCH.PRIORITY_WEIGHTS[priority];
-    const pendingRequests = Array.from(requestQueue.current.values())
-      .reduce((sum, batch) => sum + batch.length, 0);
-    
-    // Rough estimate based on priority and queue size
-    return Math.max(0, (pendingRequests / priorityWeight) * batchFlushInterval);
-  }, [batchFlushInterval]);
-  
-  // Cleanup effect
-  useEffect(() => {
-    const cleanupInterval = setInterval(() => {
-      // Cleanup expired cache entries
-      if (enableCaching) {
-        const now = Date.now();
-        for (const [key, value] of cache.current.entries()) {
-          if (now - value.timestamp > PERFORMANCE_CONFIG.CACHE.TTL) {
-            cache.current.delete(key);
-          }
-        }
-      }
-      
-      // Cleanup completed preload entries
-      for (const [id, preload] of preloadQueue.current.entries()) {
-        if (preload.status === 'completed' || preload.status === 'failed') {
-          if (Date.now() - preload.startTime > 300000) { // 5 minutes
-            preloadQueue.current.delete(id);
-          }
+  startCleanup() {
+    this.cleanupInterval = setInterval(() => {
+      const now = Date.now();
+      for (const [key, ttl] of this.ttls) {
+        if (now > ttl) {
+          this.delete(key);
         }
       }
     }, PERFORMANCE_CONFIG.CACHE.CLEANUP_INTERVAL);
-    
-    return () => clearInterval(cleanupInterval);
-  }, [enableCaching]);
-  
-  return {
-    // Core functionality
-    addToBatch,
-    preloadData,
-    getCachedData,
-    setCachedData,
-    clearCache,
-    
-    // Performance monitoring
-    getPerformanceMetrics,
-    resetMetrics,
-    
-    // Queue management
-    getQueueStatus,
-    clearQueues,
-    isQueueEmpty,
-    getEstimatedWaitTime,
-    
-    // Configuration
-    config: PERFORMANCE_CONFIG,
-    
-    // State
-    isEnabled: {
-      batching: enableBatching,
-      preloading: enablePreloading,
-      caching: enableCaching,
-      monitoring: enableMonitoring
-    }
-  };
-};
-
-// Simulate request for testing (replace with actual MCP client)
-const simulateRequest = async (requestItem) => {
-  const { endpoint, context, options } = requestItem;
-  
-  // Simulate network delay
-  const delay = Math.random() * 1000 + 100; // 100-1100ms
-  await new Promise(resolve => setTimeout(resolve, delay));
-  
-  // Simulate occasional failures
-  if (Math.random() < 0.1) { // 10% failure rate
-    throw new Error(`Simulated failure for ${endpoint}`);
   }
   
-  // Return mock data
+  stopCleanup() {
+    if (this.cleanupInterval) {
+      clearInterval(this.cleanupInterval);
+      this.cleanupInterval = null;
+    }
+  }
+}
+
+// Request batching manager
+class BatchManager {
+  constructor() {
+    this.batches = new Map();
+    this.batchTimers = new Map();
+    this.processingQueue = new Map();
+    this.retryAttempts = new Map();
+  }
+  
+  addToBatch(batchKey, request, priority = 'medium') {
+    if (!this.batches.has(batchKey)) {
+      this.batches.set(batchKey, []);
+      this.batchTimers.set(batchKey, null);
+    }
+    
+    const batch = this.batches.get(batchKey);
+    batch.push({ ...request, priority, timestamp: Date.now() });
+    
+    // Sort by priority
+    batch.sort((a, b) => {
+      const priorityOrder = { high: 3, medium: 2, low: 1 };
+      return priorityOrder[b.priority] - priorityOrder[a.priority];
+    });
+    
+    // Start batch timer
+    if (!this.batchTimers.get(batchKey)) {
+      const timer = setTimeout(() => {
+        this.processBatch(batchKey);
+      }, PERFORMANCE_CONFIG.BATCHING.BATCH_TIMEOUT);
+      
+      this.batchTimers.set(batchKey, timer);
+    }
+    
+    // Process immediately if batch is full
+    if (batch.length >= PERFORMANCE_CONFIG.BATCHING.MAX_BATCH_SIZE) {
+      this.processBatch(batchKey);
+    }
+  }
+  
+  async processBatch(batchKey) {
+    const batch = this.batches.get(batchKey);
+    if (!batch || batch.length === 0) return;
+    
+    // Clear timer
+    const timer = this.batchTimers.get(batchKey);
+    if (timer) {
+      clearTimeout(timer);
+      this.batchTimers.delete(batchKey);
+    }
+    
+    // Move to processing queue
+    this.processingQueue.set(batchKey, batch);
+    this.batches.delete(batchKey);
+    
+    try {
+      // Process batch requests
+      const results = await this.executeBatch(batch);
+      
+      // Resolve all promises
+      batch.forEach((request, index) => {
+        if (request.resolve) {
+          request.resolve(results[index]);
+        }
+      });
+      
+    } catch (error) {
+      // Handle batch failure
+      batch.forEach(request => {
+        if (request.reject) {
+          request.reject(error);
+        }
+      });
+      
+      // Retry logic
+      this.handleBatchRetry(batchKey, batch, error);
+    }
+    
+    this.processingQueue.delete(batchKey);
+  }
+  
+  async executeBatch(batch) {
+    // Simulate batch processing
+    return Promise.all(
+      batch.map(async (request) => {
+        // Simulate individual request processing
+        await new Promise(resolve => setTimeout(resolve, 50));
+        return {
+          id: request.id,
+          result: `Processed ${request.type}`,
+          timestamp: Date.now(),
+          batchSize: batch.length
+        };
+      })
+    );
+  }
+  
+  handleBatchRetry(batchKey, batch, error) {
+    const retryCount = this.retryAttempts.get(batchKey) || 0;
+    
+    if (retryCount < PERFORMANCE_CONFIG.BATCHING.RETRY_ATTEMPTS) {
+      this.retryAttempts.set(batchKey, retryCount + 1);
+      
+      // Retry with exponential backoff
+      setTimeout(() => {
+        this.addToBatch(batchKey, ...batch);
+      }, Math.pow(2, retryCount) * 1000);
+    }
+  }
+  
+  getStatus() {
+    return {
+      batches: this.batches.size,
+      processing: this.processingQueue.size,
+      totalPending: Array.from(this.batches.values()).reduce((sum, batch) => sum + batch.length, 0),
+      totalProcessing: Array.from(this.processingQueue.values()).reduce((sum, batch) => sum + batch.length, 0)
+    };
+  }
+}
+
+// Main performance optimization hook
+export const usePerformanceOptimization = (options = {}) => {
+  const analytics = useAnalytics('usePerformanceOptimization');
+  const { trackPerformance } = useMCPContext();
+  const { mutate } = useSWRConfig();
+  
+  const {
+    enableBatching = true,
+    enableCaching = true,
+    enableWorkers = true,
+    enableMonitoring = true,
+    enableAdaptiveDebouncing = true,
+    onBatchComplete = null,
+    onPerformanceAlert = null
+  } = options;
+  
+  // Initialize managers
+  const workerManager = useMemo(() => new WorkerManager(), []);
+  const cacheManager = useMemo(() => new CacheManager(), []);
+  const batchManager = useMemo(() => new BatchManager(), []);
+  
+  // Performance metrics
+  const [metrics, setMetrics] = useState({
+    responseTimes: [],
+    cacheHitRate: 0,
+    batchEfficiency: 0,
+    workerUtilization: 0,
+    memoryUsage: 0,
+    lastUpdated: Date.now()
+  });
+  
+  // Performance monitoring
+  useEffect(() => {
+    if (!enableMonitoring) return;
+    
+    const interval = setInterval(() => {
+      updateMetrics();
+    }, PERFORMANCE_CONFIG.MONITORING.METRICS_WINDOW);
+    
+    return () => clearInterval(interval);
+  }, [enableMonitoring]);
+  
+  // Update performance metrics
+  const updateMetrics = useCallback(() => {
+    const now = Date.now();
+    const cacheStats = cacheManager.getStats();
+    const batchStats = batchManager.getStatus();
+    const workerStats = workerManager.getStatus();
+    
+    // Calculate cache hit rate
+    const totalRequests = metrics.responseTimes.length;
+    const cacheHits = cacheStats.size;
+    const cacheHitRate = totalRequests > 0 ? cacheHits / totalRequests : 0;
+    
+    // Calculate batch efficiency
+    const batchEfficiency = batchStats.totalPending > 0 
+      ? (batchStats.totalPending - batchStats.processing) / batchStats.totalPending 
+      : 1;
+    
+    // Calculate worker utilization
+    const workerUtilization = workerStats.maxWorkers > 0 
+      ? workerStats.activeWorkers / workerStats.maxWorkers 
+      : 0;
+    
+    // Memory usage (simulated)
+    const memoryUsage = Math.random() * 100; // MB
+    
+    const newMetrics = {
+      responseTimes: metrics.responseTimes.slice(-100), // Keep last 100
+      cacheHitRate,
+      batchEfficiency,
+      workerUtilization,
+      memoryUsage,
+      lastUpdated: now
+    };
+    
+    setMetrics(newMetrics);
+    
+    // Check for performance alerts
+    checkPerformanceAlerts(newMetrics);
+  }, [metrics, cacheManager, batchManager, workerManager]);
+  
+  // Check for performance alerts
+  const checkPerformanceAlerts = useCallback((currentMetrics) => {
+    const { ALERT_THRESHOLDS } = PERFORMANCE_CONFIG.MONITORING;
+    
+    if (currentMetrics.cacheHitRate < ALERT_THRESHOLDS.CACHE_HIT_RATE) {
+      onPerformanceAlert?.({
+        type: 'cache_hit_rate_low',
+        value: currentMetrics.cacheHitRate,
+        threshold: ALERT_THRESHOLDS.CACHE_HIT_RATE
+      });
+    }
+    
+    if (currentMetrics.memoryUsage > ALERT_THRESHOLDS.MEMORY_USAGE) {
+      onPerformanceAlert?.({
+        type: 'memory_usage_high',
+        value: currentMetrics.memoryUsage,
+        threshold: ALERT_THRESHOLDS.MEMORY_USAGE
+      });
+    }
+  }, [onPerformanceAlert]);
+  
+  // Debounced MCP query hook
+  const useDebouncedMCPQuery = useCallback((query, context, delay = PERFORMANCE_CONFIG.DEBOUNCE.DEFAULT_DELAY) => {
+    const [debouncedQuery, setDebouncedQuery] = useState('');
+    const [adaptiveDelay, setAdaptiveDelay] = useState(delay);
+    
+    const { data, error } = useSWR(
+      debouncedQuery ? ['/mcp/search', debouncedQuery, context] : null,
+      async ([, q, ctx]) => {
+        const start = performance.now();
+        
+        try {
+          // Check cache first
+          if (enableCaching) {
+            const cached = cacheManager.get(`search:${q}`);
+            if (cached) {
+              trackPerformance('search_cache_hit', performance.now() - start, 'success');
+              return cached;
+            }
+          }
+          
+          // Execute search
+          const res = await mcpClient.search(q, ctx);
+          const duration = performance.now() - start;
+          
+          // Track performance
+          trackPerformance('search', duration, 'success');
+          
+          // Cache result
+          if (enableCaching) {
+            cacheManager.set(`search:${q}`, res, { 
+              ttl: PERFORMANCE_CONFIG.CACHE.DEFAULT_TTL,
+              priority: 'medium'
+            });
+          }
+          
+          // Adaptive debouncing
+          if (enableAdaptiveDebouncing && duration > PERFORMANCE_CONFIG.DEBOUNCE.ADAPTIVE_THRESHOLD) {
+            setAdaptiveDelay(prev => Math.min(prev * 1.2, PERFORMANCE_CONFIG.DEBOUNCE.MAX_DELAY));
+          }
+          
+          return res;
+          
+        } catch (error) {
+          const duration = performance.now() - start;
+          trackPerformance('search', duration, 'error');
+          throw error;
+        }
+      }
+    );
+    
+    useEffect(() => {
+      const timer = setTimeout(() => {
+        setDebouncedQuery(query);
+      }, adaptiveDelay);
+      
+      return () => clearTimeout(timer);
+    }, [query, adaptiveDelay]);
+    
+    return { data, error, adaptiveDelay };
+  }, [enableCaching, enableAdaptiveDebouncing, trackPerformance, cacheManager]);
+  
+  // Web Worker data processor hook
+  const useMCPDataProcessor = useCallback((rawData, operation = 'dataProcessing', options = {}) => {
+    const [processed, setProcessed] = useState(null);
+    const [isProcessing, setIsProcessing] = useState(false);
+    const [error, setError] = useState(null);
+    
+    useEffect(() => {
+      if (!rawData || !enableWorkers) return;
+      
+      setIsProcessing(true);
+      setError(null);
+      
+      workerManager.processData(rawData, operation, options)
+        .then(result => {
+          setProcessed(result);
+          setIsProcessing(false);
+          
+          analytics.trackComponent('usePerformanceOptimization', 'worker_processing_success', {
+            operation,
+            dataSize: JSON.stringify(rawData).length
+          });
+        })
+        .catch(err => {
+          setError(err);
+          setIsProcessing(false);
+          
+          analytics.trackComponent('usePerformanceOptimization', 'worker_processing_error', {
+            operation,
+            error: err.message
+          });
+        });
+    }, [rawData, operation, options, enableWorkers, analytics]);
+    
+    return { processed, isProcessing, error };
+  }, [enableWorkers, analytics]);
+  
+  // Batch request hook
+  const useBatchRequest = useCallback((batchKey, requests, options = {}) => {
+    const [results, setResults] = useState([]);
+    const [isProcessing, setIsProcessing] = useState(false);
+    
+    const executeBatch = useCallback(async () => {
+      if (!enableBatching) {
+        // Execute requests individually
+        const individualResults = await Promise.all(
+          requests.map(req => req.execute())
+        );
+        setResults(individualResults);
+        return;
+      }
+      
+      setIsProcessing(true);
+      
+      // Add to batch manager
+      const batchPromises = requests.map(request => 
+        new Promise((resolve, reject) => {
+          batchManager.addToBatch(batchKey, {
+            ...request,
+            resolve,
+            reject
+          }, request.priority || 'medium');
+        })
+      );
+      
+      try {
+        const batchResults = await Promise.all(batchPromises);
+        setResults(batchResults);
+        
+        onBatchComplete?.({
+          batchKey,
+          requestCount: requests.length,
+          successCount: batchResults.filter(r => r).length
+        });
+        
+      } catch (error) {
+        console.error('Batch execution failed:', error);
+      } finally {
+        setIsProcessing(false);
+      }
+    }, [batchKey, requests, enableBatching, onBatchComplete]);
+    
+    useEffect(() => {
+      if (requests.length > 0) {
+        executeBatch();
+      }
+    }, [executeBatch]);
+    
+    return { results, isProcessing, executeBatch };
+  }, [enableBatching, onBatchComplete]);
+  
+  // Preload data hook
+  const preloadData = useCallback(async (endpoints, context = {}) => {
+    const preloadPromises = endpoints.map(endpoint => 
+      new Promise(async (resolve) => {
+        try {
+          const start = performance.now();
+          const data = await mcpClient.get(endpoint, context);
+          const duration = performance.now() - start;
+          
+          // Cache preloaded data
+          if (enableCaching) {
+            cacheManager.set(endpoint, data, { 
+              ttl: PERFORMANCE_CONFIG.CACHE.DEFAULT_TTL,
+              priority: 'high'
+            });
+          }
+          
+          trackPerformance('preload', duration, 'success');
+          resolve({ endpoint, data, duration });
+          
+        } catch (error) {
+          resolve({ endpoint, error: error.message });
+        }
+      })
+    );
+    
+    return Promise.all(preloadPromises);
+  }, [enableCaching, trackPerformance, cacheManager]);
+  
+  // Utility functions
+  const clearCache = useCallback(() => {
+    cacheManager.clear();
+    analytics.trackComponent('usePerformanceOptimization', 'cache_cleared');
+  }, [cacheManager, analytics]);
+  
+  const clearQueues = useCallback(() => {
+    // Clear batch queues
+    batchManager.batches.clear();
+    batchManager.processingQueue.clear();
+    
+    // Clear worker queue
+    workerManager.workerQueue = [];
+    
+    analytics.trackComponent('usePerformanceOptimization', 'queues_cleared');
+  }, [batchManager, workerManager, analytics]);
+  
+  const resetMetrics = useCallback(() => {
+    setMetrics({
+      responseTimes: [],
+      cacheHitRate: 0,
+      batchEfficiency: 0,
+      workerUtilization: 0,
+      memoryUsage: 0,
+      lastUpdated: Date.now()
+    });
+    
+    analytics.trackComponent('usePerformanceOptimization', 'metrics_reset');
+  }, [analytics]);
+  
+  const getPerformanceMetrics = useCallback(() => {
+    const responseTimes = metrics.responseTimes;
+    const averageResponseTime = responseTimes.length > 0 
+      ? responseTimes.reduce((sum, time) => sum + time, 0) / responseTimes.length 
+      : 0;
+    
+    return {
+      averageResponseTime,
+      cacheHitRate: metrics.cacheHitRate,
+      batchEfficiency: metrics.batchEfficiency,
+      workerUtilization: metrics.workerUtilization,
+      memoryUsage: metrics.memoryUsage,
+      lastUpdated: metrics.lastUpdated
+    };
+  }, [metrics]);
+  
+  const getQueueStatus = useCallback(() => {
+    return {
+      requestQueue: batchManager.getStatus(),
+      processingQueue: batchManager.getStatus(),
+      cache: cacheManager.getStats(),
+      workers: workerManager.getStatus()
+    };
+  }, [batchManager, cacheManager, workerManager]);
+  
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      cacheManager.stopCleanup();
+    };
+  }, [cacheManager]);
+  
   return {
-    endpoint,
-    timestamp: Date.now(),
-    data: `Mock data for ${endpoint}`,
-    context,
-    options
+    // Hooks
+    useDebouncedMCPQuery,
+    useMCPDataProcessor,
+    useBatchRequest,
+    
+    // Functions
+    preloadData,
+    clearCache,
+    clearQueues,
+    resetMetrics,
+    getPerformanceMetrics,
+    getQueueStatus,
+    
+    // Managers (for advanced usage)
+    workerManager,
+    cacheManager,
+    batchManager
   };
 };
 
