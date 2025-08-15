@@ -61,3 +61,6 @@ redis>=5.0.1
 
 # Chatbot Agent
 openai>=1.6.1
+
+# Enhanced Chatbot Agent - Market Data Integration
+tenacity>=8.2.0  # Retry logic with exponential backoff
