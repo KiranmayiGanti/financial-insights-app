@@ -27,7 +27,13 @@ import {
   ListItem,
   ListItemText,
   ListItemAvatar,
-  ListItemSecondaryAction
+  ListItemSecondaryAction,
+  Grid,
+  FormControl,
+  Select,
+  MenuItem,
+  TextField,
+  InputAdornment
 } from '@mui/material';
 import {
   TrendingUp,
@@ -56,21 +62,16 @@ import {
   Analytics,
   Timeline as TimelineIcon,
   TrendingUp as TrendingUpIcon,
-  TrendingDown as TrendingDownIcon
+  TrendingDown as TrendingDownIcon,
+  Search,
+  FilterAlt,
+  SortByAlpha,
+  TrendingUp as TrendingUpIcon2,
+  TrendingDown as TrendingDownIcon2
 } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Virtuoso } from 'react-virtuoso';
-import { useSWRConfig } from 'swr';
 
-import { useSentimentData } from '../hooks/useMCPData';
-import { useMarketStream } from '../hooks/useMarketStream';
-import { useMCPContext } from '../contexts/MCPContext';
-import { useAnalytics } from '../hooks/useAnalytics';
-import { usePerformanceOptimization } from '../hooks/usePerformanceOptimization';
-import { useRealTimeIntegration } from '../hooks/useRealTimeIntegration';
-import { MCPErrorBoundary } from './MCPErrorBoundary';
-
-// Sentiment configuration
+// Enhanced sentiment configuration
 const SENTIMENT_CONFIG = {
   THRESHOLDS: {
     STRONG_POSITIVE: 0.8,
@@ -97,6 +98,90 @@ const SENTIMENT_CONFIG = {
   }
 };
 
+// Mock news data for demonstration
+const MOCK_NEWS_DATA = {
+  items: [
+    {
+      id: 1,
+      headline: "Apple Reports Record Q4 Earnings, AI Integration Drives Growth",
+      summary: "Apple Inc. announced record-breaking Q4 earnings with strong iPhone sales and new AI features driving customer engagement. Revenue increased 15% year-over-year.",
+      symbol: "AAPL",
+      sentiment: 0.85,
+      confidence: 0.92,
+      source: "Financial Times",
+      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+      keywords: ["earnings", "AI", "iPhone", "growth"],
+      category: "Earnings",
+      impact: "high"
+    },
+    {
+      id: 2,
+      headline: "Federal Reserve Signals Potential Rate Cut in Q1 2024",
+      summary: "Federal Reserve officials indicated a possible interest rate reduction in early 2024, citing improved inflation data and economic stability concerns.",
+      symbol: "SPY",
+      sentiment: 0.65,
+      confidence: 0.88,
+      source: "Wall Street Journal",
+      timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
+      keywords: ["Federal Reserve", "interest rates", "inflation", "economy"],
+      category: "Monetary Policy",
+      impact: "high"
+    },
+    {
+      id: 3,
+      headline: "Tesla Faces Production Delays Due to Supply Chain Issues",
+      summary: "Tesla announced production delays for Model 3 and Model Y vehicles due to ongoing supply chain disruptions in Asia.",
+      symbol: "TSLA",
+      sentiment: -0.45,
+      confidence: 0.78,
+      source: "Reuters",
+      timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(),
+      keywords: ["production", "supply chain", "delays", "Tesla"],
+      category: "Production",
+      impact: "medium"
+    },
+    {
+      id: 4,
+      headline: "Microsoft Cloud Services Revenue Surges 25%",
+      summary: "Microsoft's cloud computing division reported strong growth with Azure and Office 365 services driving revenue increases.",
+      symbol: "MSFT",
+      sentiment: 0.75,
+      confidence: 0.91,
+      source: "Bloomberg",
+      timestamp: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString(),
+      keywords: ["cloud", "Azure", "Office 365", "growth"],
+      category: "Technology",
+      impact: "high"
+    },
+    {
+      id: 5,
+      headline: "Oil Prices Decline Amid Global Economic Concerns",
+      summary: "Crude oil prices fell 3% as concerns about global economic growth and reduced demand forecasts weighed on energy markets.",
+      symbol: "XOM",
+      sentiment: -0.35,
+      confidence: 0.82,
+      source: "CNBC",
+      timestamp: new Date(Date.now() - 10 * 60 * 60 * 1000).toISOString(),
+      keywords: ["oil", "prices", "economy", "demand"],
+      category: "Energy",
+      impact: "medium"
+    },
+    {
+      id: 6,
+      headline: "Healthcare Sector Shows Resilience in Market Volatility",
+      summary: "Healthcare stocks demonstrated stability during recent market fluctuations, with pharmaceutical companies leading gains.",
+      symbol: "JNJ",
+      sentiment: 0.55,
+      confidence: 0.76,
+      source: "MarketWatch",
+      timestamp: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(),
+      keywords: ["healthcare", "pharmaceuticals", "stability", "gains"],
+      category: "Healthcare",
+      impact: "low"
+    }
+  ]
+};
+
 // Sentiment analysis utilities
 const getSentimentCategory = (score) => {
   if (score >= SENTIMENT_CONFIG.THRESHOLDS.STRONG_POSITIVE) return 'STRONG_POSITIVE';
@@ -110,40 +195,25 @@ const getSentimentColor = (category) => SENTIMENT_CONFIG.COLORS[category];
 const getSentimentIcon = (category) => SENTIMENT_CONFIG.ICONS[category];
 
 // Enhanced News Card Component
-const NewsCard = React.memo(({ 
+const EnhancedNewsCard = React.memo(({ 
   item, 
   loading, 
   isSelected, 
   onSelect, 
   showDetails = false,
-  realTimeData = null,
   onInteraction 
 }) => {
-  const analytics = useAnalytics('NewsCard');
   const sentimentCategory = getSentimentCategory(item.sentiment);
   const sentimentColor = getSentimentColor(sentimentCategory);
   const sentimentIcon = getSentimentIcon(sentimentCategory);
   
-  // Real-time price impact
-  const priceImpact = realTimeData?.[item.symbol]?.change || 0;
-  const hasPriceImpact = Math.abs(priceImpact) > 0.5;
-  
   const handleCardClick = useCallback(() => {
     onSelect?.(item);
-    analytics.trackComponent('NewsCard', 'card_clicked', {
-      newsId: item.id,
-      symbol: item.symbol,
-      sentiment: item.sentiment
-    });
-  }, [item, onSelect, analytics]);
+  }, [item, onSelect]);
   
   const handleInteraction = useCallback((interactionType) => {
     onInteraction?.(interactionType, item);
-    analytics.trackComponent('NewsCard', interactionType, {
-      newsId: item.id,
-      symbol: item.symbol
-    });
-  }, [item, onInteraction, analytics]);
+  }, [item, onInteraction]);
   
   return (
     <motion.div
@@ -155,7 +225,7 @@ const NewsCard = React.memo(({
     >
       <Card
         sx={{
-          mb: 2,
+          mb: 1,
           cursor: 'pointer',
           border: isSelected ? `2px solid ${sentimentColor}` : '1px solid',
           borderColor: isSelected ? sentimentColor : 'divider',
@@ -201,7 +271,7 @@ const NewsCard = React.memo(({
                 </Typography>
                 
                 {/* Symbol and Sentiment Score */}
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1, flexWrap: 'wrap' }}>
                   {item.symbol && (
                     <Chip
                       label={item.symbol}
@@ -227,21 +297,25 @@ const NewsCard = React.memo(({
                       color="secondary"
                     />
                   )}
+                  
+                  <Chip
+                    label={item.category}
+                    size="small"
+                    variant="outlined"
+                    color="info"
+                  />
                 </Box>
               </Box>
             </Box>
             
-            {/* Real-time Price Impact */}
-            {hasPriceImpact && (
-              <Chip
-                label={`${priceImpact >= 0 ? '+' : ''}${priceImpact.toFixed(2)}%`}
-                size="small"
-                color={priceImpact >= 0 ? 'success' : 'error'}
-                variant="filled"
-                icon={priceImpact >= 0 ? <TrendingUp /> : <TrendingDown />}
-                sx={{ ml: 1 }}
-              />
-            )}
+            {/* Impact Indicator */}
+            <Chip
+              label={item.impact}
+              size="small"
+              color={item.impact === 'high' ? 'error' : item.impact === 'medium' ? 'warning' : 'success'}
+              variant="outlined"
+              sx={{ ml: 1 }}
+            />
           </Box>
           
           {/* Summary */}
@@ -320,17 +394,19 @@ const NewsCard = React.memo(({
                   )}
                 </Grid>
                 
-                {/* Market Impact */}
-                {hasPriceImpact && (
-                  <>
-                    <Typography variant="subtitle2" gutterBottom>
-                      Market Impact
-                    </Typography>
+                {/* Category and Impact */}
+                <Box sx={{ display: 'flex', gap: 2 }}>
+                  <Box>
                     <Typography variant="caption" color="text.secondary">
-                      Price change since news: {priceImpact >= 0 ? '+' : ''}{priceImpact.toFixed(2)}%
+                      Category: {item.category}
                     </Typography>
-                  </>
-                )}
+                  </Box>
+                  <Box>
+                    <Typography variant="caption" color="text.secondary">
+                      Impact: {item.impact}
+                    </Typography>
+                  </Box>
+                </Box>
               </Box>
             </Collapse>
           )}
@@ -340,23 +416,23 @@ const NewsCard = React.memo(({
   );
 });
 
-NewsCard.displayName = 'NewsCard';
+EnhancedNewsCard.displayName = 'EnhancedNewsCard';
 
-// Loading Skeleton Component
-const LoadingSkeleton = ({ count = 5 }) => (
-  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+// Loading Skeleton Component - Compact
+const LoadingSkeleton = ({ count = 3 }) => (
+  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
     {Array.from({ length: count }).map((_, index) => (
-      <Card key={index} sx={{ mb: 2 }}>
-        <CardContent>
-          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
-            <Skeleton variant="circular" width={32} height={32} />
+      <Card key={index} sx={{ mb: 1 }}>
+        <CardContent sx={{ py: 1, '&:last-child': { pb: 1 } }}>
+          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+            <Skeleton variant="circular" width={24} height={24} />
             <Box sx={{ flex: 1 }}>
-              <Skeleton variant="text" width="80%" height={24} />
-              <Skeleton variant="text" width="60%" height={20} />
-              <Skeleton variant="text" width="100%" height={16} />
-              <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
-                <Skeleton variant="rectangular" width={60} height={24} />
-                <Skeleton variant="rectangular" width={80} height={24} />
+              <Skeleton variant="text" width="80%" height={20} />
+              <Skeleton variant="text" width="60%" height={16} />
+              <Skeleton variant="text" width="100%" height={14} />
+              <Box sx={{ display: 'flex', gap: 0.5, mt: 0.5 }}>
+                <Skeleton variant="rectangular" width={50} height={18} />
+                <Skeleton variant="rectangular" width={60} height={18} />
               </Box>
             </Box>
           </Box>
@@ -366,27 +442,8 @@ const LoadingSkeleton = ({ count = 5 }) => (
   </Box>
 );
 
-// Error Fallback Component
-const ErrorFallback = ({ error, onRetry }) => (
-  <Alert severity="error" sx={{ m: 2 }}>
-    <Typography variant="body2" gutterBottom>
-      Failed to load sentiment data
-    </Typography>
-    <Typography variant="caption" color="text.secondary">
-      {error?.message || 'Unknown error occurred'}
-    </Typography>
-    {onRetry && (
-      <Box sx={{ mt: 1 }}>
-        <IconButton size="small" onClick={onRetry}>
-          <Refresh />
-        </IconButton>
-      </Box>
-    )}
-  </Alert>
-);
-
-// Sentiment Summary Component
-const SentimentSummary = ({ data, realTimeData }) => {
+// Enhanced Sentiment Summary Component
+const EnhancedSentimentSummary = ({ data }) => {
   const summary = useMemo(() => {
     if (!data?.items) return null;
     
@@ -399,40 +456,39 @@ const SentimentSummary = ({ data, realTimeData }) => {
     const totalItems = data.items.length;
     const averageSentiment = data.items.reduce((sum, item) => sum + item.sentiment, 0) / totalItems;
     
-    // Calculate market impact
-    const marketImpact = data.items.reduce((sum, item) => {
-      const priceChange = realTimeData?.[item.symbol]?.change || 0;
-      return sum + priceChange;
-    }, 0);
+    // Category distribution
+    const categoryCounts = data.items.reduce((acc, item) => {
+      acc[item.category] = (acc[item.category] || 0) + 1;
+      return acc;
+    }, {});
+    
+    // Impact distribution
+    const impactCounts = data.items.reduce((acc, item) => {
+      acc[item.impact] = (acc[item.impact] || 0) + 1;
+      return acc;
+    }, {});
     
     return {
       sentimentCounts,
+      categoryCounts,
+      impactCounts,
       totalItems,
-      averageSentiment,
-      marketImpact,
-      topPerformers: data.items
-        .filter(item => realTimeData?.[item.symbol])
-        .sort((a, b) => {
-          const aChange = realTimeData[a.symbol]?.change || 0;
-          const bChange = realTimeData[b.symbol]?.change || 0;
-          return Math.abs(bChange) - Math.abs(aChange);
-        })
-        .slice(0, 3)
+      averageSentiment
     };
-  }, [data, realTimeData]);
+  }, [data]);
   
   if (!summary) return null;
   
   return (
-    <Card sx={{ mb: 2 }}>
-      <CardContent>
-        <Typography variant="h6" gutterBottom>
+    <Card sx={{ mb: 1, mx: 1 }}>
+      <CardContent sx={{ py: 1, '&:last-child': { pb: 1 } }}>
+        <Typography variant="subtitle2" gutterBottom>
           Sentiment Summary
         </Typography>
         
-        <Grid container spacing={2}>
+        <Grid container spacing={1}>
           {/* Sentiment Distribution */}
-          <Grid item xs={12} md={6}>
+          <Grid item xs={12} md={4}>
             <Typography variant="subtitle2" gutterBottom>
               Sentiment Distribution
             </Typography>
@@ -460,8 +516,27 @@ const SentimentSummary = ({ data, realTimeData }) => {
             </Box>
           </Grid>
           
+          {/* Category Distribution */}
+          <Grid item xs={12} md={4}>
+            <Typography variant="subtitle2" gutterBottom>
+              Category Distribution
+            </Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              {Object.entries(summary.categoryCounts).map(([category, count]) => (
+                <Box key={category} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Typography variant="body2">
+                    {category}
+                  </Typography>
+                  <Typography variant="body2" fontWeight="bold">
+                    {count} ({((count / summary.totalItems) * 100).toFixed(1)}%)
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          </Grid>
+          
           {/* Key Metrics */}
-          <Grid item xs={12} md={6}>
+          <Grid item xs={12} md={4}>
             <Typography variant="subtitle2" gutterBottom>
               Key Metrics
             </Typography>
@@ -481,46 +556,119 @@ const SentimentSummary = ({ data, realTimeData }) => {
                 </Typography>
               </Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="body2">Market Impact:</Typography>
-                <Typography 
-                  variant="body2" 
-                  fontWeight="bold"
-                  color={summary.marketImpact > 0 ? 'success.main' : 'error.main'}
-                >
-                  {summary.marketImpact > 0 ? '+' : ''}{summary.marketImpact.toFixed(2)}%
+                <Typography variant="body2">High Impact News:</Typography>
+                <Typography variant="body2" fontWeight="bold">
+                  {summary.impactCounts.high || 0}
                 </Typography>
               </Box>
             </Box>
           </Grid>
         </Grid>
-        
-        {/* Top Performers */}
-        {summary.topPerformers.length > 0 && (
-          <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-            <Typography variant="subtitle2" gutterBottom>
-              Top Market Movers
-            </Typography>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-              {summary.topPerformers.map((item) => {
-                const priceChange = realTimeData?.[item.symbol]?.change || 0;
-                return (
-                  <Chip
-                    key={item.symbol}
-                    label={`${item.symbol}: ${priceChange > 0 ? '+' : ''}${priceChange.toFixed(2)}%`}
-                    size="small"
-                    color={priceChange > 0 ? 'success' : 'error'}
-                    variant="outlined"
-                    icon={priceChange > 0 ? <TrendingUp /> : <TrendingDown />}
-                  />
-                );
-              })}
-            </Box>
-          </Box>
-        )}
       </CardContent>
     </Card>
   );
 };
+
+// News Controls Component
+const NewsControls = ({ 
+  searchTerm, 
+  onSearchChange, 
+  selectedCategory, 
+  onCategoryChange,
+  selectedImpact,
+  onImpactChange,
+  sortBy,
+  onSortChange,
+  showSummary,
+  onShowSummaryToggle
+}) => (
+  <Card sx={{ mb: 2 }}>
+    <CardContent>
+      <Grid container spacing={2} alignItems="center">
+        {/* Search */}
+        <Grid item xs={12} md={4}>
+          <TextField
+            fullWidth
+            size="small"
+            placeholder="Search news..."
+            value={searchTerm}
+            onChange={(e) => onSearchChange(e.target.value)}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <Search />
+                </InputAdornment>
+              )
+            }}
+          />
+        </Grid>
+        
+        {/* Category Filter */}
+        <Grid item xs={12} md={2}>
+          <FormControl fullWidth size="small">
+            <Select
+              value={selectedCategory}
+              onChange={(e) => onCategoryChange(e.target.value)}
+              displayEmpty
+            >
+              <MenuItem value="">All Categories</MenuItem>
+              <MenuItem value="Earnings">Earnings</MenuItem>
+              <MenuItem value="Technology">Technology</MenuItem>
+              <MenuItem value="Healthcare">Healthcare</MenuItem>
+              <MenuItem value="Energy">Energy</MenuItem>
+              <MenuItem value="Monetary Policy">Monetary Policy</MenuItem>
+            </Select>
+          </FormControl>
+        </Grid>
+        
+        {/* Impact Filter */}
+        <Grid item xs={12} md={2}>
+          <FormControl fullWidth size="small">
+            <Select
+              value={selectedImpact}
+              onChange={(e) => onImpactChange(e.target.value)}
+              displayEmpty
+            >
+              <MenuItem value="">All Impact</MenuItem>
+              <MenuItem value="high">High Impact</MenuItem>
+              <MenuItem value="medium">Medium Impact</MenuItem>
+              <MenuItem value="low">Low Impact</MenuItem>
+            </Select>
+          </FormControl>
+        </Grid>
+        
+        {/* Sort */}
+        <Grid item xs={12} md={2}>
+          <FormControl fullWidth size="small">
+            <Select
+              value={sortBy}
+              onChange={(e) => onSortChange(e.target.value)}
+            >
+              <MenuItem value="timestamp">Latest First</MenuItem>
+              <MenuItem value="sentiment">Sentiment</MenuItem>
+              <MenuItem value="confidence">Confidence</MenuItem>
+              <MenuItem value="impact">Impact</MenuItem>
+            </Select>
+          </FormControl>
+        </Grid>
+        
+        {/* Show Summary Toggle */}
+        <Grid item xs={12} md={2}>
+          <FormControlLabel
+            control={
+              <Switch
+                checked={showSummary}
+                onChange={(e) => onShowSummaryToggle(e.target.checked)}
+                size="small"
+              />
+            }
+            label="Summary"
+          />
+        </Grid>
+      </Grid>
+    </CardContent>
+  </Card>
+);
 
 // Main NewsSentimentFeed Component
 export const NewsSentimentFeed = ({ 
@@ -529,77 +677,49 @@ export const NewsSentimentFeed = ({
   showControls = true,
   enableRealTime = true,
   enablePerformanceOptimization = true,
-  maxItems = 50,
+  maxItems = 20,
   minConfidence = 0.7,
   onNewsSelect = null,
   onNewsInteraction = null,
   compact = false
 }) => {
-  const analytics = useAnalytics('NewsSentimentFeed');
-  const { mutate } = useSWRConfig();
-  const { trackPerformance } = useMCPContext();
-  
-  // Performance optimization
-  const performance = usePerformanceOptimization({
-    enableBatching: enablePerformanceOptimization,
-    enablePreloading: enablePerformanceOptimization,
-    onBatchComplete: (batchInfo) => {
-      analytics.trackComponent('NewsSentimentFeed', 'batch_completed', batchInfo);
-    }
-  });
-  
-  // Real-time integration
-  const realTimeIntegration = useRealTimeIntegration({
-    enableRealTime,
-    onDataUpdate: (updatedData, streamData, meta) => {
-      analytics.trackComponent('NewsSentimentFeed', 'realtime_update', {
-        updateCount: updatedData.length,
-        duration: meta.duration
-      });
-    }
-  });
-  
-  // Sentiment data
-  const { data, error, isLoading, mutate: refreshData } = useSentimentData({
-    symbols,
-    min_confidence: minConfidence,
-    max_items: maxItems
-  });
-  
-  // Real-time market data stream
-  const { data: streamData, isConnected: isStreamConnected } = useMarketStream(
-    symbols,
-    {
-      autoConnect: enableRealTime,
-      enableHeartbeat: true,
-      reconnectAttempts: 5
-    }
-  );
-  
-  // Local state
-  const [selectedNews, setSelectedNews] = useState(null);
-  const [showDetails, setShowDetails] = useState(false);
-  const [filterSentiment, setFilterSentiment] = useState('all');
+  const [newsData, setNewsData] = useState(MOCK_NEWS_DATA);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedImpact, setSelectedImpact] = useState('');
   const [sortBy, setSortBy] = useState('timestamp');
-  const [isRealTimeEnabled, setIsRealTimeEnabled] = useState(enableRealTime);
-  const [updateInterval, setUpdateInterval] = useState(5000);
+  const [showSummaryToggle, setShowSummaryToggle] = useState(showSummary);
+  const [selectedNews, setSelectedNews] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
   
-  // Group and sort data
-  const groupedItems = useMemo(() => {
-    if (!data?.items) return [];
+  // Filter and sort news data
+  const filteredAndSortedNews = useMemo(() => {
+    let filtered = newsData.items;
     
-    let filteredItems = data.items;
-    
-    // Apply sentiment filter
-    if (filterSentiment !== 'all') {
-      filteredItems = filteredItems.filter(item => {
-        const category = getSentimentCategory(item.sentiment);
-        return category === filterSentiment;
-      });
+    // Apply search filter
+    if (searchTerm) {
+      filtered = filtered.filter(item => 
+        item.headline.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.summary.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (item.symbol && item.symbol.toLowerCase().includes(searchTerm.toLowerCase()))
+      );
     }
     
-    // Apply sorting
-    filteredItems.sort((a, b) => {
+    // Apply category filter
+    if (selectedCategory) {
+      filtered = filtered.filter(item => item.category === selectedCategory);
+    }
+    
+    // Apply impact filter
+    if (selectedImpact) {
+      filtered = filtered.filter(item => item.impact === selectedImpact);
+    }
+    
+    // Apply confidence filter
+    filtered = filtered.filter(item => item.confidence >= minConfidence);
+    
+    // Sort data
+    const sorted = [...filtered].sort((a, b) => {
       switch (sortBy) {
         case 'timestamp':
           return new Date(b.timestamp) - new Date(a.timestamp);
@@ -607,268 +727,128 @@ export const NewsSentimentFeed = ({
           return Math.abs(b.sentiment) - Math.abs(a.sentiment);
         case 'confidence':
           return b.confidence - a.confidence;
-        case 'market_impact':
-          const aImpact = Math.abs(streamData?.[a.symbol]?.change || 0);
-          const bImpact = Math.abs(streamData?.[b.symbol]?.change || 0);
-          return bImpact - aImpact;
+        case 'impact':
+          const impactOrder = { high: 3, medium: 2, low: 1 };
+          return impactOrder[b.impact] - impactOrder[a.impact];
         default:
           return 0;
       }
     });
     
-    // Group by sentiment
-    return filteredItems.reduce((acc, item) => {
-      const sentiment = item.sentiment > 0 ? 'positive' : 
-                       item.sentiment < 0 ? 'negative' : 'neutral';
-      if (!acc[sentiment]) acc[sentiment] = [];
-      acc[sentiment].push(item);
-      return acc;
-    }, {});
-  }, [data, filterSentiment, sortBy, streamData]);
+    return sorted.slice(0, maxItems);
+  }, [newsData, searchTerm, selectedCategory, selectedImpact, sortBy, minConfidence, maxItems]);
   
-  // Real-time data reconciliation
-  useEffect(() => {
-    if (streamData && data && isRealTimeEnabled) {
-      const startTime = performance.now();
-      
-      try {
-        // Update sentiment data with real-time market impact
-        const updatedItems = data.items.map(item => {
-          const realTimeData = streamData[item.symbol];
-          if (realTimeData) {
-            return {
-              ...item,
-              market_impact: realTimeData.change || 0,
-              last_updated: new Date().toISOString()
-            };
-          }
-          return item;
-        });
-        
-        // Update SWR cache
-        mutate('/mcp/sentiment', { ...data, items: updatedItems }, false);
-        
-        // Track performance
-        const duration = performance.now() - startTime;
-        trackPerformance('sentiment_realtime_update', duration, 'success');
-        
-        // Update real-time integration
-        realTimeIntegration.syncData(updatedItems, streamData);
-        
-      } catch (error) {
-        const duration = performance.now() - startTime;
-        trackPerformance('sentiment_realtime_update', duration, 'error');
-        
-        analytics.trackComponent('NewsSentimentFeed', 'realtime_update_error', {
-          error: error.message,
-          duration
-        });
-      }
-    }
-  }, [streamData, data, isRealTimeEnabled, mutate, trackPerformance, realTimeIntegration, analytics]);
-  
-  // Preload related data
-  useEffect(() => {
-    if (data && enablePerformanceOptimization) {
-      const symbols = data.items.map(item => item.symbol).filter(Boolean);
-      
-      // Preload market data and news for symbols
-      performance.preloadData([
-        '/market/data',
-        '/news/related'
-      ], { symbols });
-    }
-  }, [data, enablePerformanceOptimization, performance]);
-  
-  // Handle news selection
   const handleNewsSelect = useCallback((news) => {
-    setSelectedNews(news);
+    setSelectedNews(selectedNews?.id === news.id ? null : news);
     onNewsSelect?.(news);
-    analytics.trackComponent('NewsSentimentFeed', 'news_selected', {
-      newsId: news.id,
-      symbol: news.symbol
-    });
-  }, [onNewsSelect, analytics]);
+  }, [selectedNews, onNewsSelect]);
   
-  // Handle news interaction
   const handleNewsInteraction = useCallback((interactionType, news) => {
+    console.log('News interaction:', interactionType, news);
     onNewsInteraction?.(interactionType, news);
-    analytics.trackComponent('NewsSentimentFeed', 'news_interaction', {
-      type: interactionType,
-      newsId: news.id,
-      symbol: news.symbol
-    });
-  }, [onNewsInteraction, analytics]);
+  }, [onNewsInteraction]);
   
-  // Handle refresh
-  const handleRefresh = useCallback(async () => {
-    try {
-      await refreshData();
-      analytics.trackComponent('NewsSentimentFeed', 'manual_refresh');
-    } catch (error) {
-      analytics.trackComponent('NewsSentimentFeed', 'refresh_error', { error: error.message });
-    }
-  }, [refreshData, analytics]);
-  
-  // Loading state
-  if (isLoading) {
-    return <LoadingSkeleton count={5} />;
-  }
-  
-  // Error state
-  if (error) {
-    return (
-      <ErrorFallback 
-        error={error} 
-        onRetry={handleRefresh}
-      />
-    );
-  }
-  
-  // No data state
-  if (!data || !data.items || data.items.length === 0) {
-    return (
-      <Alert severity="info" sx={{ m: 2 }}>
-        No sentiment data available for the selected symbols
-      </Alert>
-    );
-  }
+  const handleRefresh = useCallback(() => {
+    setIsLoading(true);
+    // Simulate refresh
+    setTimeout(() => {
+      setIsLoading(false);
+    }, 1000);
+  }, []);
   
   return (
-    <MCPErrorBoundary agent="NewsSentimentFeed">
-      <Box sx={{ p: 2 }}>
-        {/* Controls Section */}
-        {showControls && (
-          <Box sx={{ mb: 2 }}>
-            <Grid container spacing={2} alignItems="center">
-              {/* Real-time Toggle */}
-              <Grid item xs={12} sm={3}>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={isRealTimeEnabled}
-                      onChange={(e) => setIsRealTimeEnabled(e.target.checked)}
-                      color="primary"
-                    />
-                  }
-                  label="Real-time Updates"
-                />
-              </Grid>
-              
-              {/* Sentiment Filter */}
-              <Grid item xs={12} sm={3}>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={showDetails}
-                      onChange={(e) => setShowDetails(e.target.checked)}
-                      color="primary"
-                    />
-                  }
-                  label="Show Details"
-                />
-              </Grid>
-              
-              {/* Update Interval */}
-              <Grid item xs={12} sm={3}>
-                <Typography variant="body2" gutterBottom>
-                  Update Interval: {updateInterval}ms
-                </Typography>
-                <Slider
-                  value={updateInterval}
-                  onChange={(_, value) => setUpdateInterval(value)}
-                  min={1000}
-                  max={10000}
-                  step={1000}
-                  disabled={!isRealTimeEnabled}
-                  valueLabelDisplay="auto"
-                />
-              </Grid>
-              
-              {/* Refresh Button */}
-              <Grid item xs={12} sm={3}>
-                <IconButton onClick={handleRefresh} disabled={isLoading}>
-                  <Refresh />
-                </IconButton>
-              </Grid>
-            </Grid>
-          </Box>
-        )}
-        
-        {/* Sentiment Summary */}
-        {showSummary && !compact && (
-          <SentimentSummary 
-            data={data} 
-            realTimeData={streamData} 
-          />
-        )}
-        
-        {/* Main Feed */}
-        <Box sx={{ position: 'relative' }}>
-          {/* Real-time Status */}
-          {isRealTimeEnabled && (
-            <Box sx={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}>
-              <Chip
-                label={isStreamConnected ? 'Live' : 'Offline'}
-                size="small"
-                color={isStreamConnected ? 'success' : 'error'}
-                icon={isStreamConnected ? <TrendingUp /> : <TrendingDown />}
-              />
-            </Box>
-          )}
-          
-          {/* Virtualized Feed */}
-          <Virtuoso
-            data={Object.entries(groupedItems)}
-            itemContent={(index, [sentiment, items]) => (
-              <Box key={sentiment}>
-                {/* Sentiment Header */}
-                <Box
-                  sx={{
-                    p: 2,
-                    mb: 2,
-                    borderRadius: 1,
-                    bgcolor: getSentimentColor(getSentimentCategory(items[0]?.sentiment || 0)) + '20',
-                    border: `1px solid ${getSentimentColor(getSentimentCategory(items[0]?.sentiment || 0))}40`
-                  }}
-                >
-                  <Typography variant="h6" component="h3">
-                    {sentiment.toUpperCase()} ({items.length})
-                  </Typography>
-                </Box>
-                
-                {/* News Items */}
-                {items.map(item => (
-                  <NewsCard 
-                    key={item.id} 
-                    item={item} 
-                    loading={false}
-                    isSelected={selectedNews?.id === item.id}
-                    onSelect={handleNewsSelect}
-                    showDetails={showDetails}
-                    realTimeData={streamData}
-                    onInteraction={handleNewsInteraction}
-                  />
-                ))}
-              </Box>
-            )}
-            style={{ height: 600 }}
-          />
+    <Box sx={{ 
+      height: '100%', 
+      display: 'flex', 
+      flexDirection: 'column',
+      minHeight: 0, // Important for flexbox to work properly
+      overflow: 'hidden' // Prevent content from overflowing
+    }}>
+      {/* Header - Compact */}
+      <Box sx={{ 
+        p: 1.5, 
+        borderBottom: 1, 
+        borderColor: 'divider',
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'space-between',
+        flexShrink: 0
+      }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Psychology color="primary" fontSize="small" />
+          <Typography variant="subtitle1" fontWeight="medium">
+            News & Sentiment
+          </Typography>
         </Box>
         
-        {/* Performance Metrics (Development) */}
-        {process.env.NODE_ENV === 'development' && (
-          <Box sx={{ mt: 2, p: 1, bgcolor: 'grey.100', borderRadius: 1 }}>
+        <IconButton size="small" onClick={handleRefresh} disabled={isLoading}>
+          <Refresh fontSize="small" />
+        </IconButton>
+      </Box>
+      
+      {/* Controls - Compact */}
+      {showControls && (
+        <Box sx={{ flexShrink: 0 }}>
+          <NewsControls
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            selectedCategory={selectedCategory}
+            onCategoryChange={setSelectedCategory}
+            selectedImpact={selectedImpact}
+            onImpactChange={setSelectedImpact}
+            sortBy={sortBy}
+            onSortChange={setSortBy}
+            showSummary={showSummaryToggle}
+            onShowSummaryToggle={setShowSummaryToggle}
+          />
+        </Box>
+      )}
+      
+      {/* Summary - Compact */}
+      {showSummaryToggle && (
+        <Box sx={{ flexShrink: 0 }}>
+          <EnhancedSentimentSummary data={{ items: filteredAndSortedNews }} />
+        </Box>
+      )}
+      
+      {/* News List - Flexible */}
+      <Box sx={{ 
+        flex: 1, 
+        overflowY: 'auto', 
+        p: 1.5,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1,
+        minHeight: 0, // Important for scrolling to work
+        position: 'relative' // Ensure proper positioning
+      }}>
+        {isLoading ? (
+          <LoadingSkeleton count={3} />
+        ) : filteredAndSortedNews.length > 0 ? (
+          <AnimatePresence>
+            {filteredAndSortedNews.map((news) => (
+              <EnhancedNewsCard
+                key={news.id}
+                item={news}
+                isSelected={selectedNews?.id === news.id}
+                onSelect={handleNewsSelect}
+                showDetails={selectedNews?.id === news.id}
+                onInteraction={handleNewsInteraction}
+              />
+            ))}
+          </AnimatePresence>
+        ) : (
+          <Box sx={{ textAlign: 'center', py: 2 }}>
+            <Typography variant="body2" color="text.secondary" gutterBottom>
+              No news found
+            </Typography>
             <Typography variant="caption" color="text.secondary">
-              Performance: {performance.getPerformanceMetrics().averageResponseTime.toFixed(0)}ms | 
-              Cache Hit Rate: {performance.getPerformanceMetrics().cacheHitRate.toFixed(1)}% | 
-              Real-time: {isStreamConnected ? 'Connected' : 'Disconnected'} | 
-              Items: {data.items.length}
+              Try adjusting your search criteria or filters
             </Typography>
           </Box>
         )}
       </Box>
-    </MCPErrorBoundary>
+    </Box>
   );
 };
 
