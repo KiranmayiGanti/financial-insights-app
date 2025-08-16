@@ -226,7 +226,7 @@ export const useMarketStream = (symbols, options = {}) => {
   const buildSocketUrl = useCallback((symbols) => {
     if (!symbols || symbols.length === 0) return null;
     
-    const baseUrl = process.env.REACT_APP_WEBSOCKET_URL || 'wss://api.example.com/ws';
+    const baseUrl = import.meta.env?.VITE_WEBSOCKET_URL || 'wss://api.example.com/ws';
     const symbolsParam = symbols.join(',');
     return `${baseUrl}/market?symbols=${symbolsParam}`;
   }, []);

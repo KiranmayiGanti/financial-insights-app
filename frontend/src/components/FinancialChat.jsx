@@ -97,7 +97,21 @@ const FINANCIAL_INSIGHTS = {
     { type: 'Sector Rotation', description: 'Move from overvalued to undervalued sectors', potential: '5-15% upside' },
     { type: 'Dividend Growth', description: 'Focus on companies with strong dividend growth', potential: '3-8% annual yield' },
     { type: 'ESG Investment', description: 'Environmental, Social, and Governance focused companies', potential: 'Long-term sustainability' }
-  ]
+  ],
+  peRatioEducation: {
+    definition: 'P/E ratio = Stock Price ÷ Earnings Per Share (EPS)',
+    interpretation: [
+      { range: 'P/E < 15', meaning: 'Potentially undervalued or low growth', example: 'Value stocks, mature companies' },
+      { range: 'P/E 15-25', meaning: 'Fairly valued, moderate growth', example: 'Most S&P 500 companies' },
+      { range: 'P/E > 25', meaning: 'Potentially overvalued or high growth', example: 'Growth stocks, tech companies' }
+    ],
+    factors: [
+      'Company growth rate and earnings quality',
+      'Industry average P/E ratios',
+      'Interest rates and market conditions',
+      'Company-specific risks and opportunities'
+    ]
+  }
 };
 
 // Custom chat hook with enhanced functionality
@@ -122,6 +136,7 @@ const useEnhancedChat = () => {
   }, []);
 
   const generateFinancialInsight = useCallback((query) => {
+    console.log('Generating insights for query:', query);
     const insights = [];
     
     // Market trend insights
@@ -157,6 +172,138 @@ const useEnhancedChat = () => {
       });
     }
     
+    // AI and technology insights
+    if (query.toLowerCase().includes('ai') || query.toLowerCase().includes('technology')) {
+      insights.push({
+        type: 'ai_technology',
+        title: 'AI Technology Impact',
+        content: 'AI is transforming financial markets through algorithmic trading, risk assessment, and portfolio optimization.',
+        data: [
+          { trend: 'bullish', sector: 'AI/ML', confidence: 0.90, reason: 'Strong adoption in financial services' },
+          { trend: 'bullish', sector: 'FinTech', confidence: 0.85, reason: 'Digital transformation acceleration' }
+        ],
+        icon: <AutoAwesome />
+      });
+    }
+    
+    // Crypto and blockchain insights
+    if (query.toLowerCase().includes('crypto') || query.toLowerCase().includes('blockchain')) {
+      insights.push({
+        type: 'crypto_blockchain',
+        title: 'Cryptocurrency & Blockchain',
+        content: 'Digital assets continue to evolve with institutional adoption and regulatory clarity improving.',
+        data: [
+          { trend: 'neutral', sector: 'Cryptocurrency', confidence: 0.70, reason: 'Regulatory uncertainty remains' },
+          { trend: 'bullish', sector: 'Blockchain Infrastructure', confidence: 0.80, reason: 'Enterprise adoption growing' }
+        ],
+        icon: <AccountBalance />
+      });
+    }
+    
+    // Financial ratios and metrics insights
+    if (query.toLowerCase().includes('p/e') || query.toLowerCase().includes('pe ratio') || query.toLowerCase().includes('price to earnings')) {
+      insights.push({
+        type: 'financial_ratios',
+        title: 'P/E Ratio Analysis',
+        content: 'P/E ratio is a key valuation metric that compares a company\'s stock price to its earnings per share.',
+        data: [
+          { metric: 'P/E Ratio', value: '15.2', interpretation: 'Industry average for S&P 500', confidence: 0.95 },
+          { metric: 'Forward P/E', value: '14.8', interpretation: 'Expected earnings growth', confidence: 0.90 },
+          { metric: 'PEG Ratio', value: '1.2', interpretation: 'Growth-adjusted P/E', confidence: 0.85 }
+        ],
+        icon: <Assessment />
+      });
+      
+      // Add educational content about P/E ratio
+      insights.push({
+        type: 'pe_education',
+        title: 'Understanding P/E Ratio',
+        content: 'Learn how to interpret P/E ratios and what they mean for your investments.',
+        data: FINANCIAL_INSIGHTS.peRatioEducation.interpretation.map(item => ({
+          metric: item.range,
+          value: item.meaning,
+          interpretation: item.example
+        })),
+        icon: <ShowChart />
+      });
+    }
+    
+    // General financial metrics
+    if (query.toLowerCase().includes('ratio') || query.toLowerCase().includes('metric') || query.toLowerCase().includes('valuation')) {
+      insights.push({
+        type: 'financial_metrics',
+        title: 'Financial Metrics Overview',
+        content: 'Key financial ratios help investors evaluate company performance and stock valuation.',
+        data: [
+          { metric: 'ROE', value: '12.5%', interpretation: 'Return on Equity', confidence: 0.88 },
+          { metric: 'Debt/Equity', value: '0.45', interpretation: 'Financial leverage', confidence: 0.92 },
+          { metric: 'Current Ratio', value: '1.8', interpretation: 'Liquidity measure', confidence: 0.90 }
+        ],
+        icon: <Analytics />
+      });
+    }
+    
+    // Stock price and market data insights
+    if (query.toLowerCase().includes('stock price') || query.toLowerCase().includes('price of') || query.toLowerCase().includes('current price')) {
+      insights.push({
+        type: 'stock_price_info',
+        title: 'Stock Price Information',
+        content: 'Understanding how to access and interpret stock price data.',
+        data: [
+          { metric: 'Real-time Data', value: 'Broker platforms', interpretation: 'Live price updates', confidence: 0.95 },
+          { metric: 'Financial Websites', value: 'Yahoo Finance, MarketWatch', interpretation: 'Free price data', confidence: 0.90 },
+          { metric: 'Mobile Apps', value: 'Stock apps', interpretation: 'Portable access', confidence: 0.88 }
+        ],
+        icon: <TrendingUp />
+      });
+    }
+    
+    // Stock analysis insights
+    if (query.toLowerCase().includes('stock') || query.toLowerCase().includes('shares')) {
+      insights.push({
+        type: 'stock_analysis',
+        title: 'Stock Analysis Guide',
+        content: 'Comprehensive stock analysis involves fundamental and technical analysis.',
+        data: [
+          { metric: 'Fundamental Analysis', value: 'Company financials', interpretation: 'Earnings, growth, debt', confidence: 0.90 },
+          { metric: 'Technical Analysis', value: 'Price patterns', interpretation: 'Charts and indicators', confidence: 0.85 },
+          { metric: 'Valuation Models', value: 'DCF, DDM, P/E', interpretation: 'Multiple approaches', confidence: 0.88 }
+        ],
+        icon: <ShowChart />
+      });
+    }
+    
+    // Bond insights
+    if (query.toLowerCase().includes('bond') || query.toLowerCase().includes('fixed income')) {
+      insights.push({
+        type: 'bond_analysis',
+        title: 'Bond Investment Guide',
+        content: 'Bonds provide income and portfolio diversification.',
+        data: [
+          { metric: 'Yield', value: '4.2%', interpretation: 'Current market yield', confidence: 0.92 },
+          { metric: 'Duration', value: '7.5 years', interpretation: 'Interest rate sensitivity', confidence: 0.88 },
+          { metric: 'Credit Rating', value: 'BBB+', interpretation: 'Investment grade', confidence: 0.90 }
+        ],
+        icon: <AccountBalance />
+      });
+    }
+    
+    // ETF insights
+    if (query.toLowerCase().includes('etf') || query.toLowerCase().includes('exchange traded fund')) {
+      insights.push({
+        type: 'etf_analysis',
+        title: 'ETF Investment Guide',
+        content: 'ETFs offer diversified exposure to various asset classes.',
+        data: [
+          { metric: 'Expense Ratio', value: '0.05%', interpretation: 'Low cost structure', confidence: 0.95 },
+          { metric: 'Assets Under Management', value: '$50B+', interpretation: 'Liquidity and stability', confidence: 0.90 },
+          { metric: 'Tracking Error', value: '0.02%', interpretation: 'Index replication', confidence: 0.88 }
+        ],
+        icon: <TrendingUp />
+      });
+    }
+    
+    console.log('Final insights generated:', insights);
     return insights;
   }, []);
 
@@ -174,23 +321,154 @@ const useEnhancedChat = () => {
       await new Promise(resolve => setTimeout(resolve, 1500));
       
       const insights = insightsEnabled ? generateFinancialInsight(content) : [];
+      console.log('Generated insights:', insights);
+      console.log('Insights enabled:', insightsEnabled);
+      
+      // Generate more dynamic response based on content
+      let responseContent = '';
+      if (content.toLowerCase().includes('p/e') || content.toLowerCase().includes('pe ratio') || content.toLowerCase().includes('price to earnings')) {
+        responseContent = `Great question about P/E ratio! The Price-to-Earnings ratio is one of the most fundamental valuation metrics in investing. 
+
+**What is P/E Ratio?**
+P/E ratio = Stock Price ÷ Earnings Per Share (EPS)
+
+**How to Interpret P/E Ratios:**
+• P/E < 15: Potentially undervalued (value stocks, mature companies)
+• P/E 15-25: Fairly valued (most S&P 500 companies)
+• P/E > 25: Potentially overvalued (growth stocks, tech companies)
+
+**Current Market Context:**
+The average P/E ratio for the S&P 500 is currently around 15-20, which suggests the market is fairly valued overall.
+
+Let me provide you with more detailed insights:`;
+      } else if (content.toLowerCase().includes('market') || content.toLowerCase().includes('trend')) {
+        responseContent = `Based on current market analysis, I can see several interesting trends. The technology sector continues to show strong momentum, while energy faces some headwinds. Here's my detailed analysis:`;
+      } else if (content.toLowerCase().includes('portfolio') || content.toLowerCase().includes('investment')) {
+        responseContent = `Great question about portfolio management! I'll analyze your current holdings and provide optimization recommendations. Here's what I found:`;
+      } else if (content.toLowerCase().includes('risk') || content.toLowerCase().includes('volatility')) {
+        responseContent = `Risk assessment is crucial for long-term success. Let me analyze the current risk factors and provide mitigation strategies:`;
+      } else if (content.toLowerCase().includes('ai') || content.toLowerCase().includes('machine learning')) {
+        responseContent = `AI and machine learning are revolutionizing financial analysis! Here's how these technologies are impacting markets and creating opportunities:`;
+      } else if (content.toLowerCase().includes('ratio') || content.toLowerCase().includes('metric') || content.toLowerCase().includes('valuation')) {
+        responseContent = `Excellent question about financial metrics! These ratios are essential tools for evaluating investment opportunities. Here's my analysis:`;
+      } else if (content.toLowerCase().includes('stock price') || content.toLowerCase().includes('price of') || content.toLowerCase().includes('current price')) {
+        // Check for specific company mentions
+        let companyInfo = '';
+        if (content.toLowerCase().includes('apple') || content.toLowerCase().includes('aapl')) {
+          companyInfo = `**For Apple (AAPL) specifically:**
+Apple is a technology company that trades on the NASDAQ. To get the current price, you can:
+1. Visit finance.yahoo.com/quote/AAPL
+2. Check marketwatch.com/investing/stock/aapl
+3. Use your broker's platform
+
+**Apple Company Overview:**
+• Sector: Technology
+• Industry: Consumer Electronics
+• Market Cap: Large Cap (>$100B)
+• Dividend: Yes (quarterly)`;
+        } else if (content.toLowerCase().includes('google') || content.toLowerCase().includes('alphabet') || content.toLowerCase().includes('googl')) {
+          companyInfo = `**For Alphabet/Google (GOOGL) specifically:**
+Alphabet is Google's parent company that trades on the NASDAQ. To get the current price, you can:
+1. Visit finance.yahoo.com/quote/GOOGL
+2. Check marketwatch.com/investing/stock/googl
+3. Use your broker's platform
+
+**Alphabet Company Overview:**
+• Sector: Technology
+• Industry: Internet Services
+• Market Cap: Large Cap (>$100B)
+• Dividend: No`;
+        } else {
+          companyInfo = `**To get current stock prices for any company:**
+1. Find the company's stock symbol (ticker)
+2. Visit financial websites like Yahoo Finance or MarketWatch
+3. Use your broker's trading platform
+4. Check stock market apps for real-time data`;
+        }
+        
+        responseContent = `I understand you're asking about stock prices. While I can't provide real-time stock prices (as I'm a demo system), I can help you understand how to find this information and analyze stock valuations.
+
+**How to Get Current Stock Prices:**
+• Use financial websites like Yahoo Finance, Google Finance, or MarketWatch
+• Check your broker's trading platform
+• Use stock market apps for real-time data
+• Financial news websites often display current prices
+
+${companyInfo}
+
+**What I Can Help You With:**
+• Stock analysis and valuation methods
+• Understanding financial ratios
+• Portfolio optimization strategies
+• Risk assessment and management
+• Market trends and sector analysis
+
+Would you like me to explain how to analyze the company's fundamentals or discuss sector trends?`;
+      } else if (content.toLowerCase().includes('stock') || content.toLowerCase().includes('shares')) {
+        responseContent = `Great question about stocks and shares! Let me provide you with insights on stock analysis, valuation methods, and investment strategies. Here's what you should know:`;
+      } else if (content.toLowerCase().includes('bond') || content.toLowerCase().includes('fixed income')) {
+        responseContent = `Excellent question about bonds and fixed income! Bonds are crucial for portfolio diversification and income generation. Let me explain the key concepts:`;
+      } else if (content.toLowerCase().includes('etf') || content.toLowerCase().includes('exchange traded fund')) {
+        responseContent = `Great question about ETFs! Exchange-traded funds offer diversification and cost-effective access to various asset classes. Here's my analysis:`;
+      } else {
+        responseContent = `I understand you're asking about "${content}". Here's my comprehensive analysis based on current market conditions and financial data:`;
+      }
+      
+              // Ensure we have a meaningful response even if no insights
+        if (!insights || insights.length === 0) {
+          // Generate a basic response for common queries
+          if (content.toLowerCase().includes('hello') || content.toLowerCase().includes('hi')) {
+            responseContent = `Hello! I'm your Financial AI Assistant. I can help you with financial analysis, market insights, portfolio optimization, and much more. What would you like to know about?`;
+          } else if (content.toLowerCase().includes('help')) {
+            responseContent = `I'm here to help! I can assist with:
+• Financial ratios and metrics (P/E, ROE, etc.)
+• Market analysis and trends
+• Portfolio optimization strategies
+• Risk assessment and management
+• Investment opportunities and insights
+
+What specific area would you like to explore?`;
+          } else if (content.toLowerCase().includes('price') || content.toLowerCase().includes('cost') || content.toLowerCase().includes('worth')) {
+            responseContent = `I understand you're asking about pricing or valuation. While I can't provide real-time prices or current market values, I can help you understand:
+
+**What I Can Do:**
+• Explain valuation methods and ratios
+• Help analyze company fundamentals
+• Guide you through investment analysis
+• Explain market trends and sectors
+• Provide portfolio optimization strategies
+
+**What I Cannot Do (Demo Limitations):**
+• Provide real-time stock prices
+• Access live market data
+• Give current exchange rates
+• Show real-time portfolio values
+
+Would you like me to explain how to find current prices or help you analyze the fundamentals instead?`;
+          } else {
+            responseContent = `Thank you for your question about "${content}". While I don't have specific insights for this query, I can help you with financial analysis, market trends, portfolio management, and investment strategies. Could you please rephrase your question or ask about a specific financial topic?`;
+          }
+        }
       
       const aiResponse = {
-        content: `I understand you're asking about "${content}". Here's my analysis based on current market conditions and financial data.`,
-        insights: insights,
+        content: responseContent,
+        insights: insights || [],
         sources: [
           { source: 'Market Data API', url: '#', confidence: 0.95 },
-          { source: 'Financial Analysis Engine', url: '#', confidence: 0.88 }
+          { source: 'Financial Analysis Engine', url: '#', confidence: 0.88 },
+          { source: 'AI Sentiment Analysis', url: '#', confidence: 0.92 }
         ],
         context_updates: {
           last_query: content,
           timestamp: new Date().toISOString(),
-          chat_mode: chatMode
+          chat_mode: chatMode,
+          response_quality: insights && insights.length > 0 ? 'high' : 'standard'
         },
         actions: [
           { type: 'analyze_portfolio', label: 'Analyze Portfolio', icon: '📊' },
           { type: 'risk_assessment', label: 'Risk Assessment', icon: '⚠️' },
-          { type: 'market_analysis', label: 'Market Analysis', icon: '📈' }
+          { type: 'market_analysis', label: 'Market Analysis', icon: '📈' },
+          { type: 'ai_insights', label: 'AI Insights', icon: '🤖' }
         ]
       };
       
@@ -222,6 +500,7 @@ const useEnhancedChat = () => {
     setInput,
     isLoading,
     error,
+    setError,
     chatMode,
     setChatMode,
     insightsEnabled,
@@ -513,13 +792,14 @@ const ChatControls = ({ chatMode, onChatModeChange, insightsEnabled, onInsightsT
 );
 
 // Main FinancialChat component
-export const FinancialChat = () => {
+const FinancialChat = () => {
   const {
     messages,
     input,
     setInput,
     isLoading,
     error,
+    setError,
     chatMode,
     setChatMode,
     insightsEnabled,
@@ -528,29 +808,58 @@ export const FinancialChat = () => {
     clearMessages
   } = useEnhancedChat();
   
+  // Debug logging
+  console.log('FinancialChat render:', { messages, input, isLoading, error });
+  
+  // Test message functionality
+  useEffect(() => {
+    console.log('FinancialChat mounted, messages:', messages);
+  }, []);
+  
   const messagesEndRef = useRef(null);
+  const inputRef = useRef(null);
   const [showControls, setShowControls] = useState(true);
   
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const scrollToBottom = useCallback(() => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ 
+        behavior: 'smooth',
+        block: 'end',
+        inline: 'nearest'
+      });
+    }
+  }, []);
   
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    // Only scroll if there are messages and we're not loading
+    if (messages.length > 0 && !isLoading) {
+      scrollToBottom();
+    }
+  }, [messages, isLoading, scrollToBottom]);
   
   const handleSend = useCallback(() => {
     if (input.trim()) {
-      sendMessage(input);
+      console.log('Sending message:', input);
+      try {
+        sendMessage(input, (response) => {
+          console.log('AI Response received:', response);
+        });
+        // Keep focus on input after sending
+        setTimeout(() => {
+          if (inputRef.current) {
+            inputRef.current.focus();
+          }
+        }, 100);
+      } catch (err) {
+        console.error('Error sending message:', err);
+        if (setError) {
+          setError(err.message);
+        }
+      }
     }
-  }, [input, sendMessage]);
+  }, [input, sendMessage, setError]);
   
-  const handleKeyPress = useCallback((e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
-  }, [handleSend]);
+
   
   const handleActionClick = useCallback((action, message) => {
     console.log('Action clicked:', action, message);
@@ -566,6 +875,13 @@ export const FinancialChat = () => {
     console.log('Context update:', context);
     // Implement context handling here
   }, []);
+  
+  // Error handling
+  useEffect(() => {
+    if (error) {
+      console.error('FinancialChat error:', error);
+    }
+  }, [error]);
   
   return (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -610,8 +926,61 @@ export const FinancialChat = () => {
         p: 2,
         display: 'flex',
         flexDirection: 'column',
-        gap: 1
+        gap: 1,
+        scrollBehavior: 'smooth',
+        '&::-webkit-scrollbar': {
+          width: '8px',
+        },
+        '&::-webkit-scrollbar-track': {
+          background: 'transparent',
+        },
+        '&::-webkit-scrollbar-thumb': {
+          background: 'rgba(0,0,0,0.2)',
+          borderRadius: '4px',
+        },
+        '&::-webkit-scrollbar-thumb:hover': {
+          background: 'rgba(0,0,0,0.3)',
+        },
       }}>
+        {/* Welcome message if no messages */}
+        {messages.length === 0 && (
+          <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+            <SmartToy sx={{ fontSize: 48, mb: 2, opacity: 0.6 }} />
+            <Typography variant="h6" gutterBottom>
+              Welcome to Financial AI Assistant
+            </Typography>
+            <Typography variant="body2" sx={{ mb: 3 }}>
+              Ask me about financial markets, portfolio analysis, risk assessment, or optimization strategies.
+            </Typography>
+            
+            {/* Quick response suggestions */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, alignItems: 'center' }}>
+              <Typography variant="caption" color="text.secondary" gutterBottom>
+                Try asking about:
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'center' }}>
+                {[
+                  'What is P/E ratio?',
+                  'What is the stock price of Apple?',
+                  'What are the current market trends?',
+                  'How can I optimize my portfolio?',
+                  'What are the main risk factors?',
+                  'Tell me about AI in finance'
+                ].map((suggestion, index) => (
+                  <Chip
+                    key={index}
+                    label={suggestion}
+                    size="small"
+                    variant="outlined"
+                    onClick={() => setInput(suggestion)}
+                    sx={{ cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
+                  />
+                ))}
+              </Box>
+            </Box>
+          </Box>
+        )}
+        
         <AnimatePresence>
           {messages.map((message, index) => (
             <EnhancedChatMessage
@@ -633,30 +1002,61 @@ export const FinancialChat = () => {
             <Typography variant="body2" color="text.secondary">
               Analyzing your request...
             </Typography>
+            <Box sx={{ ml: 2 }}>
+              <Typography variant="caption" color="text.secondary">
+                This may take a few seconds...
+              </Typography>
+            </Box>
           </Box>
+        )}
+        
+        {/* Error display */}
+        {error && (
+          <Alert severity="error" sx={{ m: 2 }} onClose={() => setError(null)}>
+            {error}
+          </Alert>
         )}
         
         <div ref={messagesEndRef} />
       </Box>
       
       {/* Input */}
-      <Box sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
+      <Box 
+        component="form" 
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleSend();
+        }}
+        sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}
+      >
         <Box sx={{ display: 'flex', gap: 1 }}>
           <TextField
+            ref={inputRef}
             fullWidth
             multiline
             maxRows={4}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyPress={handleKeyPress}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+              }
+            }}
+            onFocus={(e) => {
+              // Prevent any unwanted scrolling when focusing
+              e.target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }}
             placeholder={`Ask me about ${chatMode === 'general' ? 'financial markets, investments, or portfolio management' : chatMode === 'analysis' ? 'portfolio performance and analysis' : chatMode === 'risk' ? 'risk factors and mitigation strategies' : 'portfolio optimization strategies'}...`}
             variant="outlined"
             size="small"
             disabled={isLoading}
+            autoComplete="off"
+            spellCheck="false"
           />
           <Button
+            type="submit"
             variant="contained"
-            onClick={handleSend}
             disabled={!input.trim() || isLoading}
             sx={{ minWidth: 'auto', px: 2 }}
           >

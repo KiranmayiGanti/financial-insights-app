@@ -90,7 +90,7 @@ import {
 } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
 
-import { FinancialChat } from './FinancialChat';
+import FinancialChat from './FinancialChat';
 import { useMCPContext } from '../contexts/MCPContext';
 import { usePerformanceOptimization } from '../hooks/usePerformanceOptimization';
 import { useAnalytics } from '../hooks/useAnalytics';

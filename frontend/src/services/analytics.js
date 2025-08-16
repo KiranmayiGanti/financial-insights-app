@@ -1,7 +1,7 @@
 // Analytics Service for comprehensive tracking and monitoring
 class AnalyticsService {
   constructor() {
-    this.isEnabled = process.env.NODE_ENV === 'production' || process.env.REACT_APP_ANALYTICS_ENABLED === 'true';
+    this.isEnabled = import.meta.env?.MODE === 'production' || import.meta.env?.VITE_ANALYTICS_ENABLED === 'true';
     this.sessionId = this.generateSessionId();
     this.userId = this.getUserId();
     this.pageViews = [];
@@ -44,7 +44,7 @@ class AnalyticsService {
 
     // Initialize Google Analytics if available
     if (window.gtag) {
-      window.gtag('config', process.env.REACT_APP_GA_MEASUREMENT_ID, {
+      window.gtag('config', import.meta.env?.VITE_GA_MEASUREMENT_ID, {
         page_title: document.title,
         page_location: window.location.href,
         custom_map: {
@@ -88,7 +88,7 @@ class AnalyticsService {
     this.sendToProviders('Page View', pageData);
 
     // Track in console for development
-    if (process.env.NODE_ENV === 'development') {
+    if (import.meta.env?.MODE === 'development') {
       console.log('📊 Page View:', pageData);
     }
   }
@@ -115,7 +115,7 @@ class AnalyticsService {
     this.sendToProviders(eventName, eventData.properties);
 
     // Track in console for development
-    if (process.env.NODE_ENV === 'development') {
+    if (import.meta.env?.MODE === 'development') {
       console.log('📊 Event:', eventData);
     }
 
@@ -156,7 +156,7 @@ class AnalyticsService {
     this.sendToProviders('Performance Metric', metricData);
 
     // Track in console for development
-    if (process.env.NODE_ENV === 'development') {
+    if (import.meta.env?.MODE === 'development') {
       console.log('⚡ Performance:', metricData);
     }
 
@@ -184,7 +184,7 @@ class AnalyticsService {
     this.sendToProviders('Error', errorData);
 
     // Track in console for development
-    if (process.env.NODE_ENV === 'development') {
+    if (import.meta.env?.MODE === 'development') {
       console.error('❌ Error:', errorData);
     }
 

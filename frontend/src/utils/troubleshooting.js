@@ -5,7 +5,7 @@ import { useEffect, useRef, useCallback } from 'react';
 const DEBUG_CONFIG = {
   // Context debugging
   CONTEXT: {
-    LOG_LEVEL: process.env.NODE_ENV === 'development' ? 'verbose' : 'error',
+    LOG_LEVEL: import.meta.env?.MODE === 'development' ? 'verbose' : 'error',
     VALIDATION_ENABLED: true,
     CONTEXT_SIZE_LIMIT: 10000 // characters
   },
@@ -32,7 +32,7 @@ export const useContextDebugging = (context, componentName) => {
   
   // Log context changes
   useEffect(() => {
-    if (process.env.NODE_ENV === 'development' && DEBUG_CONFIG.CONTEXT.LOG_LEVEL === 'verbose') {
+    if (import.meta.env?.MODE === 'development' && DEBUG_CONFIG.CONTEXT.LOG_LEVEL === 'verbose') {
       const contextSize = JSON.stringify(context).length;
       const hasChanges = JSON.stringify(context) !== JSON.stringify(contextRef.current);
       

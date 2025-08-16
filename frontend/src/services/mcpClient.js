@@ -4,7 +4,7 @@ import { useAnalytics } from '../hooks/useAnalytics';
 
 // Base MCP client configuration
 const MCP_CONFIG = {
-  BASE_URL: process.env.REACT_APP_MCP_ENDPOINT || 'http://localhost:8000/mcp',
+  BASE_URL: import.meta.env?.VITE_MCP_ENDPOINT || 'http://localhost:8000/mcp',
   TIMEOUT: 30000,
   RETRY_ATTEMPTS: 3,
   RETRY_DELAY: 1000,

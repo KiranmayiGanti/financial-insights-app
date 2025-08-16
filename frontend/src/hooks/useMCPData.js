@@ -474,13 +474,13 @@ export const useRealTimeData = (dataSource, updateInterval = 5000) => {
     
     const connectWebSocket = () => {
       try {
-        ws = new WebSocket(process.env.REACT_APP_WS_ENDPOINT);
+        ws = new WebSocket(import.meta.env?.VITE_WS_ENDPOINT || 'ws://localhost:8000/ws');
         
         ws.onopen = () => {
           setIsConnected(true);
           try {
             analytics.track('websocket_connected', { 
-              endpoint: process.env.REACT_APP_WS_ENDPOINT,
+              endpoint: import.meta.env?.VITE_WS_ENDPOINT || 'ws://localhost:8000/ws',
               dataSource 
             });
           } catch (error) {
