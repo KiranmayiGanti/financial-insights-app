@@ -60,7 +60,7 @@ export const EnhancedInput: React.FC<EnhancedInputProps> = ({
     if (debouncedValue.trim()) {
       const result = validateSymbolInput(debouncedValue);
       setValidationResult(result);
-      setShowSuggestions(result.suggestions && result.suggestions.length > 0);
+      setShowSuggestions(Boolean(result.suggestions && result.suggestions.length > 0));
     } else {
       setValidationResult(null);
       setShowSuggestions(false);
@@ -215,7 +215,7 @@ export const EnhancedInput: React.FC<EnhancedInputProps> = ({
       )}
 
       {/* Suggestions */}
-      <Collapse in={showSuggestions && validationResult?.suggestions}>
+      <Collapse in={Boolean(showSuggestions && validationResult?.suggestions)}>
         <Box sx={{ mt: 1, p: 1, bgcolor: 'background.paper', borderRadius: 1, border: '1px solid', borderColor: 'divider' }}>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
             💡 Suggestions:

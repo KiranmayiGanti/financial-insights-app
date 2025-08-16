@@ -16,8 +16,6 @@ import {
   DialogContent,
   DialogActions,
   TextField,
-  FormControlLabel,
-  Switch,
   Rating
 } from '@mui/material';
 import {
@@ -27,9 +25,7 @@ import {
   TrendingUp,
   TrendingDown,
   Info,
-  Warning,
-  ThumbUp,
-  ThumbDown
+  ThumbUp
 } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -130,7 +126,7 @@ interface SymbolTagProps {
   onFeedback: (symbol: string) => void;
 }
 
-const SymbolTag: React.FC<SymbolTagProps> = ({ symbol, analysis, onValidate, onFeedback }) => {
+const SymbolTag: React.FC<SymbolTagProps> = ({ symbol, analysis, onValidate }) => {
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedbackNote, setFeedbackNote] = useState('');
   const [userConfidence, setUserConfidence] = useState(0.8);

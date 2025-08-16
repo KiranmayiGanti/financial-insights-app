@@ -43,23 +43,7 @@ const desktopTypography = {
   button: { fontSize: '0.875rem', fontWeight: 500, textTransform: 'none' as const },
 };
 
-// Mobile-optimized spacing
-const mobileSpacing = {
-  xs: 0.5,  // 4px
-  sm: 1,    // 8px
-  md: 1.5,  // 12px
-  lg: 2,    // 16px
-  xl: 3,    // 24px
-};
 
-// Desktop spacing
-const desktopSpacing = {
-  xs: 1,    // 8px
-  sm: 2,    // 16px
-  md: 3,    // 24px
-  lg: 4,    // 32px
-  xl: 6,    // 48px
-};
 
 // Financial color palette
 const financialColors = {

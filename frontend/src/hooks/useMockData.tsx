@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 
 // Temporary replacement for SWR while we resolve package issues
-export const useMockData = (key: string, fetcher: (key: string) => Promise<any>, options = {}) => {
+export const useMockData = (key: string, fetcher: (key: string) => Promise<any>) => {
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState<Error | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -45,7 +45,7 @@ export const useMockData = (key: string, fetcher: (key: string) => Promise<any>,
 };
 
 // Mock fetcher for testing
-export const mockFetcher = (key) => {
+export const mockFetcher = (key: string) => {
   return new Promise((resolve) => {
     setTimeout(() => {
       resolve({ message: `Mock data for ${key}`, timestamp: Date.now() });
