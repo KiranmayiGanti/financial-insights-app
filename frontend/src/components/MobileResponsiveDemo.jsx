@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Container,
   Typography,
@@ -25,7 +25,12 @@ import {
   Drawer,
   Divider,
   Alert,
-  LinearProgress
+  LinearProgress,
+  Switch,
+  FormControlLabel,
+  Slider,
+  Tooltip,
+  Badge
 } from '@mui/material';
 import {
   Menu,
@@ -37,7 +42,16 @@ import {
   Phone,
   Tablet,
   Laptop,
-  Desktop
+  Computer,
+  TouchApp,
+  Rotate90DegreesCcw,
+  ZoomIn,
+  ZoomOut,
+  Gesture,
+  Swipe,
+  Pinch,
+  RotateLeft,
+  RotateRight
 } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useResponsiveTheme } from '../hooks/useResponsiveTheme';
@@ -48,21 +62,72 @@ export function MobileResponsiveDemo() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedChip, setSelectedChip] = useState('all');
   
+  // Enhanced mobile testing state
+  const [deviceSimulation, setDeviceSimulation] = useState(false);
+  const [simulatedWidth, setSimulatedWidth] = useState(375);
+  const [simulatedHeight, setSimulatedHeight] = useState(667);
+  const [orientation, setOrientation] = useState('portrait');
+  const [touchGestures, setTouchGestures] = useState([]);
+  const [zoomLevel, setZoomLevel] = useState(100);
+  const [performanceMetrics, setPerformanceMetrics] = useState({});
+  
   const responsive = useResponsiveTheme();
   
+  // Device simulation effect
+  useEffect(() => {
+    if (deviceSimulation) {
+      const root = document.documentElement;
+      root.style.setProperty('--simulated-width', `${simulatedWidth}px`);
+      root.style.setProperty('--simulated-height', `${simulatedHeight}px`);
+    } else {
+      const root = document.documentElement;
+      root.style.removeProperty('--simulated-width');
+      root.style.removeProperty('--simulated-height');
+    }
+  }, [deviceSimulation, simulatedWidth, simulatedHeight]);
+
+  // Performance monitoring
+  useEffect(() => {
+    if ('performance' in window) {
+      const observer = new PerformanceObserver((list) => {
+        const entries = list.getEntries();
+        const metrics = {
+          renderTime: entries.find(e => e.name === 'render')?.duration || 0,
+          layoutTime: entries.find(e => e.name === 'layout')?.duration || 0,
+          paintTime: entries.find(e => e.name === 'paint')?.duration || 0,
+          timestamp: Date.now()
+        };
+        setPerformanceMetrics(metrics);
+      });
+      
+      observer.observe({ entryTypes: ['measure', 'paint'] });
+      return () => observer.disconnect();
+    }
+  }, []);
+
+  // Touch gesture tracking
+  const trackTouchGesture = (gesture) => {
+    setTouchGestures(prev => [...prev.slice(-9), {
+      type: gesture,
+      timestamp: Date.now(),
+      device: getDeviceLabel()
+    }]);
+  };
+
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
   };
 
   const handleChipClick = (chip) => {
     setSelectedChip(chip);
+    trackTouchGesture('tap');
   };
 
   const getDeviceIcon = () => {
     if (responsive.isMobile) return <Phone />;
     if (responsive.isTablet) return <Tablet />;
     if (responsive.isDesktop) return <Laptop />;
-    return <Desktop />;
+    return <Computer />;
   };
 
   const getDeviceLabel = () => {
@@ -80,6 +145,15 @@ export function MobileResponsiveDemo() {
     return 'Desktop';
   };
 
+  // Device presets
+  const devicePresets = [
+    { name: 'iPhone SE', width: 375, height: 667, icon: <Phone /> },
+    { name: 'iPhone 12', width: 390, height: 844, icon: <Phone /> },
+    { name: 'iPad', width: 768, height: 1024, icon: <Tablet /> },
+    { name: 'iPad Pro', width: 1024, height: 1366, icon: <Tablet /> },
+    { name: 'Desktop', width: 1200, height: 800, icon: <Laptop /> }
+  ];
+
   // Sample data
   const sampleData = [
     { id: 1, name: 'Portfolio Value', value: '$125,000', change: '+2.5%' },
@@ -92,6 +166,96 @@ export function MobileResponsiveDemo() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
+      {/* Device Simulation Controls */}
+      <Card sx={{ m: 2, mb: 0 }}>
+        <CardContent>
+          <Typography variant="h6" gutterBottom>
+            📱 Device Simulation & Testing
+          </Typography>
+          
+          <Grid container spacing={2} alignItems="center">
+            <Grid item xs={12} md={3}>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={deviceSimulation}
+                    onChange={(e) => setDeviceSimulation(e.target.checked)}
+                  />
+                }
+                label="Enable Device Simulation"
+              />
+            </Grid>
+            
+            <Grid item xs={12} md={3}>
+              <Typography variant="body2" gutterBottom>
+                Width: {simulatedWidth}px
+              </Typography>
+              <Slider
+                value={simulatedWidth}
+                onChange={(e, value) => setSimulatedWidth(value)}
+                min={320}
+                max={1920}
+                step={1}
+                disabled={!deviceSimulation}
+              />
+            </Grid>
+            
+            <Grid item xs={12} md={3}>
+              <Typography variant="body2" gutterBottom>
+                Height: {simulatedHeight}px
+              </Typography>
+              <Slider
+                value={simulatedHeight}
+                onChange={(e, value) => setSimulatedHeight(value)}
+                min={568}
+                max={1080}
+                step={1}
+                disabled={!deviceSimulation}
+              />
+            </Grid>
+            
+            <Grid item xs={12} md={3}>
+              <Typography variant="body2" gutterBottom>
+                Zoom: {zoomLevel}%
+              </Typography>
+              <Slider
+                value={zoomLevel}
+                onChange={(e, value) => setZoomLevel(value)}
+                min={50}
+                max={200}
+                step={10}
+              />
+            </Grid>
+          </Grid>
+          
+          {/* Device Presets */}
+          <Box sx={{ mt: 2 }}>
+            <Typography variant="subtitle2" gutterBottom>
+              Quick Device Presets
+            </Typography>
+            <Grid container spacing={1}>
+              {devicePresets.map((preset) => (
+                <Grid item key={preset.name}>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={preset.icon}
+                    onClick={() => {
+                      setSimulatedWidth(preset.width);
+                      setSimulatedHeight(preset.height);
+                      setDeviceSimulation(true);
+                    }}
+                    sx={{ minWidth: 120 }}
+                  >
+                    {preset.name}
+                  </Button>
+                </Grid>
+              ))}
+            </Grid>
+          </Box>
+        </CardContent>
+      </Card>
+
       {/* Responsive App Bar */}
       <AppBar 
         position="static" 
@@ -591,6 +755,104 @@ export function MobileResponsiveDemo() {
           </DialogActions>
         </Dialog>
 
+        {/* Touch Gesture Testing */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: responsive.animation.duration, delay: 0.5 }}
+        >
+          <Card sx={{ 
+            borderRadius: responsive.borderRadius.medium,
+            boxShadow: responsive.shadows.card,
+            mb: 2
+          }}>
+            <CardContent>
+              <Typography variant="h6" gutterBottom>
+                👆 Touch Gesture Testing
+              </Typography>
+              
+              <Grid container spacing={2}>
+                <Grid item xs={12} md={6}>
+                  <Typography variant="subtitle2" gutterBottom>
+                    Test Touch Interactions
+                  </Typography>
+                  
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      startIcon={<TouchApp />}
+                      onClick={() => trackTouchGesture('tap')}
+                    >
+                      Tap
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      startIcon={<Swipe />}
+                      onClick={() => trackTouchGesture('swipe')}
+                    >
+                      Swipe
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      startIcon={<Pinch />}
+                      onClick={() => trackTouchGesture('pinch')}
+                    >
+                      Pinch
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      startIcon={<RotateLeft />}
+                      onClick={() => trackTouchGesture('rotate')}
+                    >
+                      Rotate
+                    </Button>
+                  </Box>
+                  
+                  <Typography variant="body2" color="text.secondary">
+                    Click the buttons above to simulate touch gestures and track them below.
+                  </Typography>
+                </Grid>
+                
+                <Grid item xs={12} md={6}>
+                  <Typography variant="subtitle2" gutterBottom>
+                    Recent Gestures ({touchGestures.length})
+                  </Typography>
+                  
+                  <Box sx={{ maxHeight: 120, overflow: 'auto' }}>
+                    {touchGestures.length > 0 ? (
+                      touchGestures.map((gesture, index) => (
+                        <Paper key={index} variant="outlined" sx={{ p: 1, mb: 1 }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Typography variant="body2">
+                              {gesture.type}
+                            </Typography>
+                            <Chip
+                              label={gesture.device}
+                              size="small"
+                              variant="outlined"
+                            />
+                          </Box>
+                          <Typography variant="caption" color="text.secondary">
+                            {new Date(gesture.timestamp).toLocaleTimeString()}
+                          </Typography>
+                        </Paper>
+                      ))
+                    ) : (
+                      <Typography variant="body2" color="text.secondary">
+                        No gestures recorded yet. Try the buttons on the left!
+                      </Typography>
+                    )}
+                  </Box>
+                </Grid>
+              </Grid>
+            </CardContent>
+          </Card>
+        </motion.div>
+
         {/* Performance Metrics */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -607,7 +869,7 @@ export function MobileResponsiveDemo() {
               </Typography>
               
               <Grid container spacing={responsive.spacing.md}>
-                <Grid item xs={12} sm={6}>
+                <Grid item xs={12} sm={6} md={3}>
                   <Typography variant="body2" gutterBottom>
                     Animation Duration: {responsive.animation.duration}s
                   </Typography>
@@ -618,7 +880,7 @@ export function MobileResponsiveDemo() {
                   />
                 </Grid>
                 
-                <Grid item xs={12} sm={6}>
+                <Grid item xs={12} sm={6} md={3}>
                   <Typography variant="body2" gutterBottom>
                     Touch-Friendly Height: {responsive.touch.button.minHeight}px
                   </Typography>
@@ -626,6 +888,30 @@ export function MobileResponsiveDemo() {
                     variant="determinate" 
                     value={(responsive.touch.button.minHeight / 48) * 100} 
                     sx={{ mb: responsive.spacing.sm }}
+                  />
+                </Grid>
+                
+                <Grid item xs={12} sm={6} md={3}>
+                  <Typography variant="body2" gutterBottom>
+                    Render Time: {performanceMetrics.renderTime?.toFixed(2) || '0'}ms
+                  </Typography>
+                  <LinearProgress 
+                    variant="determinate" 
+                    value={Math.min((performanceMetrics.renderTime || 0) / 16, 100)} 
+                    sx={{ mb: responsive.spacing.sm }}
+                    color={performanceMetrics.renderTime > 16 ? 'warning' : 'success'}
+                  />
+                </Grid>
+                
+                <Grid item xs={12} sm={6} md={3}>
+                  <Typography variant="body2" gutterBottom>
+                    Paint Time: {performanceMetrics.paintTime?.toFixed(2) || '0'}ms
+                  </Typography>
+                  <LinearProgress 
+                    variant="determinate" 
+                    value={Math.min((performanceMetrics.paintTime || 0) / 16, 100)} 
+                    sx={{ mb: responsive.spacing.sm }}
+                    color={performanceMetrics.paintTime > 16 ? 'warning' : 'success'}
                   />
                 </Grid>
               </Grid>
