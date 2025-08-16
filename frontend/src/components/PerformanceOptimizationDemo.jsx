@@ -83,7 +83,6 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { usePerformanceOptimization } from '../hooks/usePerformanceOptimization';
-import { useMCPContext } from '../contexts/MCPContext';
 import { useAnalytics } from '../hooks/useAnalytics';
 
 // Demo configuration
@@ -591,8 +590,7 @@ const BatchProcessingDemo = ({ performance }) => {
 // Main demo component
 export const PerformanceOptimizationDemo = () => {
   const performance = usePerformanceOptimization();
-  const { trackEvent } = useAnalytics();
-  const { mcpClient } = useMCPContext();
+  const { trackCustomEvent } = useAnalytics();
 
   // Performance monitoring state
   const [isMonitoring, setIsMonitoring] = useState(true);
@@ -649,7 +647,7 @@ export const PerformanceOptimizationDemo = () => {
         }
 
         // Track performance metrics
-        trackEvent('performance_metrics_updated', {
+        trackCustomEvent('performance_metrics_updated', {
           responseTime: currentMetrics.averageResponseTime,
           cacheHitRate: currentMetrics.cacheHitRate,
           memoryUsage: currentMetrics.memoryUsage
@@ -661,7 +659,7 @@ export const PerformanceOptimizationDemo = () => {
     }, monitoringInterval);
 
     return () => clearInterval(interval);
-  }, [isMonitoring, monitoringInterval, performance, trackEvent]);
+  }, [isMonitoring, monitoringInterval, performance, trackCustomEvent]);
 
   // Auto-optimization effect
   useEffect(() => {
@@ -712,15 +710,15 @@ export const PerformanceOptimizationDemo = () => {
         metrics: performance.getPerformanceMetrics()
       }, ...prev.slice(0, 19)]);
       
-      trackEvent('performance_optimization_run', { mode: 'manual' });
+      trackCustomEvent('performance_optimization_run', { mode: 'manual' });
       
     } catch (error) {
       console.error('Optimization failed:', error);
     } finally {
       setIsOptimizing(false);
     }
-  }, [performance, trackEvent]);
-
+  }, [performance, trackCustomEvent]);
+  
   const clearAllData = useCallback(() => {
     try {
       performance.clearCache();
@@ -730,12 +728,12 @@ export const PerformanceOptimizationDemo = () => {
       setPerformanceAlerts([]);
       setOptimizationHistory([]);
       
-      trackEvent('performance_data_cleared');
+      trackCustomEvent('performance_data_cleared');
       
     } catch (error) {
       console.error('Data clear failed:', error);
     }
-  }, [performance, trackEvent]);
+  }, [performance, trackCustomEvent]);
 
   return (
     <Box sx={{ p: 3 }}>
