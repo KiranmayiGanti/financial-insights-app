@@ -33,9 +33,7 @@ import {
   TrendingFlat,
   Analytics,
   BarChart,
-  LineChart,
   PieChart,
-  ScatterPlot,
   Timeline,
   Refresh,
   PlayArrow,
@@ -54,10 +52,7 @@ import {
   VisibilityOff,
   AutoGraph,
   ShowChart,
-  CandlestickChart,
   PieChart as PieChartIcon,
-  BubbleChart,
-  RadarChart,
   Timeline as TimelineIcon,
   Speed,
   Memory,
@@ -85,9 +80,7 @@ import {
   FlashOn,
   Security,
   Shield,
-  Help,
-  Code as CodeIcon,
-  Report as ReportIcon
+  Help
 } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
 
