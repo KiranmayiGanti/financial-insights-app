@@ -889,266 +889,268 @@ const NetworkSimulationDemo = () => {
 // Main integration checklist demo
 export const IntegrationChecklistDemo = () => {
   const [activeTab, setActiveTab] = useState(0);
-  const [healthCheckResult, setHealthCheckResult] = useState(null);
-  const [isRunningHealthCheck, setIsRunningHealthCheck] = useState(false);
-  
-  // Run integration health check
+  const [isHealthCheckRunning, setIsHealthCheckRunning] = useState(false);
+  const [healthCheckResults, setHealthCheckResults] = useState(null);
+  const [integrationStatus, setIntegrationStatus] = useState({});
+  const [autoMonitoring, setAutoMonitoring] = useState(false);
+  const [monitoringInterval, setMonitoringInterval] = useState(30000);
+
+  // Integration health check
   const runHealthCheck = useCallback(async () => {
-    setIsRunningHealthCheck(true);
+    setIsHealthCheckRunning(true);
     
     try {
-      // Simulate health check delay
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      const results = await performIntegrationHealthCheck();
+      setHealthCheckResults(results);
       
-      const result = performIntegrationHealthCheck();
-      setHealthCheckResult(result);
+      // Update integration status
+      setIntegrationStatus(prev => ({
+        ...prev,
+        lastCheck: Date.now(),
+        overallHealth: results.overall,
+        issues: results.context?.issues?.length || 0,
+        warnings: results.context?.warnings?.length || 0
+      }));
       
     } catch (error) {
       console.error('Health check failed:', error);
-      setHealthCheckResult({
-        error: error.message,
-        overall: 'error'
+      setHealthCheckResults({
+        overallHealth: 'error',
+        issues: [error.message],
+        warnings: [],
+        timestamp: Date.now()
       });
     } finally {
-      setIsRunningHealthCheck(false);
+      setIsHealthCheckRunning(false);
     }
   }, []);
-  
-  // Handle tab change
-  const handleTabChange = useCallback((event, newValue) => {
+
+  // Auto-monitoring effect
+  useEffect(() => {
+    if (!autoMonitoring) return;
+
+    const interval = setInterval(() => {
+      runHealthCheck();
+    }, monitoringInterval);
+
+    return () => clearInterval(interval);
+  }, [autoMonitoring, monitoringInterval, runHealthCheck]);
+
+  // Initial health check
+  useEffect(() => {
+    runHealthCheck();
+  }, [runHealthCheck]);
+
+  // Tab change handler
+  const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
-  }, []);
-  
+  };
+
   return (
     <Box sx={{ p: 3 }}>
       <Typography variant="h4" gutterBottom>
-        Integration Checklist Demo
+        Integration Health Check & Validation Demo
       </Typography>
       
       <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-        This demo showcases comprehensive integration testing, validation, and troubleshooting 
-        utilities for the MCP system.
+        This demo showcases comprehensive integration health checks, validation, and monitoring 
+        for the MCP Financial Analytics Platform.
       </Typography>
-      
-      {/* Health Check */}
-      <Box sx={{ mb: 3 }}>
-        <Card>
-          <CardContent>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-              <Typography variant="h6">
-                Integration Health Check
-              </Typography>
-              
+
+      {/* Integration Status Overview */}
+      <Card sx={{ mb: 3 }}>
+        <CardContent>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+            <Typography variant="h6">Integration Status Overview</Typography>
+            
+            <Box sx={{ display: 'flex', gap: 1 }}>
               <Button
                 variant="contained"
                 onClick={runHealthCheck}
-                disabled={isRunningHealthCheck}
-                startIcon={<Assessment />}
+                disabled={isHealthCheckRunning}
+                startIcon={<Refresh />}
               >
-                {isRunningHealthCheck ? 'Running...' : 'Run Health Check'}
+                {isHealthCheckRunning ? 'Checking...' : 'Run Health Check'}
               </Button>
-            </Box>
-            
-            {isRunningHealthCheck && (
-              <Box sx={{ mb: 2 }}>
-                <LinearProgress />
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                  Performing comprehensive integration health check...
-                </Typography>
-              </Box>
-            )}
-            
-            {healthCheckResult && (
-              <Box>
-                <Alert 
-                  severity={
-                    healthCheckResult.overall === 'excellent' ? 'success' :
-                    healthCheckResult.overall === 'good' ? 'info' :
-                    healthCheckResult.overall === 'fair' ? 'warning' : 'error'
-                  }
-                  sx={{ mb: 2 }}
-                >
-                  <AlertTitle>
-                    Overall Health: {healthCheckResult.overall.toUpperCase()}
-                  </AlertTitle>
-                  {healthCheckResult.error ? 
-                    `Health check failed: ${healthCheckResult.error}` :
-                    'Integration system is healthy'
-                  }
-                </Alert>
-                
-                {!healthCheckResult.error && (
-                  <Grid container spacing={2}>
-                    <Grid item xs={12} sm={6} md={3}>
-                      <Paper variant="outlined" sx={{ p: 2, textAlign: 'center' }}>
-                        <Typography variant="h6" color="primary">
-                          {healthCheckResult.context?.score || 0}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          Context Score
-                        </Typography>
-                      </Paper>
-                    </Grid>
-                    
-                    <Grid item xs={12} sm={6} md={3}>
-                      <Paper variant="outlined" sx={{ p: 2, textAlign: 'center' }}>
-                        <Typography variant="h6" color="info">
-                          {healthCheckResult.errorBoundaries?.coveragePercentage || 0}%
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          Error Boundary Coverage
-                        </Typography>
-                      </Paper>
-                    </Grid>
-                    
-                    <Grid item xs={12} sm={6} md={3}>
-                      <Paper variant="outlined" sx={{ p: 2, textAlign: 'center' }}>
-                        <Typography variant="h6" color="success">
-                          {healthCheckResult.network?.online ? 'Online' : 'Offline'}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          Network Status
-                        </Typography>
-                      </Paper>
-                    </Grid>
-                    
-                    <Grid item xs={12} sm={6} md={3}>
-                      <Paper variant="outlined" sx={{ p: 2, textAlign: 'center' }}>
-                        <Typography variant="h6" color="warning">
-                          {healthCheckResult.memory?.usage || 0}%
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          Memory Usage
-                        </Typography>
-                      </Paper>
-                    </Grid>
-                  </Grid>
-                )}
-              </Box>
-            )}
-          </CardContent>
-        </Card>
-      </Box>
-      
-      {/* Main Content */}
-      <Grid container spacing={3}>
-        {/* Left Column - Demo Components */}
-        <Grid item xs={12} lg={8}>
-          <Card>
-            <CardContent>
-              <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
-                <Tabs value={activeTab} onChange={handleTabChange}>
-                  <Tab label="Context Validation" icon={<DataUsage />} />
-                  <Tab label="Error Boundaries" icon={<Security />} />
-                  <Tab label="Performance" icon={<Speed />} />
-                  <Tab label="Network" icon={<NetworkCheck />} />
-                </Tabs>
-              </Box>
               
-              {/* Tab Content */}
-              <Box sx={{ minHeight: 400 }}>
-                {activeTab === 0 && <ContextValidationDemo />}
-                {activeTab === 1 && <ErrorBoundaryVerificationDemo />}
-                {activeTab === 2 && <PerformanceMonitoringDemo />}
-                {activeTab === 3 && <NetworkSimulationDemo />}
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
-        
-        {/* Right Column - Status and Info */}
-        <Grid item xs={12} lg={4}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {/* Integration Status */}
-            <Card>
-              <CardContent>
-                <Typography variant="h6" gutterBottom>
-                  Integration Status
-                </Typography>
-                
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="body2">Context Validation:</Typography>
-                    <Chip label="Enabled" size="small" color="success" variant="outlined" />
-                  </Box>
-                  
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="body2">Error Boundaries:</Typography>
-                    <Chip label="Enabled" size="small" color="success" variant="outlined" />
-                  </Box>
-                  
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="body2">Performance Monitoring:</Typography>
-                    <Chip label="Enabled" size="small" color="success" variant="outlined" />
-                  </Box>
-                  
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="body2">Network Simulation:</Typography>
-                    <Chip label="Enabled" size="small" color="success" variant="outlined" />
-                  </Box>
-                </Box>
-              </CardContent>
-            </Card>
-            
-            {/* Configuration Info */}
-            <Card>
-              <CardContent>
-                <Typography variant="h6" gutterBottom>
-                  Configuration
-                </Typography>
-                
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Typography variant="body2" color="text.secondary">
-                    <strong>Debug Level:</strong> {DEBUG_CONFIG.CONTEXT.LOG_LEVEL}
-                  </Typography>
-                  
-                  <Typography variant="body2" color="text.secondary">
-                    <strong>Context Validation:</strong> {DEBUG_CONFIG.CONTEXT.VALIDATION_ENABLED ? 'Enabled' : 'Disabled'}
-                  </Typography>
-                  
-                  <Typography variant="body2" color="text.secondary">
-                    <strong>Performance Threshold:</strong> {DEBUG_CONFIG.PERFORMANCE.SLOW_RENDER_THRESHOLD}ms
-                  </Typography>
-                  
-                  <Typography variant="body2" color="text.secondary">
-                    <strong>Memory Threshold:</strong> {DEBUG_CONFIG.PERFORMANCE.MEMORY_LEAK_THRESHOLD}MB
-                  </Typography>
-                </Box>
-              </CardContent>
-            </Card>
-            
-            {/* Features */}
-            <Card>
-              <CardContent>
-                <Typography variant="h6" gutterBottom>
-                  Integration Features
-                </Typography>
-                
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Typography variant="body2" color="text.secondary">
-                    • Context validation and merging
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    • Error boundary verification
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    • Performance monitoring
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    • Network simulation and testing
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    • Memory leak detection
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    • Comprehensive health checks
-                  </Typography>
-                </Box>
-              </CardContent>
-            </Card>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={autoMonitoring}
+                    onChange={(e) => setAutoMonitoring(e.target.checked)}
+                  />
+                }
+                label="Auto-Monitoring"
+              />
+            </Box>
           </Box>
-        </Grid>
-      </Grid>
+
+          {/* Status Indicators */}
+          {healthCheckResults && (
+            <Grid container spacing={3}>
+              <Grid item xs={12} sm={3}>
+                <Box sx={{ textAlign: 'center' }}>
+                  <Typography variant="h6" color="primary">
+                    {healthCheckResults.overall.toUpperCase()}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Overall Health
+                  </Typography>
+                </Box>
+              </Grid>
+              
+              <Grid item xs={12} sm={3}>
+                <Box sx={{ textAlign: 'center' }}>
+                  <Typography variant="h6" color="error">
+                    {healthCheckResults.context?.issues?.length || 0}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Critical Issues
+                  </Typography>
+                </Box>
+              </Grid>
+              
+              <Grid item xs={12} sm={3}>
+                <Box sx={{ textAlign: 'center' }}>
+                  <Typography variant="h6" color="warning">
+                    {healthCheckResults.context?.warnings?.length || 0}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Warnings
+                  </Typography>
+                </Box>
+              </Grid>
+              
+              <Grid item xs={12} sm={3}>
+                <Box sx={{ textAlign: 'center' }}>
+                  <Typography variant="h6" color="info">
+                    {new Date().toLocaleTimeString()}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Last Check
+                  </Typography>
+                </Box>
+              </Grid>
+            </Grid>
+          )}
+
+          {/* Health Check Progress */}
+          {isHealthCheckRunning && (
+            <Box sx={{ mt: 2 }}>
+              <LinearProgress />
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                Running comprehensive integration health check...
+              </Typography>
+            </Box>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Integration Testing Tabs */}
+      <Card>
+        <CardContent>
+          <Tabs value={activeTab} onChange={handleTabChange} sx={{ mb: 3 }}>
+            <Tab label="Context Validation" icon={<Assessment />} />
+            <Tab label="Error Boundaries" icon={<BugReport />} />
+            <Tab label="Performance" icon={<Speed />} />
+            <Tab label="Network" icon={<NetworkCheck />} />
+          </Tabs>
+
+          {/* Tab Content */}
+          <Box sx={{ minHeight: 400 }}>
+            {activeTab === 0 && <ContextValidationDemo />}
+            {activeTab === 1 && <ErrorBoundaryVerificationDemo />}
+            {activeTab === 2 && <PerformanceMonitoringDemo />}
+            {activeTab === 3 && <NetworkSimulationDemo />}
+          </Box>
+        </CardContent>
+      </Card>
+
+      {/* Integration Configuration */}
+      <Card sx={{ mt: 3 }}>
+        <CardContent>
+          <Typography variant="h6" gutterBottom>
+            Integration Configuration
+          </Typography>
+          
+          <Grid container spacing={3}>
+            <Grid item xs={12} md={6}>
+              <Typography variant="subtitle2" gutterBottom>
+                Monitoring Settings
+              </Typography>
+              
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={autoMonitoring}
+                    onChange={(e) => setAutoMonitoring(e.target.checked)}
+                  />
+                }
+                label="Enable Auto-Monitoring"
+              />
+              
+              <Box sx={{ mt: 2 }}>
+                <Typography variant="body2" gutterBottom>
+                  Monitoring Interval: {monitoringInterval / 1000}s
+                </Typography>
+                <input
+                  type="range"
+                  min="10000"
+                  max="120000"
+                  step="10000"
+                  value={monitoringInterval}
+                  onChange={(e) => setMonitoringInterval(parseInt(e.target.value))}
+                  style={{ width: '100%' }}
+                />
+              </Box>
+            </Grid>
+            
+            <Grid item xs={12} md={6}>
+              <Typography variant="subtitle2" gutterBottom>
+                Integration Features
+              </Typography>
+              
+              <Grid container spacing={1}>
+                <Grid item xs={6}>
+                  <Chip
+                    label="Context Validation"
+                    color="success"
+                    variant="outlined"
+                    icon={<CheckCircle />}
+                  />
+                </Grid>
+                
+                <Grid item xs={6}>
+                  <Chip
+                    label="Error Boundaries"
+                    color="success"
+                    variant="outlined"
+                    icon={<BugReport />}
+                  />
+                </Grid>
+                
+                <Grid item xs={6}>
+                  <Chip
+                    label="Performance Monitoring"
+                    color="success"
+                    variant="outlined"
+                    icon={<Speed />}
+                  />
+                </Grid>
+                
+                <Grid item xs={6}>
+                  <Chip
+                    label="Network Simulation"
+                    color="success"
+                    variant="outlined"
+                    icon={<NetworkCheck />}
+                  />
+                </Grid>
+              </Grid>
+            </Grid>
+          </Grid>
+        </CardContent>
+      </Card>
     </Box>
   );
 };
