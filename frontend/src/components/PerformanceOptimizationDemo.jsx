@@ -590,334 +590,354 @@ const BatchProcessingDemo = ({ performance }) => {
 
 // Main demo component
 export const PerformanceOptimizationDemo = () => {
-  const analytics = useAnalytics('PerformanceOptimizationDemo');
-  const { trackPerformance } = useMCPContext();
-  
-  // Performance optimization
-  const performance = usePerformanceOptimization({
-    enableBatching: true,
-    enableCaching: true,
-    enableWorkers: true,
-    enableMonitoring: true,
-    enableAdaptiveDebouncing: true,
-    onBatchComplete: (batchInfo) => {
-      analytics.trackComponent('PerformanceOptimizationDemo', 'batch_completed', batchInfo);
-    },
-    onPerformanceAlert: (alert) => {
-      analytics.trackComponent('PerformanceOptimizationDemo', 'performance_alert', alert);
-    }
-  });
-  
-  // Demo state
-  const [activeTab, setActiveTab] = useState(0);
-  const [showMetrics, setShowMetrics] = useState(true);
-  const [isSimulating, setIsSimulating] = useState(false);
-  
-  // Performance metrics
+  const performance = usePerformanceOptimization();
+  const { trackEvent } = useAnalytics();
+  const { mcpClient } = useMCPContext();
+
+  // Performance monitoring state
+  const [isMonitoring, setIsMonitoring] = useState(true);
+  const [monitoringInterval, setMonitoringInterval] = useState(5000);
+  const [performanceAlerts, setPerformanceAlerts] = useState([]);
+  const [optimizationHistory, setOptimizationHistory] = useState([]);
+
+  // Performance optimization state
+  const [isOptimizing, setIsOptimizing] = useState(false);
+  const [optimizationMode, setOptimizationMode] = useState('auto');
+  const [cacheStrategy, setCacheStrategy] = useState('adaptive');
+  const [batchSize, setBatchSize] = useState(5);
+
+  // Get current metrics and queue status
   const metrics = performance.getPerformanceMetrics();
   const queueStatus = performance.getQueueStatus();
-  
-  // Simulate performance activity
+
+  // Performance monitoring effect
   useEffect(() => {
-    if (!isSimulating) return;
-    
+    if (!isMonitoring) return;
+
     const interval = setInterval(() => {
-      // Simulate performance metrics updates
-      performance.resetMetrics();
-    }, 5000);
-    
+      try {
+        const currentMetrics = performance.getPerformanceMetrics();
+        
+        // Check for performance alerts
+        const alerts = [];
+        if (currentMetrics.averageResponseTime > 200) { // 200ms threshold
+          alerts.push({
+            type: 'warning',
+            message: `High response time: ${currentMetrics.averageResponseTime.toFixed(0)}ms`,
+            timestamp: Date.now()
+          });
+        }
+        
+        if (currentMetrics.memoryUsage > 50) { // 50MB threshold
+          alerts.push({
+            type: 'error',
+            message: `High memory usage: ${currentMetrics.memoryUsage}MB`,
+            timestamp: Date.now()
+          });
+        }
+        
+        if (currentMetrics.cacheHitRate < 0.7) { // 70% threshold
+          alerts.push({
+            type: 'info',
+            message: `Low cache hit rate: ${(currentMetrics.cacheHitRate * 100).toFixed(1)}%`,
+            timestamp: Date.now()
+          });
+        }
+
+        if (alerts.length > 0) {
+          setPerformanceAlerts(prev => [...alerts, ...prev.slice(0, 9)]);
+        }
+
+        // Track performance metrics
+        trackEvent('performance_metrics_updated', {
+          responseTime: currentMetrics.averageResponseTime,
+          cacheHitRate: currentMetrics.cacheHitRate,
+          memoryUsage: currentMetrics.memoryUsage
+        });
+
+      } catch (error) {
+        console.warn('Performance monitoring failed:', error);
+      }
+    }, monitoringInterval);
+
     return () => clearInterval(interval);
-  }, [isSimulating, performance]);
-  
-  // Handle tab change
-  const handleTabChange = useCallback((event, newValue) => {
-    setActiveTab(newValue);
-    analytics.trackComponent('PerformanceOptimizationDemo', 'tab_changed', { tab: newValue });
-  }, [analytics]);
-  
-  // Handle simulation toggle
-  const handleSimulationToggle = useCallback(() => {
-    setIsSimulating(!isSimulating);
-    analytics.trackComponent('PerformanceOptimizationDemo', 'simulation_toggled', { enabled: !isSimulating });
-  }, [isSimulating, analytics]);
-  
+  }, [isMonitoring, monitoringInterval, performance, trackEvent]);
+
+  // Auto-optimization effect
+  useEffect(() => {
+    if (optimizationMode !== 'auto') return;
+
+    const autoOptimize = () => {
+      try {
+        const currentMetrics = performance.getPerformanceMetrics();
+        
+        // Auto-optimize based on metrics
+        if (currentMetrics.cacheHitRate < 0.7) {
+          performance.preloadData(['frequently_accessed', 'critical_data']);
+        }
+        
+        if (currentMetrics.memoryUsage > 40) {
+          performance.clearCache();
+        }
+        
+        // Record optimization action
+        setOptimizationHistory(prev => [{
+          action: 'auto_optimization',
+          timestamp: Date.now(),
+          metrics: currentMetrics
+        }, ...prev.slice(0, 19)]);
+        
+      } catch (error) {
+        console.warn('Auto-optimization failed:', error);
+      }
+    };
+
+    const interval = setInterval(autoOptimize, 10000); // Auto-optimize every 10 seconds
+    return () => clearInterval(interval);
+  }, [optimizationMode, performance]);
+
+  // Manual optimization functions
+  const runOptimization = useCallback(async () => {
+    try {
+      setIsOptimizing(true);
+      
+      // Run optimization sequence
+      await performance.preloadData(['critical_data', 'user_preferences']);
+      performance.clearCache();
+      
+      // Record optimization
+      setOptimizationHistory(prev => [{
+        action: 'manual_optimization',
+        timestamp: Date.now(),
+        metrics: performance.getPerformanceMetrics()
+      }, ...prev.slice(0, 19)]);
+      
+      trackEvent('performance_optimization_run', { mode: 'manual' });
+      
+    } catch (error) {
+      console.error('Optimization failed:', error);
+    } finally {
+      setIsOptimizing(false);
+    }
+  }, [performance, trackEvent]);
+
+  const clearAllData = useCallback(() => {
+    try {
+      performance.clearCache();
+      performance.clearQueues();
+      performance.resetMetrics();
+      
+      setPerformanceAlerts([]);
+      setOptimizationHistory([]);
+      
+      trackEvent('performance_data_cleared');
+      
+    } catch (error) {
+      console.error('Data clear failed:', error);
+    }
+  }, [performance, trackEvent]);
+
   return (
     <Box sx={{ p: 3 }}>
       <Typography variant="h4" gutterBottom>
-        Performance Optimization Techniques Demo
+        Performance Optimization & Monitoring Demo
       </Typography>
       
       <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-        This demo showcases advanced performance optimization techniques including debounced queries, 
-        Web Workers, request batching, intelligent caching, and comprehensive performance monitoring.
+        This demo showcases advanced performance optimization techniques including caching, 
+        batching, web workers, and real-time monitoring.
       </Typography>
-      
-      {/* Controls */}
-      <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={showMetrics}
-                onChange={(e) => setShowMetrics(e.target.checked)}
-                color="primary"
-              />
-            }
-            label="Show Metrics"
-          />
+
+      {/* Performance Metrics Dashboard */}
+      <PerformanceMetrics metrics={metrics} queueStatus={queueStatus} />
+
+      {/* Performance Controls */}
+      <Card sx={{ mb: 3 }}>
+        <CardContent>
+          <Typography variant="h6" gutterBottom>
+            Performance Controls
+          </Typography>
           
-          <FormControlLabel
-            control={
-              <Switch
-                checked={isSimulating}
-                onChange={handleSimulationToggle}
-                color="primary"
+          <Grid container spacing={3} alignItems="center">
+            <Grid item xs={12} md={3}>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={isMonitoring}
+                    onChange={(e) => setIsMonitoring(e.target.checked)}
+                  />
+                }
+                label="Enable Monitoring"
               />
-            }
-            label="Enable Simulation"
-          />
-        </Box>
-        
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button
-            variant="outlined"
-            startIcon={<Clear />}
-            onClick={() => performance.clearCache()}
-            size="small"
-          >
-            Clear Cache
-          </Button>
+            </Grid>
+            
+            <Grid item xs={12} md={3}>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={optimizationMode === 'auto'}
+                    onChange={(e) => setOptimizationMode(e.target.checked ? 'auto' : 'manual')}
+                  />
+                }
+                label="Auto-Optimization"
+              />
+            </Grid>
+            
+            <Grid item xs={12} md={3}>
+              <Button
+                variant="contained"
+                onClick={runOptimization}
+                disabled={isOptimizing}
+                startIcon={<AutoFixHigh />}
+                fullWidth
+              >
+                {isOptimizing ? 'Optimizing...' : 'Run Optimization'}
+              </Button>
+            </Grid>
+            
+            <Grid item xs={12} md={3}>
+              <Button
+                variant="outlined"
+                onClick={clearAllData}
+                startIcon={<Clear />}
+                fullWidth
+              >
+                Clear All Data
+              </Button>
+            </Grid>
+          </Grid>
           
-          <Button
-            variant="outlined"
-            startIcon={<Refresh />}
-            onClick={() => performance.resetMetrics()}
-            size="small"
-          >
-            Reset Metrics
-          </Button>
-        </Box>
-      </Box>
-      
-      {/* Performance Metrics */}
-      {showMetrics && (
-        <PerformanceMetrics
-          metrics={metrics}
-          queueStatus={queueStatus}
-        />
+          <Grid container spacing={2} sx={{ mt: 2 }}>
+            <Grid item xs={12} md={4}>
+              <Typography variant="body2" gutterBottom>
+                Monitoring Interval: {monitoringInterval}ms
+              </Typography>
+              <Slider
+                value={monitoringInterval}
+                onChange={(_, value) => setMonitoringInterval(value)}
+                min={1000}
+                max={10000}
+                step={1000}
+                marks
+                valueLabelDisplay="auto"
+              />
+            </Grid>
+            
+            <Grid item xs={12} md={4}>
+              <Typography variant="body2" gutterBottom>
+                Batch Size: {batchSize}
+              </Typography>
+              <Slider
+                value={batchSize}
+                onChange={(_, value) => setBatchSize(value)}
+                min={1}
+                max={20}
+                step={1}
+                marks
+                valueLabelDisplay="auto"
+              />
+            </Grid>
+            
+            <Grid item xs={12} md={4}>
+              <Typography variant="body2" gutterBottom>
+                Cache Strategy: {cacheStrategy}
+              </Typography>
+              <TextField
+                select
+                value={cacheStrategy}
+                onChange={(e) => setCacheStrategy(e.target.value)}
+                fullWidth
+                size="small"
+              >
+                <option value="adaptive">Adaptive</option>
+                <option value="aggressive">Aggressive</option>
+                <option value="conservative">Conservative</option>
+              </TextField>
+            </Grid>
+          </Grid>
+        </CardContent>
+      </Card>
+
+      {/* Performance Alerts */}
+      {performanceAlerts.length > 0 && (
+        <Card sx={{ mb: 3 }}>
+          <CardContent>
+            <Typography variant="h6" gutterBottom>
+              Performance Alerts ({performanceAlerts.length})
+            </Typography>
+            
+            <Box maxHeight={200} overflow="auto">
+              {performanceAlerts.map((alert, index) => (
+                <Alert 
+                  key={index} 
+                  severity={alert.type} 
+                  sx={{ mb: 1 }}
+                  action={
+                    <IconButton
+                      size="small"
+                      onClick={() => setPerformanceAlerts(prev => prev.filter((_, i) => i !== index))}
+                    >
+                      <CancelIcon />
+                    </IconButton>
+                  }
+                >
+                  <AlertTitle>{alert.type.toUpperCase()}</AlertTitle>
+                  {alert.message}
+                  <Typography variant="caption" display="block" sx={{ mt: 1 }}>
+                    {new Date(alert.timestamp).toLocaleTimeString()}
+                  </Typography>
+                </Alert>
+              ))}
+            </Box>
+          </CardContent>
+        </Card>
       )}
-      
-      {/* Main Content */}
-      <Grid container spacing={3}>
-        {/* Left Column - Demo Components */}
-        <Grid item xs={12} lg={8}>
-          <Card>
-            <CardContent>
-              <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
-                <Tabs value={activeTab} onChange={handleTabChange}>
-                  <Tab label="Debounced Search" icon={<Search />} />
-                  <Tab label="Web Workers" icon={<Work />} />
-                  <Tab label="Batch Processing" icon={<Queue />} />
-                  <Tab label="Performance Impact" icon={<Speed />} />
-                </Tabs>
-              </Box>
-              
-              {/* Tab Content */}
-              <Box sx={{ minHeight: 400 }}>
-                {activeTab === 0 && (
-                  <DebouncedSearchDemo performance={performance} />
-                )}
-                
-                {activeTab === 1 && (
-                  <WebWorkerDemo performance={performance} />
-                )}
-                
-                {activeTab === 2 && (
-                  <BatchProcessingDemo performance={performance} />
-                )}
-                
-                {activeTab === 3 && (
-                  <Box>
-                    <Typography variant="h6" gutterBottom>
-                      Performance Impact Analysis
+
+      {/* Optimization History */}
+      {optimizationHistory.length > 0 && (
+        <Card sx={{ mb: 3 }}>
+          <CardContent>
+            <Typography variant="h6" gutterBottom>
+              Optimization History ({optimizationHistory.length})
+            </Typography>
+            
+            <Box maxHeight={200} overflow="auto">
+              {optimizationHistory.map((record, index) => (
+                <Paper key={index} variant="outlined" sx={{ p: 2, mb: 1, bgcolor: 'grey.50' }}>
+                  <Box display="flex" justifyContent="space-between" alignItems="center">
+                    <Box>
+                      <Typography variant="body2" fontWeight="bold">
+                        {record.action.replace('_', ' ').toUpperCase()}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        Response Time: {record.metrics.averageResponseTime.toFixed(0)}ms | 
+                        Cache Hit Rate: {(record.metrics.cacheHitRate * 100).toFixed(1)}% | 
+                        Memory: {record.metrics.memoryUsage}MB
+                      </Typography>
+                    </Box>
+                    <Typography variant="caption" color="text.secondary">
+                      {new Date(record.timestamp).toLocaleTimeString()}
                     </Typography>
-                    
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                      Monitor the impact of different optimization techniques on system performance.
-                    </Typography>
-                    
-                    <Grid container spacing={2}>
-                      <Grid item xs={12} sm={6}>
-                        <Card variant="outlined">
-                          <CardContent>
-                            <Typography variant="subtitle2" gutterBottom>
-                              Cache Performance
-                            </Typography>
-                            
-                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Typography variant="body2">Hit Rate:</Typography>
-                                <Typography variant="body2" fontWeight="bold">
-                                  {(metrics.cacheHitRate * 100).toFixed(1)}%
-                                </Typography>
-                              </Box>
-                              
-                              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Typography variant="body2">Cache Size:</Typography>
-                                <Typography variant="body2" fontWeight="bold">
-                                  {queueStatus.cache.size} items
-                                </Typography>
-                              </Box>
-                            </Box>
-                          </CardContent>
-                        </Card>
-                      </Grid>
-                      
-                      <Grid item xs={12} sm={6}>
-                        <Card variant="outlined">
-                          <CardContent>
-                            <Typography variant="subtitle2" gutterBottom>
-                              Batch Efficiency
-                            </Typography>
-                            
-                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Typography variant="body2">Efficiency:</Typography>
-                                <Typography variant="body2" fontWeight="bold">
-                                  {(metrics.batchEfficiency * 100).toFixed(1)}%
-                                </Typography>
-                              </Box>
-                              
-                              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Typography variant="body2">Pending:</Typography>
-                                <Typography variant="body2" fontWeight="bold">
-                                  {queueStatus.requestQueue.totalPending}
-                                </Typography>
-                              </Box>
-                            </Box>
-                          </CardContent>
-                        </Card>
-                      </Grid>
-                    </Grid>
                   </Box>
-                )}
-              </Box>
-            </CardContent>
-          </Card>
+                </Paper>
+              ))}
+            </Box>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Performance Demos Grid */}
+      <Grid container spacing={3}>
+        <Grid item xs={12} md={6}>
+          <DebouncedSearchDemo performance={performance} />
         </Grid>
         
-        {/* Right Column - Status and Controls */}
-        <Grid item xs={12} lg={4}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {/* System Status */}
-            <Card>
-              <CardContent>
-                <Typography variant="h6" gutterBottom>
-                  System Status
-                </Typography>
-                
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="body2">Cache Status:</Typography>
-                    <Chip
-                      label={queueStatus.cache.size > 0 ? 'Active' : 'Empty'}
-                      size="small"
-                      color={queueStatus.cache.size > 0 ? 'success' : 'default'}
-                      variant="outlined"
-                    />
-                  </Box>
-                  
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="body2">Worker Status:</Typography>
-                    <Chip
-                      label={`${queueStatus.workers.activeWorkers}/${queueStatus.workers.maxWorkers}`}
-                      size="small"
-                      color="primary"
-                      variant="outlined"
-                    />
-                  </Box>
-                  
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="body2">Batch Status:</Typography>
-                    <Chip
-                      label={queueStatus.requestQueue.totalPending > 0 ? 'Active' : 'Idle'}
-                      size="small"
-                      color={queueStatus.requestQueue.totalPending > 0 ? 'warning' : 'default'}
-                      variant="outlined"
-                    />
-                  </Box>
-                </Box>
-              </CardContent>
-            </Card>
-            
-            {/* Performance Controls */}
-            <Card>
-              <CardContent>
-                <Typography variant="h6" gutterBottom>
-                  Performance Controls
-                </Typography>
-                
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Button
-                    variant="outlined"
-                    startIcon={<Storage />}
-                    onClick={() => performance.clearCache()}
-                    fullWidth
-                    size="small"
-                  >
-                    Clear Cache
-                  </Button>
-                  
-                  <Button
-                    variant="outlined"
-                    startIcon={<Queue />}
-                    onClick={() => performance.clearQueues()}
-                    fullWidth
-                    size="small"
-                  >
-                    Clear Queues
-                  </Button>
-                  
-                  <Button
-                    variant="outlined"
-                    startIcon={<Analytics />}
-                    onClick={() => performance.resetMetrics()}
-                    fullWidth
-                    size="small"
-                  >
-                    Reset Metrics
-                  </Button>
-                </Box>
-              </CardContent>
-            </Card>
-            
-            {/* Information */}
-            <Card>
-              <CardContent>
-                <Typography variant="h6" gutterBottom>
-                  Optimization Features
-                </Typography>
-                
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Typography variant="body2" color="text.secondary">
-                    • Debounced queries with adaptive delays
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    • Web Workers for heavy processing
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    • Intelligent request batching
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    • Priority-based caching with TTL
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    • Real-time performance monitoring
-                  </Typography>
-                </Box>
-              </CardContent>
-            </Card>
-          </Box>
+        <Grid item xs={12} md={6}>
+          <WebWorkerDemo performance={performance} />
+        </Grid>
+        
+        <Grid item xs={12}>
+          <BatchProcessingDemo performance={performance} />
         </Grid>
       </Grid>
     </Box>
