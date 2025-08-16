@@ -176,6 +176,20 @@ const CHART_CONFIG = {
 const PerformanceMetrics = ({ data }) => {
   const [expanded, setExpanded] = useState(false);
   
+  // Safety check for data structure
+  if (!data?.analytics?.performanceMetrics || !data?.analytics?.riskMetrics) {
+    return (
+      <Card>
+        <CardContent>
+          <Typography variant="h6" gutterBottom>Performance Metrics</Typography>
+          <Alert severity="warning">
+            Performance data is not available at the moment.
+          </Alert>
+        </CardContent>
+      </Card>
+    );
+  }
+  
   const metrics = data.analytics.performanceMetrics;
   const riskMetrics = data.analytics.riskMetrics;
   
@@ -193,7 +207,7 @@ const PerformanceMetrics = ({ data }) => {
           <Grid item xs={6} sm={3}>
             <Box sx={{ textAlign: 'center' }}>
               <Typography variant="h6" color="success.main">
-                {metrics.totalReturn.toFixed(1)}%
+                {metrics.totalReturn?.toFixed(1) || 'N/A'}%
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 Total Return
@@ -204,7 +218,7 @@ const PerformanceMetrics = ({ data }) => {
           <Grid item xs={6} sm={3}>
             <Box sx={{ textAlign: 'center' }}>
               <Typography variant="h6" color="primary">
-                {metrics.annualizedReturn.toFixed(1)}%
+                {metrics.annualizedReturn?.toFixed(1) || 'N/A'}%
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 Annualized
@@ -215,7 +229,7 @@ const PerformanceMetrics = ({ data }) => {
           <Grid item xs={6} sm={3}>
             <Box sx={{ textAlign: 'center' }}>
               <Typography variant="h6" color="info">
-                {metrics.winRate * 100}%
+                {metrics.winRate ? (metrics.winRate * 100).toFixed(1) : 'N/A'}%
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 Win Rate
@@ -226,7 +240,7 @@ const PerformanceMetrics = ({ data }) => {
           <Grid item xs={6} sm={3}>
             <Box sx={{ textAlign: 'center' }}>
               <Typography variant="h6" color="warning">
-                {riskMetrics.maxDrawdown.toFixed(1)}%
+                {riskMetrics.maxDrawdown?.toFixed(1) || 'N/A'}%
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 Max Drawdown
@@ -244,37 +258,37 @@ const PerformanceMetrics = ({ data }) => {
             <Grid container spacing={2}>
               <Grid item xs={6} sm={4}>
                 <Typography variant="body2" gutterBottom>
-                  <strong>Sharpe Ratio:</strong> {riskMetrics.sharpeRatio.toFixed(2)}
+                  <strong>Sharpe Ratio:</strong> {riskMetrics.sharpeRatio?.toFixed(2) || 'N/A'}
                 </Typography>
               </Grid>
               
               <Grid item xs={6} sm={4}>
                 <Typography variant="body2" gutterBottom>
-                  <strong>Sortino Ratio:</strong> {riskMetrics.sortinoRatio.toFixed(2)}
+                  <strong>Sortino Ratio:</strong> {riskMetrics.sortinoRatio?.toFixed(2) || 'N/A'}
                 </Typography>
               </Grid>
               
               <Grid item xs={6} sm={4}>
                 <Typography variant="body2" gutterBottom>
-                  <strong>Volatility:</strong> {riskMetrics.volatility.toFixed(1)}%
+                  <strong>Volatility:</strong> {riskMetrics.volatility?.toFixed(1) || 'N/A'}%
                 </Typography>
               </Grid>
               
               <Grid item xs={6} sm={4}>
                 <Typography variant="body2" gutterBottom>
-                  <strong>Beta:</strong> {riskMetrics.beta.toFixed(2)}
+                  <strong>Beta:</strong> {riskMetrics.beta?.toFixed(2) || 'N/A'}
                 </Typography>
               </Grid>
               
               <Grid item xs={6} sm={4}>
                 <Typography variant="body2" gutterBottom>
-                  <strong>Alpha:</strong> {riskMetrics.alpha.toFixed(1)}%
+                  <strong>Alpha:</strong> {riskMetrics.alpha?.toFixed(1) || 'N/A'}%
                 </Typography>
               </Grid>
               
               <Grid item xs={6} sm={4}>
                 <Typography variant="body2" gutterBottom>
-                  <strong>Profit Factor:</strong> {riskMetrics.profitFactor.toFixed(2)}
+                  <strong>Profit Factor:</strong> {metrics.profitFactor?.toFixed(2) || 'N/A'}
                 </Typography>
               </Grid>
             </Grid>
@@ -289,7 +303,21 @@ const PerformanceMetrics = ({ data }) => {
 const PortfolioAllocation = ({ data }) => {
   const [selectedAsset, setSelectedAsset] = useState(null);
   
-  const totalValue = data.portfolio.allocation.reduce((sum, asset) => sum + asset.value, 0);
+  // Safety check for data structure
+  if (!data?.portfolio?.allocation || !Array.isArray(data.portfolio.allocation)) {
+    return (
+      <Card>
+        <CardContent>
+          <Typography variant="h6" gutterBottom>Portfolio Allocation</Typography>
+          <Alert severity="warning">
+            Portfolio allocation data is not available.
+          </Alert>
+        </CardContent>
+      </Card>
+    );
+  }
+  
+  const totalValue = data.portfolio.allocation.reduce((sum, asset) => sum + (asset.value || 0), 0);
   
   return (
     <Card>
@@ -331,11 +359,11 @@ const PortfolioAllocation = ({ data }) => {
                     />
                   </ListItemIcon>
                   <ListItemText
-                    primary={asset.asset}
-                    secondary={`${asset.percentage}% • $${asset.value.toLocaleString()}`}
+                    primary={asset.asset || 'Unknown Asset'}
+                    secondary={`${asset.percentage || 0}% • $${(asset.value || 0).toLocaleString()}`}
                   />
                   <Chip 
-                    label={`${((asset.value / totalValue) * 100).toFixed(1)}%`}
+                    label={`${(((asset.value || 0) / totalValue) * 100).toFixed(1)}%`}
                     size="small"
                     variant="outlined"
                   />
@@ -360,6 +388,20 @@ const PortfolioAllocation = ({ data }) => {
 
 // Market indices component
 const MarketIndices = ({ data }) => {
+  // Safety check for data structure
+  if (!data?.market?.indices || !Array.isArray(data.market.indices)) {
+    return (
+      <Card>
+        <CardContent>
+          <Typography variant="h6" gutterBottom>Market Indices</Typography>
+          <Alert severity="warning">
+            Market indices data is not available.
+          </Alert>
+        </CardContent>
+      </Card>
+    );
+  }
+
   const getTrendIcon = (trend) => {
     switch (trend) {
       case 'up': return <TrendingUp color="success" />;
@@ -386,20 +428,20 @@ const MarketIndices = ({ data }) => {
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Box>
                     <Typography variant="subtitle1" fontWeight="bold">
-                      {index.name}
+                      {index.name || 'Unknown Index'}
                     </Typography>
                     <Typography variant="h6">
-                      {index.value.toLocaleString()}
+                      {(index.value || 0).toLocaleString()}
                     </Typography>
                   </Box>
                   
                   <Box sx={{ textAlign: 'right' }}>
                     {getTrendIcon(index.trend)}
-                    <Typography variant="body2" color={getChangeColor(index.change)}>
-                      {index.change >= 0 ? '+' : ''}{index.change.toFixed(2)}
+                    <Typography variant="body2" color={getChangeColor(index.change || 0)}>
+                      {(index.change || 0) >= 0 ? '+' : ''}{(index.change || 0).toFixed(2)}
                     </Typography>
-                    <Typography variant="caption" color={getChangeColor(index.changePercent)}>
-                      {index.changePercent >= 0 ? '+' : ''}{index.changePercent.toFixed(2)}%
+                    <Typography variant="caption" color={getChangeColor(index.changePercent || 0)}>
+                      {(index.changePercent || 0) >= 0 ? '+' : ''}{(index.changePercent || 0).toFixed(2)}%
                     </Typography>
                   </Box>
                 </Box>
@@ -415,6 +457,20 @@ const MarketIndices = ({ data }) => {
 // Sector performance component
 const SectorPerformance = ({ data }) => {
   const [sortBy, setSortBy] = useState('weight');
+  
+  // Safety check for data structure
+  if (!data?.portfolio?.sectors || !Array.isArray(data.portfolio.sectors)) {
+    return (
+      <Card>
+        <CardContent>
+          <Typography variant="h6" gutterBottom>Sector Performance</Typography>
+          <Alert severity="warning">
+            Sector performance data is not available.
+          </Alert>
+        </CardContent>
+      </Card>
+    );
+  }
   
   const sortedSectors = useMemo(() => {
     return [...data.portfolio.sectors].sort((a, b) => {
@@ -501,6 +557,22 @@ const SectorPerformance = ({ data }) => {
 
 // Main AdvancedAnalytics component
 export default function AdvancedAnalytics({ data = MOCK_DATA }) {
+  // Safety check for data structure
+  if (!data || typeof data !== 'object') {
+    return (
+      <Box sx={{ p: 3 }}>
+        <Alert severity="error">
+          <Typography variant="h6" gutterBottom>
+            Data Error
+          </Typography>
+          <Typography variant="body2">
+            Invalid or missing data provided to AdvancedAnalytics component.
+          </Typography>
+        </Alert>
+      </Box>
+    );
+  }
+
   const [activeTab, setActiveTab] = useState(0);
   const [isRealTime, setIsRealTime] = useState(false);
   const [refreshInterval, setRefreshInterval] = useState(5000);

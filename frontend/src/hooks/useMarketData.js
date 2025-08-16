@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import useWebSocket from 'react-use-websocket';
-import useSWR from 'swr';
+import { useState, useEffect, useCallback } from 'react';
+import { useMCPContext } from '../contexts/MCPContext';
+import { useMockData } from './useMockData';
 
 const fetcher = (url) => fetch(url).then(res => res.json());
 

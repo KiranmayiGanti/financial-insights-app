@@ -1,6 +1,13 @@
 import React, { createContext, useContext, useReducer, useCallback, useEffect, useMemo } from 'react';
-import { useAnalytics } from '../hooks/useAnalytics';
-import { useMCPError } from './MCPErrorContext';
+
+// Simple fallback analytics object to prevent infinite loops
+const fallbackAnalytics = {
+  trackComponent: () => {},
+  trackPerformance: () => {},
+  trackError: () => {}
+};
+
+
 
 // Context action types
 const MCP_ACTIONS = {
@@ -176,65 +183,65 @@ const mcpReducer = (state, action) => {
 };
 
 // Create context
-const MCPContext = createContext();
+export const MCPContext = createContext();
 
 // Context provider component
 export const MCPProvider = ({ children, initialContext = {} }) => {
-  const analytics = useAnalytics('MCPContext');
-  const { addError } = useMCPError();
+  // Use fallback analytics to prevent infinite loops
+  const analytics = fallbackAnalytics;
   const [state, dispatch] = useReducer(mcpReducer, {
     ...initialState,
-    baseContext: {
-      ...initialState.baseContext,
-      ...initialContext
-    }
+    ...initialContext
   });
-  
-  // Initialize context with user and session info
+
+  // Initialize context on mount
   useEffect(() => {
     const initializeContext = () => {
-      const userAgent = navigator.userAgent;
-      const deviceType = getDeviceType(userAgent);
-      const sessionId = getSessionId();
-      
-      dispatch({
-        type: MCP_ACTIONS.SET_CONTEXT,
-        payload: {
+      try {
+        const deviceType = getDeviceType(navigator.userAgent);
+        const sessionId = getSessionId();
+        const userAgent = navigator.userAgent;
+
+        updateBaseContext({
           device_type: deviceType,
           session_id: sessionId,
-          user_agent: userAgent,
-          url: window.location.href,
-          referrer: document.referrer
-        }
-      });
-      
-      analytics.trackComponent('MCPContext', 'initialized', {
-        deviceType,
-        sessionId,
-        userAgent
-      });
+          user_agent: userAgent
+        });
+
+        analytics.trackComponent('MCPContext', 'initialized', {
+          deviceType,
+          sessionId,
+          userAgent
+        });
+      } catch (error) {
+        console.error('Error initializing MCP context:', error);
+      }
     };
-    
+
     initializeContext();
-  }, [analytics]);
+  }, []); // Remove analytics dependency to prevent infinite loop
   
   // Generate request context
   const generateRequestContext = useCallback((additionalContext = {}) => {
-    const baseContext = {
-      ...state.baseContext,
-      timestamp: Date.now(),
-      request_id: crypto.randomUUID()
-    };
-    
-    const dynamicContext = {
-      ...state.dynamicContext,
-      ...additionalContext
-    };
-    
-    return {
-      ...baseContext,
-      ...dynamicContext
-    };
+    try {
+      const requestContext = {
+        ...state.baseContext,
+        ...state.dynamicContext,
+        ...additionalContext,
+        timestamp: Date.now(),
+        request_id: crypto.randomUUID()
+      };
+
+      return requestContext;
+    } catch (error) {
+      console.error('Error generating request context:', error);
+      // addError({
+      //   type: 'CONTEXT_GENERATION_ERROR',
+      //   message: error.message,
+      //   stack: error.stack
+      // });
+      return state.baseContext;
+    }
   }, [state.baseContext, state.dynamicContext]);
   
   // Update base context
@@ -244,8 +251,13 @@ export const MCPProvider = ({ children, initialContext = {} }) => {
       payload: updates
     });
     
-    analytics.trackComponent('MCPContext', 'base_context_updated', updates);
-  }, [analytics]);
+    // Use a stable reference to prevent infinite loops
+    try {
+      analytics.trackComponent('MCPContext', 'base_context_updated', updates);
+    } catch (error) {
+      console.warn('Analytics tracking failed:', error);
+    }
+  }, []); // Remove analytics dependency to prevent infinite loop
   
   // Update dynamic context
   const updateDynamicContext = useCallback((updates) => {
@@ -254,83 +266,106 @@ export const MCPProvider = ({ children, initialContext = {} }) => {
       payload: updates
     });
     
-    analytics.trackComponent('MCPContext', 'dynamic_context_updated', updates);
-  }, [analytics]);
+    // Use a stable reference to prevent infinite loops
+    try {
+      analytics.trackComponent('MCPContext', 'dynamic_context_updated', updates);
+    } catch (error) {
+      console.warn('Analytics tracking failed:', error);
+    }
+  }, []); // Remove analytics dependency to prevent infinite loop
   
-  // Merge context (combine base and dynamic)
+  // Merge context (combine base context and dynamic context)
   const mergeContext = useCallback((updates) => {
     dispatch({
       type: MCP_ACTIONS.MERGE_CONTEXT,
       payload: updates
     });
     
-    analytics.trackComponent('MCPContext', 'context_merged', updates);
-  }, [analytics]);
+    // Use a stable reference to prevent infinite loops
+    try {
+      analytics.trackComponent('MCPContext', 'context_merged', updates);
+    } catch (error) {
+      console.warn('Analytics tracking failed:', error);
+    }
+  }, []); // Remove analytics dependency to prevent infinite loop
   
   // Clear dynamic context
   const clearDynamicContext = useCallback(() => {
     dispatch({ type: MCP_ACTIONS.CLEAR_CONTEXT });
-    analytics.trackComponent('MCPContext', 'dynamic_context_cleared');
-  }, [analytics]);
+    
+    // Use a stable reference to prevent infinite loops
+    try {
+      analytics.trackComponent('MCPContext', 'dynamic_context_cleared');
+    } catch (error) {
+      console.warn('Analytics tracking failed:', error);
+    }
+  }, []); // Remove analytics dependency to prevent infinite loop
   
   // Track performance metrics
   const trackPerformance = useCallback((endpoint, duration, status = 'success') => {
     dispatch({
       type: MCP_ACTIONS.ADD_METRIC,
-      payload: { endpoint, duration, status }
-    });
-    
-    // Track slow responses
-    if (duration > 1000) {
-      analytics.trackComponent('MCPContext', 'slow_response', {
+      payload: {
         endpoint,
         duration,
-        threshold: 1000
-      });
+        status,
+        timestamp: Date.now()
+      }
+    });
+
+    // Track slow responses
+    if (duration > 1000) {
+      // Use a stable reference to prevent infinite loops
+      try {
+        analytics.trackComponent('MCPContext', 'slow_response', {
+          endpoint,
+          duration,
+          threshold: 1000
+        });
+      } catch (error) {
+        // Silently fail to prevent infinite loops
+        console.warn('Analytics tracking failed:', error);
+      }
     }
-    
-    // Track errors
-    if (status === 'error') {
-      analytics.trackComponent('MCPContext', 'response_error', {
-        endpoint,
-        duration
+  }, []); // Remove analytics dependency to prevent infinite loop
+  
+    // Update connection status
+    const updateConnectionStatus = useCallback((status, additionalInfo = {}) => {
+      dispatch({
+        type: MCP_ACTIONS.SET_CONNECTION_STATUS,
+        payload: {
+          status,
+          lastHeartbeat: Date.now(),
+          ...additionalInfo
+        }
       });
-    }
-  }, [analytics]);
-  
-  // Update connection status
-  const updateConnectionStatus = useCallback((status, additionalInfo = {}) => {
-    dispatch({
-      type: MCP_ACTIONS.SET_CONNECTION_STATUS,
-      payload: { status, ...additionalInfo }
-    });
-    
-    analytics.trackComponent('MCPContext', 'connection_status_changed', {
-      status,
-      ...additionalInfo
-    });
-  }, [analytics]);
-  
-  // Update real-time data stream
-  const updateRealTimeData = useCallback((streamId, data) => {
-    dispatch({
-      type: MCP_ACTIONS.UPDATE_REAL_TIME_DATA,
-      payload: { streamId, data }
-    });
-  }, []);
-  
-  // Update cache status
-  const updateCacheStatus = useCallback((status, metrics = {}) => {
-    dispatch({
-      type: MCP_ACTIONS.SET_CACHE_STATUS,
-      payload: { status, ...metrics }
-    });
-    
-    analytics.trackComponent('MCPContext', 'cache_status_updated', {
-      status,
-      ...metrics
-    });
-  }, [analytics]);
+      
+      analytics.trackComponent('MCPContext', 'connection_status_changed', {
+        status,
+        ...additionalInfo
+      });
+    }, []); // Remove analytics dependency to prevent infinite loop
+
+    // Update real-time data stream
+    const updateRealTimeData = useCallback((streamId, data) => {
+      dispatch({
+        type: MCP_ACTIONS.UPDATE_REAL_TIME_DATA,
+        payload: { streamId, data, timestamp: Date.now() }
+      });
+    }, []);
+
+    // Update cache status
+    const updateContextStatus = useCallback((status, metrics = {}) => {
+      dispatch({
+        type: MCP_ACTIONS.SET_CACHE_STATUS,
+        payload: { status, ...metrics, timestamp: Date.now() }
+      });
+      
+      analytics.trackComponent('MCPContext', 'cache_status_updated', {
+        status,
+        ...metrics
+      });
+    }, []); // Remove analytics dependency to prevent infinite loop
   
   // Get context for specific request
   const getRequestContext = useCallback((endpoint, additionalContext = {}) => {
@@ -345,7 +380,7 @@ export const MCPProvider = ({ children, initialContext = {} }) => {
     };
   }, [generateRequestContext]);
   
-  // Batch context updates
+  // Batch context updates for performance
   const batchContextUpdate = useCallback((updates) => {
     const batchId = crypto.randomUUID();
     
@@ -370,7 +405,7 @@ export const MCPProvider = ({ children, initialContext = {} }) => {
         }
       }, index * 50); // Stagger updates
     });
-  }, [updateBaseContext, updateDynamicContext, analytics]);
+  }, [updateBaseContext, updateDynamicContext]); // Remove analytics dependency to prevent infinite loop
   
   // Context value
   const contextValue = useMemo(() => ({
@@ -391,7 +426,7 @@ export const MCPProvider = ({ children, initialContext = {} }) => {
     trackPerformance,
     updateConnectionStatus,
     updateRealTimeData,
-    updateCacheStatus,
+    updateContextStatus,
     getRequestContext,
     batchContextUpdate,
     
@@ -411,7 +446,7 @@ export const MCPProvider = ({ children, initialContext = {} }) => {
     trackPerformance,
     updateConnectionStatus,
     updateRealTimeData,
-    updateCacheStatus,
+    updateContextStatus,
     getRequestContext,
     batchContextUpdate
   ]);
@@ -472,7 +507,7 @@ export const withMCPContext = (Component, contextKey = 'mcpContext') => {
     return (
       <Component
         {...props}
-        [contextKey]: mcpContext}
+        {...{[contextKey]: mcpContext}}
       />
     );
   };
@@ -481,4 +516,4 @@ export const withMCPContext = (Component, contextKey = 'mcpContext') => {
   return WrappedComponent;
 };
 
-export default MCPContext;
+

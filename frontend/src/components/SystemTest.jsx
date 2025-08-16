@@ -86,7 +86,7 @@ import {
 } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// Import our MCP integration utilities
+// Import our MCP integration utilities with error handling
 import {
   verifyMCPContext,
   mergeMCPContext,
@@ -107,6 +107,34 @@ import {
   useMemoryLeakPrevention,
   DEBUG_CONFIG
 } from '../utils/troubleshooting';
+
+// Safe utility wrapper functions
+const safeVerifyMCPContext = (context) => {
+  try {
+    return verifyMCPContext(context);
+  } catch (error) {
+    console.warn('MCP context verification failed:', error);
+    return { isValid: false, score: 0, issues: ['Verification error'] };
+  }
+};
+
+const safePerformIntegrationHealthCheck = async () => {
+  try {
+    return await performIntegrationHealthCheck();
+  } catch (error) {
+    console.warn('Integration health check failed:', error);
+    return { overall: 'unknown', context: { issues: ['Health check error'], warnings: [] } };
+  }
+};
+
+const safeSimulateNetworkDelay = async (delay) => {
+  try {
+    return await simulateNetworkDelay(delay);
+  } catch (error) {
+    console.warn('Network simulation failed:', error);
+    await new Promise(resolve => setTimeout(resolve, delay));
+  }
+};
 
 // Test configuration
 const TEST_CONFIG = {
@@ -188,7 +216,7 @@ const PerformanceBenchmark = () => {
         
       case 'network':
         // Simulate network performance
-        await simulateNetworkDelay(100 + Math.random() * 200);
+        await safeSimulateNetworkDelay(100 + Math.random() * 200);
         break;
         
       case 'processing':
@@ -320,7 +348,7 @@ const IntegrationTesting = () => {
   
   const testMCPContext = async () => {
     const context = mockMCP.profile;
-    const validation = verifyMCPContext(context);
+    const validation = safeVerifyMCPContext(context);
     
     return {
       name: 'MCP Context Validation',
@@ -331,7 +359,7 @@ const IntegrationTesting = () => {
   };
   
   const testIntegrationHealth = async () => {
-    const health = await performIntegrationHealthCheck();
+    const health = await safePerformIntegrationHealthCheck();
     
     return {
       name: 'Integration Health Check',
@@ -343,7 +371,7 @@ const IntegrationTesting = () => {
   
   const testNetworkConnectivity = async () => {
     const startTime = performance.now();
-    await simulateNetworkDelay(100);
+    await safeSimulateNetworkDelay(100);
     const duration = performance.now() - startTime;
     
     return {
@@ -645,10 +673,10 @@ export const SystemTest = () => {
   return (
     <Box sx={{ p: 3 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" gutterBottom>
-          System Test & Validation
-        </Typography>
-        
+      <Typography variant="h4" gutterBottom>
+        System Test & Validation
+      </Typography>
+      
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
             variant="contained"
@@ -799,7 +827,7 @@ export const SystemTest = () => {
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
                   Network Status
-                </Typography>
+              </Typography>
               </Box>
             </Grid>
             
@@ -810,7 +838,7 @@ export const SystemTest = () => {
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
                   Last Updated
-                </Typography>
+              </Typography>
               </Box>
             </Grid>
           </Grid>

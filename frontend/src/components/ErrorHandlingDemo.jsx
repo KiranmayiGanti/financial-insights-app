@@ -13,7 +13,20 @@ import {
   LinearProgress
 } from '@mui/material';
 import { motion } from 'framer-motion';
-import { useMCPError, CIRCUIT_BREAKER_STATUS, ERROR_SEVERITY } from '../contexts/MCPErrorContext';
+import { useMCPError } from '../contexts/MCPErrorContext';
+
+// Local constants to avoid import issues
+const CIRCUIT_BREAKER_STATUS = {
+  CLOSED: 'closed',
+  OPEN: 'open',
+  HALF_OPEN: 'half-open'
+};
+
+const ERROR_SEVERITY = {
+  WARNING: 'warning',
+  ERROR: 'error',
+  CRITICAL: 'critical'
+};
 import CircuitBreakerIcon from './CircuitBreakerIcon';
 import ErrorBoundary from './ErrorBoundary';
 

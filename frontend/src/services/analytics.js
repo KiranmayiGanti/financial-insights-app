@@ -297,8 +297,8 @@ class AnalyticsService {
       window.amplitude.getInstance().logEvent(eventName, properties);
     }
 
-    // Custom analytics endpoint
-    this.sendToCustomEndpoint(eventName, properties);
+    // Custom analytics endpoint - temporarily disabled for frontend testing
+    // this.sendToCustomEndpoint(eventName, properties);
   }
 
   // Send to custom analytics endpoint

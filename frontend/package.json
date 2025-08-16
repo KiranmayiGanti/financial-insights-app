@@ -6,8 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:analyze": "tsc && vite build --mode analyze",
+    "preview": "vite preview",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
-    "preview": "vite preview"
+    "type-check": "tsc --noEmit",
+    "bundle-analyze": "npm run build && npx vite-bundle-analyzer dist",
+    "performance-check": "npm run build && npx lighthouse dist/index.html --output=json --output-path=./lighthouse-report.json"
   },
   "dependencies": {
     "@emotion/react": "^11.11.0",
@@ -31,15 +35,20 @@
     "uuid": "^11.1.0"
   },
   "devDependencies": {
+    "@types/node": "^24.3.0",
     "@types/react": "^18.2.43",
     "@types/react-dom": "^18.2.17",
     "@typescript-eslint/eslint-plugin": "^6.14.0",
     "@typescript-eslint/parser": "^6.14.0",
     "@vitejs/plugin-react": "^4.2.1",
+    "autoprefixer": "^10.4.21",
+    "cross-env": "^10.0.0",
+    "cssnano": "^7.1.0",
     "eslint": "^8.55.0",
     "eslint-plugin-react-hooks": "^4.6.0",
     "eslint-plugin-react-refresh": "^0.4.5",
     "typescript": "^5.2.2",
-    "vite": "^5.0.8"
+    "vite": "^5.0.8",
+    "webpack-bundle-analyzer": "^4.10.2"
   }
 }

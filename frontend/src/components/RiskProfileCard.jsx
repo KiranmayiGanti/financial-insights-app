@@ -9,7 +9,8 @@ import {
   Alert,
   Skeleton,
   IconButton,
-  Tooltip
+  Tooltip,
+  Grid
 } from '@mui/material';
 import {
   TrendingUp,
@@ -21,8 +22,6 @@ import {
   Error
 } from '@mui/icons-material';
 import { motion } from 'framer-motion';
-import { useProfileData } from '../hooks/useMCPData';
-import { useAnalytics } from '../hooks/useAnalytics';
 
 // Loading skeleton component
 const LoadingSkeleton = () => (
@@ -93,38 +92,38 @@ const RISK_LEVELS = {
 };
 
 export const RiskProfileCard = ({ 
+  riskLevel = 'balanced',
+  alignment = 75,
   onInteraction,
   onFeatureUsage,
   showDetails = true,
   compact = false 
 }) => {
-  const analytics = useAnalytics('RiskProfileCard');
-  
-  // Fetch profile data with MCP hook
-  const { 
-    data, 
-    error, 
-    isLoading, 
-    mutate 
-  } = useProfileData({
-    detailed: true,
-    include_alignment: true,
-    include_risk_metrics: true
-  });
+  // Use props instead of MCP hooks for now
+  const data = {
+    risk_level: riskLevel,
+    alignment_score: alignment,
+    risk_metrics: {
+      volatility: 0.15,
+      beta: 1.2,
+      sharpe_ratio: 0.8,
+      max_drawdown: -0.12
+    },
+    last_updated: new Date().toISOString()
+  };
 
-  // Track component interactions
   const handleRefresh = () => {
-    analytics.trackComponent('RiskProfileCard', 'refresh_requested');
-    mutate();
+    console.log('Refresh requested');
+    onInteraction?.('refresh_requested');
   };
 
   const handleRiskLevelClick = (riskLevel) => {
-    analytics.trackComponent('RiskProfileCard', 'risk_level_clicked', { riskLevel });
+    console.log('Risk level clicked:', riskLevel);
     onInteraction?.('risk_level_clicked', { riskLevel });
   };
 
   const handleAlignmentClick = (alignmentScore) => {
-    analytics.trackComponent('RiskProfileCard', 'alignment_clicked', { alignmentScore });
+    console.log('Alignment clicked:', alignmentScore);
     onInteraction?.('alignment_clicked', { alignmentScore });
   };
 
@@ -139,37 +138,7 @@ export const RiskProfileCard = ({
     }
   }, [data, onFeatureUsage]);
 
-  // Show loading state
-  if (isLoading) {
-    return <LoadingSkeleton />;
-  }
-
-  // Show error state
-  if (error) {
-    return (
-      <ErrorState 
-        component="Risk Profile" 
-        error={error}
-        onRetry={handleRefresh}
-      />
-    );
-  }
-
-  // Show no data state
-  if (!data) {
-    return (
-      <Card>
-        <CardContent>
-          <Alert severity="info">
-            No risk profile data available
-          </Alert>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const riskLevel = data.risk_level?.toLowerCase() || 'balanced';
-  const riskConfig = RISK_LEVELS[riskLevel] || RISK_LEVELS.balanced;
+  const riskConfig = RISK_LEVELS[data.risk_level?.toLowerCase()] || RISK_LEVELS.balanced;
   const alignmentScore = data.alignment_score || 0;
   const lastUpdated = data.last_updated || data.updated_at;
 
@@ -198,7 +167,7 @@ export const RiskProfileCard = ({
     
     Object.entries(weights).forEach(([metric, weight]) => {
       if (riskMetrics[metric] !== undefined) {
-        totalScore += (riskMetrics[metric] || 0) * weight;
+        totalScore += riskMetrics[metric] * weight;
         totalWeight += weight;
       }
     });
@@ -206,172 +175,108 @@ export const RiskProfileCard = ({
     return totalWeight > 0 ? Math.round((totalScore / totalWeight) * 100) : 0;
   };
 
-  const riskScorePercentage = getRiskScorePercentage();
+  const riskScore = getRiskScorePercentage();
+  const alignmentColor = getAlignmentColor(alignmentScore);
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
+      transition={{ duration: 0.5 }}
     >
       <Card 
+        elevation={2}
         sx={{ 
-          height: '100%',
-          cursor: 'pointer',
-          '&:hover': {
-            boxShadow: 4,
-            transform: 'translateY(-2px)',
-            transition: 'all 0.2s ease-in-out'
-          }
+          minHeight: compact ? 200 : 300,
+          position: 'relative',
+          overflow: 'visible'
         }}
-        onClick={() => handleRiskLevelClick(riskLevel)}
       >
-        <CardContent>
+        {/* Risk Level Badge */}
+        <Box sx={{ position: 'absolute', top: -10, right: 16 }}>
+          <Chip
+            icon={riskConfig.icon}
+            label={riskConfig.label}
+            color={riskConfig.color.includes('success') ? 'success' : 
+                   riskConfig.color.includes('warning') ? 'warning' : 'error'}
+            variant="filled"
+            sx={{ 
+              fontWeight: 'bold',
+              boxShadow: 2
+            }}
+            onClick={() => handleRiskLevelClick(riskLevel)}
+          />
+        </Box>
+
+        <CardContent sx={{ pt: 4 }}>
           {/* Header */}
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-            <Typography variant="h6" component="h3">
+          <Box sx={{ mb: 3 }}>
+            <Typography variant="h5" component="h2" gutterBottom>
               Risk Profile
             </Typography>
-            <Tooltip title="Refresh data">
-              <IconButton 
-                size="small" 
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleRefresh();
-                }}
-                disabled={isLoading}
-              >
-                <Refresh />
-              </IconButton>
-            </Tooltip>
-          </Box>
-
-          {/* Risk Level Display */}
-          <Box sx={{ mb: 2 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-              <Box sx={{ color: riskConfig.color }}>
-                {riskConfig.icon}
-              </Box>
-              <Typography 
-                variant="h5" 
-                component="span"
-                sx={{ 
-                  color: riskConfig.color,
-                  fontWeight: 'bold'
-                }}
-              >
-                {riskConfig.label}
-              </Typography>
-            </Box>
-            
-            {showDetails && (
-              <Typography 
-                variant="body2" 
-                color="text.secondary"
-                sx={{ mb: 1 }}
-              >
-                {riskConfig.description}
-              </Typography>
-            )}
+            <Typography variant="body2" color="text.secondary">
+              {riskConfig.description}
+            </Typography>
           </Box>
 
           {/* Alignment Score */}
-          {data.alignment_score !== undefined && (
-            <Box sx={{ mb: 2 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                <Typography variant="body2" color="text.secondary">
-                  Portfolio Alignment
-                </Typography>
-                <Typography 
-                  variant="body2" 
-                  sx={{ 
-                    color: getAlignmentColor(alignmentScore),
-                    fontWeight: 'medium'
-                  }}
-                >
-                  {alignmentScore}%
-                </Typography>
-              </Box>
-              
-              <LinearProgress 
-                variant="determinate" 
-                value={alignmentScore} 
-                sx={{
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: 'grey.200',
-                  '& .MuiLinearProgress-bar': {
-                    backgroundColor: getAlignmentColor(alignmentScore),
-                    borderRadius: 4
-                  }
-                }}
-              />
-              
+          <Box sx={{ mb: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+              <Typography variant="subtitle2" color="text.secondary">
+                Portfolio Alignment
+              </Typography>
               <Typography 
-                variant="caption" 
-                color="text.secondary"
-                sx={{ mt: 0.5, display: 'block' }}
+                variant="h6" 
+                color={alignmentColor}
+                sx={{ cursor: 'pointer' }}
+                onClick={() => handleAlignmentClick(alignmentScore)}
               >
-                {alignmentScore >= 80 ? 'Excellent alignment' :
-                 alignmentScore >= 60 ? 'Good alignment' :
-                 'Needs attention'}
+                {alignmentScore}%
               </Typography>
             </Box>
-          )}
+            <LinearProgress
+              variant="determinate"
+              value={alignmentScore}
+              color={alignmentScore >= 80 ? 'success' : alignmentScore >= 60 ? 'warning' : 'error'}
+              sx={{ height: 8, borderRadius: 4 }}
+            />
+          </Box>
 
-          {/* Risk Score */}
-          {data.risk_metrics && (
-            <Box sx={{ mb: 2 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                <Typography variant="body2" color="text.secondary">
-                  Risk Score
-                </Typography>
-                <Typography 
-                  variant="body2" 
-                  sx={{ 
-                    color: riskScorePercentage <= 30 ? 'success.main' :
-                          riskScorePercentage <= 60 ? 'warning.main' : 'error.main',
-                    fontWeight: 'medium'
-                  }}
-                >
-                  {riskScorePercentage}/100
-                </Typography>
-              </Box>
-              
-              <LinearProgress 
-                variant="determinate" 
-                value={riskScorePercentage} 
-                sx={{
-                  height: 6,
-                  borderRadius: 3,
-                  backgroundColor: 'grey.200',
-                  '& .MuiLinearProgress-bar': {
-                    backgroundColor: riskScorePercentage <= 30 ? 'success.main' :
-                                   riskScorePercentage <= 60 ? 'warning.main' : 'error.main',
-                    borderRadius: 3
-                  }
-                }}
+          {/* Risk Metrics */}
+          {showDetails && (
+            <Box sx={{ mb: 3 }}>
+              <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                Risk Score: {riskScore}%
+              </Typography>
+              <LinearProgress
+                variant="determinate"
+                value={riskScore}
+                color={riskScore <= 30 ? 'success' : riskScore <= 60 ? 'warning' : 'error'}
+                sx={{ height: 6, borderRadius: 3, mb: 2 }}
               />
-            </Box>
-          )}
-
-          {/* Risk Metrics Details */}
-          {showDetails && data.risk_metrics && (
-            <Box sx={{ mb: 2 }}>
-              <Typography variant="body2" color="text.secondary" gutterBottom>
-                Risk Metrics:
-              </Typography>
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                {Object.entries(data.risk_metrics).slice(0, 4).map(([metric, value]) => (
-                  <Chip
-                    key={metric}
-                    label={`${metric}: ${typeof value === 'number' ? value.toFixed(2) : value}`}
-                    size="small"
-                    variant="outlined"
-                    sx={{ fontSize: '0.7rem' }}
-                  />
-                ))}
-              </Box>
+              
+              <Grid container spacing={2}>
+                <Grid item xs={6}>
+                  <Typography variant="caption" color="text.secondary">
+                    Volatility: {data.risk_metrics?.volatility?.toFixed(3) || 'N/A'}
+                  </Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography variant="caption" color="text.secondary">
+                    Beta: {data.risk_metrics?.beta?.toFixed(2) || 'N/A'}
+                  </Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography variant="caption" color="text.secondary">
+                    Sharpe: {data.risk_metrics?.sharpe_ratio?.toFixed(2) || 'N/A'}
+                  </Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography variant="caption" color="text.secondary">
+                    Max DD: {data.risk_metrics?.max_drawdown?.toFixed(3) || 'N/A'}
+                  </Typography>
+                </Grid>
+              </Grid>
             </Box>
           )}
 
@@ -380,39 +285,24 @@ export const RiskProfileCard = ({
             display: 'flex', 
             justifyContent: 'space-between', 
             alignItems: 'center',
-            pt: 1,
+            pt: 2,
             borderTop: '1px solid',
             borderColor: 'divider'
           }}>
-            <Chip 
-              label={riskLevel.toUpperCase()} 
-              size="small" 
-              color={riskLevel === 'conservative' ? 'success' : 
-                     riskLevel === 'balanced' ? 'warning' : 'error'}
-              variant="outlined"
-              icon={riskConfig.icon}
-            />
+            <Typography variant="caption" color="text.secondary">
+              Last updated: {new Date(lastUpdated).toLocaleDateString()}
+            </Typography>
             
-            {lastUpdated && (
-              <Typography variant="caption" color="text.secondary">
-                Updated: {new Date(lastUpdated).toLocaleDateString()}
-              </Typography>
-            )}
+            <Tooltip title="Refresh data">
+              <IconButton 
+                size="small" 
+                onClick={handleRefresh}
+                sx={{ color: 'action.active' }}
+              >
+                <Refresh />
+              </IconButton>
+            </Tooltip>
           </Box>
-
-          {/* Compact Mode Indicator */}
-          {compact && (
-            <Box sx={{ 
-              position: 'absolute', 
-              top: 8, 
-              right: 8,
-              width: 8,
-              height: 8,
-              borderRadius: '50%',
-              backgroundColor: getAlignmentColor(alignmentScore),
-              opacity: 0.7
-            }} />
-          )}
         </CardContent>
       </Card>
     </motion.div>

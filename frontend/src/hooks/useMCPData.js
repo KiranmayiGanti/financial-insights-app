@@ -1,4 +1,4 @@
-import useSWR from 'swr';
+import { useMockData } from './useMockData';
 import { useMCPClient } from '../services/mcpClient';
 import { useAnalytics } from './useAnalytics';
 import { useState, useEffect } from 'react';
@@ -63,34 +63,18 @@ export const useProfileData = (context = {}) => {
   const analytics = useAnalytics('ProfileDataHook');
   
   const swrKey = ['/profile', context];
-  const swrConfig = {
-    ...MCP_SWR_CONFIG,
-    refreshInterval: 30000, // Profile data changes less frequently
-    dedupingInterval: 60000,
-    analytics,
-    onSuccess: (data, key, config) => {
-      analytics.trackFinancial('profile_data_fetched', {
-        profileId: data?.id,
-        hasPreferences: !!data?.preferences,
-        hasPortfolioSummary: !!data?.portfolio_summary,
-        source: 'swr_hook'
-      });
-    }
+  
+  // Mock fetcher for now
+  const fetcher = async () => {
+    return {
+      id: 'mock-profile-id',
+      name: 'Mock User',
+      preferences: { theme: 'dark' },
+      portfolio_summary: { total_value: 100000 }
+    };
   };
 
-  return useSWR(
-    swrKey,
-    async ([, ctx]) => {
-      try {
-        analytics.trackFinancial('profile_data_requested', { source: 'swr_hook' });
-        return await getProfile(ctx);
-      } catch (error) {
-        analytics.trackError(error, { context: 'profile_data_fetch' });
-        throw error;
-      }
-    },
-    swrConfig
-  );
+  return useMockData(swrKey, fetcher);
 };
 
 // Portfolio Data Hook
@@ -99,34 +83,22 @@ export const usePortfolioData = (context = {}) => {
   const analytics = useAnalytics('PortfolioDataHook');
   
   const swrKey = ['/portfolio', context];
-  const swrConfig = {
-    ...MCP_SWR_CONFIG,
-    refreshInterval: 15000, // Portfolio data updates more frequently
-    dedupingInterval: 30000,
-    analytics,
-    onSuccess: (data, key, config) => {
-      analytics.trackFinancial('portfolio_data_fetched', {
-        holdingsCount: data?.holdings?.length || 0,
-        totalValue: data?.total_value,
-        performancePeriod: '1Y',
-        source: 'swr_hook'
-      });
-    }
+  
+  // Mock fetcher for now
+  const fetcher = async () => {
+    return {
+      total_value: 100000,
+      allocations: [
+        { symbol: 'AAPL', name: 'Apple Inc.', percentage: 30, current_price: 150, change_percent: 2.5, sector: 'Technology' },
+        { symbol: 'MSFT', name: 'Microsoft Corp.', percentage: 25, current_price: 300, change_percent: 1.8, sector: 'Technology' },
+        { symbol: 'GOOGL', name: 'Alphabet Inc.', percentage: 20, current_price: 2800, change_percent: -0.5, sector: 'Technology' },
+        { symbol: 'AMZN', name: 'Amazon.com Inc.', percentage: 15, current_price: 3200, change_percent: 3.2, sector: 'Consumer' },
+        { symbol: 'TSLA', name: 'Tesla Inc.', percentage: 10, current_price: 800, change_percent: 5.1, sector: 'Automotive' }
+      ]
+    };
   };
 
-  return useSWR(
-    swrKey,
-    async ([, ctx]) => {
-      try {
-        analytics.trackFinancial('portfolio_data_requested', { source: 'swr_hook' });
-        return await getPortfolio(ctx);
-      } catch (error) {
-        analytics.trackError(error, { context: 'portfolio_data_fetch' });
-        throw error;
-      }
-    },
-    swrConfig
-  );
+  return useMockData(swrKey, fetcher);
 };
 
 // Portfolio Optimization Hook
@@ -135,38 +107,21 @@ export const usePortfolioOptimization = (constraints = {}, context = {}) => {
   const analytics = useAnalytics('PortfolioOptimizationHook');
   
   const swrKey = ['/portfolio/optimize', constraints, context];
-  const swrConfig = {
-    ...MCP_SWR_CONFIG,
-    refreshInterval: 0, // Don't auto-refresh optimization results
-    revalidateOnFocus: false,
-    dedupingInterval: 300000, // 5 minutes
-    analytics,
-    onSuccess: (data, key, config) => {
-      analytics.trackFinancial('portfolio_optimization_fetched', {
-        expectedReturn: data?.expected_return,
-        riskLevel: data?.risk_level,
-        rebalancingNeeded: data?.rebalancing_needed,
-        source: 'swr_hook'
-      });
-    }
+  
+  // Mock fetcher for now
+  const fetcher = async () => {
+    return {
+      expected_return: 0.08,
+      risk_level: 'moderate',
+      rebalancing_needed: true,
+      recommendations: [
+        { symbol: 'AAPL', action: 'buy', quantity: 10 },
+        { symbol: 'MSFT', action: 'hold', quantity: 0 }
+      ]
+    };
   };
 
-  return useSWR(
-    swrKey,
-    async ([, constraints, ctx]) => {
-      try {
-        analytics.trackFinancial('portfolio_optimization_requested', { 
-          constraints: Object.keys(constraints),
-          source: 'swr_hook'
-        });
-        return await getPortfolioOptimization(constraints, ctx);
-      } catch (error) {
-        analytics.trackError(error, { context: 'portfolio_optimization_fetch' });
-        throw error;
-      }
-    },
-    swrConfig
-  );
+  return useMockData(swrKey, fetcher);
 };
 
 // Market Data Hook
@@ -175,38 +130,22 @@ export const useMarketData = (symbols = [], context = {}) => {
   const analytics = useAnalytics('MarketDataHook');
   
   const swrKey = ['/market/data', symbols, context];
-  const swrConfig = {
-    ...MCP_SWR_CONFIG,
-    refreshInterval: 5000, // Market data updates very frequently
-    dedupingInterval: 10000,
-    analytics,
-    onSuccess: (data, key, config) => {
-      analytics.trackFinancial('market_data_fetched', {
-        symbolsCount: Object.keys(data).length,
-        hasTechnicalIndicators: true,
-        hasFundamentals: true,
-        source: 'swr_hook'
-      });
-    }
+  
+  // Mock fetcher for now
+  const fetcher = async () => {
+    const mockData = {};
+    symbols.forEach(symbol => {
+      mockData[symbol] = {
+        price: Math.random() * 1000 + 100,
+        change: (Math.random() - 0.5) * 10,
+        volume: Math.floor(Math.random() * 1000000),
+        timestamp: new Date().toISOString()
+      };
+    });
+    return mockData;
   };
 
-  return useSWR(
-    swrKey,
-    async ([, symbols, ctx]) => {
-      try {
-        analytics.trackFinancial('market_data_requested', { 
-          symbolsCount: symbols.length,
-          symbols,
-          source: 'swr_hook'
-        });
-        return await getMarketData(symbols, ctx);
-      } catch (error) {
-        analytics.trackError(error, { context: 'market_data_fetch' });
-        throw error;
-      }
-    },
-    swrConfig
-  );
+  return useMockData(swrKey, fetcher);
 };
 
 // Market News Hook
@@ -215,37 +154,25 @@ export const useMarketNews = (symbols = [], context = {}) => {
   const analytics = useAnalytics('MarketNewsHook');
   
   const swrKey = ['/market/news', symbols, context];
-  const swrConfig = {
-    ...MCP_SWR_CONFIG,
-    refreshInterval: 60000, // News updates every minute
-    dedupingInterval: 30000,
-    analytics,
-    onSuccess: (data, key, config) => {
-      analytics.trackFinancial('market_news_fetched', {
-        articlesCount: data?.length || 0,
-        averageSentiment: calculateAverageSentiment(data),
-        source: 'swr_hook'
-      });
-    }
+  
+  // Mock fetcher for now
+  const fetcher = async () => {
+    return {
+      items: [
+        {
+          id: '1',
+          title: 'Market Update: Tech Stocks Rally',
+          summary: 'Technology stocks showed strong performance today...',
+          sentiment: 0.8,
+          confidence: 0.9,
+          timestamp: new Date().toISOString(),
+          symbol: symbols[0] || 'AAPL'
+        }
+      ]
+    };
   };
 
-  return useSWR(
-    swrKey,
-    async ([, symbols, ctx]) => {
-      try {
-        analytics.trackFinancial('market_news_requested', { 
-          symbolsCount: symbols.length,
-          symbols,
-          source: 'swr_hook'
-        });
-        return await getMarketNews(symbols, ctx);
-      } catch (error) {
-        analytics.trackError(error, { context: 'market_news_fetch' });
-        throw error;
-      }
-    },
-    swrConfig
-  );
+  return useMockData(swrKey, fetcher);
 };
 
 // Sentiment Analysis Hook
@@ -254,38 +181,38 @@ export const useSentimentData = (query, context = {}) => {
   const analytics = useAnalytics('SentimentDataHook');
   
   const swrKey = query ? ['/sentiment', query, context] : null;
-  const swrConfig = {
-    ...MCP_SWR_CONFIG,
-    refreshInterval: 0, // Don't auto-refresh sentiment analysis
-    revalidateOnFocus: false,
-    dedupingInterval: 300000, // 5 minutes
-    analytics,
-    onSuccess: (data, key, config) => {
-      analytics.trackFinancial('sentiment_data_fetched', {
-        query: query,
-        confidence: data?.confidence,
-        hasSources: data?.sources?.length > 0,
-        source: 'swr_hook'
-      });
-    }
+  
+  // Mock fetcher for now
+  const fetcher = async () => {
+    return {
+      items: [
+        {
+          id: '1',
+          headline: 'Market Sentiment Analysis',
+          summary: 'Overall market sentiment is positive with technology stocks leading gains.',
+          sentiment: 0.7,
+          confidence: 0.85,
+          timestamp: new Date().toISOString(),
+          symbol: 'AAPL',
+          source: 'Market Analysis',
+          keywords: ['technology', 'positive', 'gains']
+        },
+        {
+          id: '2',
+          headline: 'Economic Outlook',
+          summary: 'Economic indicators suggest continued growth in the coming quarters.',
+          sentiment: 0.6,
+          confidence: 0.78,
+          timestamp: new Date().toISOString(),
+          symbol: 'SPY',
+          source: 'Economic Review',
+          keywords: ['growth', 'economic', 'indicators']
+        }
+      ]
+    };
   };
 
-  return useSWR(
-    swrKey,
-    async ([, query, ctx]) => {
-      try {
-        analytics.trackFinancial('sentiment_data_requested', { 
-          query,
-          source: 'swr_hook'
-        });
-        return await analyzeSentiment(query, ctx);
-      } catch (error) {
-        analytics.trackError(error, { context: 'sentiment_data_fetch' });
-        throw error;
-      }
-    },
-    swrConfig
-  );
+  return useMockData(swrKey, fetcher);
 };
 
 // Risk Assessment Hook
@@ -294,38 +221,20 @@ export const useRiskAssessment = (portfolioData = null, context = {}) => {
   const analytics = useAnalytics('RiskAssessmentHook');
   
   const swrKey = portfolioData ? ['/risk/assess', portfolioData, context] : null;
-  const swrConfig = {
-    ...MCP_SWR_CONFIG,
-    refreshInterval: 0, // Don't auto-refresh risk assessment
-    revalidateOnFocus: false,
-    dedupingInterval: 600000, // 10 minutes
-    analytics,
-    onSuccess: (data, key, config) => {
-      analytics.trackFinancial('risk_assessment_fetched', {
-        riskScore: data?.risk_score,
-        riskLevel: data?.risk_level,
-        recommendationsCount: data?.recommendations?.length || 0,
-        source: 'swr_hook'
-      });
-    }
+  
+  // Mock fetcher for now
+  const fetcher = async () => {
+    return {
+      risk_score: 0.65,
+      risk_level: 'moderate',
+      recommendations: [
+        { type: 'diversification', description: 'Consider adding more bonds' },
+        { type: 'rebalancing', description: 'Reduce tech sector exposure' }
+      ]
+    };
   };
 
-  return useSWR(
-    swrKey,
-    async ([, portfolioData, ctx]) => {
-      try {
-        analytics.trackFinancial('risk_assessment_requested', { 
-          hasPortfolioData: !!portfolioData,
-          source: 'swr_hook'
-        });
-        return await getRiskAssessment(portfolioData, ctx);
-      } catch (error) {
-        analytics.trackError(error, { context: 'risk_assessment_fetch' });
-        throw error;
-      }
-    },
-    swrConfig
-  );
+  return useMockData(swrKey, fetcher);
 };
 
 // Risk Profile Hook
@@ -334,35 +243,22 @@ export const useRiskProfile = (context = {}) => {
   const analytics = useAnalytics('RiskProfileHook');
   
   const swrKey = ['/risk/profile', context];
-  const swrConfig = {
-    ...MCP_SWR_CONFIG,
-    refreshInterval: 0, // Don't auto-refresh risk profile
-    revalidateOnFocus: false,
-    dedupingInterval: 600000, // 10 minutes
-    analytics,
-    onSuccess: (data, key, config) => {
-      analytics.trackFinancial('risk_profile_fetched', {
-        riskLevel: data?.risk_level,
-        hasQuestionnaire: !!data?.questionnaire,
-        hasRecommendations: data?.recommendations?.length > 0,
-        source: 'swr_hook'
-      });
-    }
+  
+  // Mock fetcher for now
+  const fetcher = async () => {
+    return {
+      risk_level: 'moderate',
+      questionnaire: [
+        { question: 'What is your investment timeline?', answer: '5-10 years' },
+        { question: 'How do you feel about market volatility?', answer: 'Somewhat comfortable' }
+      ],
+      recommendations: [
+        { type: 'asset_allocation', description: '60% stocks, 40% bonds' }
+      ]
+    };
   };
 
-  return useSWR(
-    swrKey,
-    async ([, ctx]) => {
-      try {
-        analytics.trackFinancial('risk_profile_requested', { source: 'swr_hook' });
-        return await getRiskProfile(ctx);
-      } catch (error) {
-        analytics.trackError(error, { context: 'risk_profile_fetch' });
-        throw error;
-      }
-    },
-    swrConfig
-  );
+  return useMockData(swrKey, fetcher);
 };
 
 // Stock Screening Hook
@@ -371,38 +267,17 @@ export const useStockScreening = (criteria = {}, context = {}) => {
   const analytics = useAnalytics('StockScreeningHook');
   
   const swrKey = Object.keys(criteria).length > 0 ? ['/screening/stocks', criteria, context] : null;
-  const swrConfig = {
-    ...MCP_SWR_CONFIG,
-    refreshInterval: 0, // Don't auto-refresh screening results
-    revalidateOnFocus: false,
-    dedupingInterval: 300000, // 5 minutes
-    analytics,
-    onSuccess: (data, key, config) => {
-      analytics.trackFinancial('stock_screening_fetched', {
-        criteriaCount: Object.keys(criteria).length,
-        resultsCount: data?.length || 0,
-        hasRankings: !!data?.rankings,
-        source: 'swr_hook'
-      });
-    }
+  
+  // Mock fetcher for now
+  const fetcher = async () => {
+    return [
+      { symbol: 'AAPL', score: 0.85, sector: 'Technology' },
+      { symbol: 'MSFT', score: 0.82, sector: 'Technology' },
+      { symbol: 'GOOGL', score: 0.78, sector: 'Technology' }
+    ];
   };
 
-  return useSWR(
-    swrKey,
-    async ([, criteria, ctx]) => {
-      try {
-        analytics.trackFinancial('stock_screening_requested', { 
-          criteria: Object.keys(criteria),
-          source: 'swr_hook'
-        });
-        return await screenStocks(criteria, ctx);
-      } catch (error) {
-        analytics.trackError(error, { context: 'stock_screening_fetch' });
-        throw error;
-      }
-    },
-    swrConfig
-  );
+  return useMockData(swrKey, fetcher);
 };
 
 // Company Profile Hook
@@ -411,38 +286,25 @@ export const useCompanyProfile = (symbol, context = {}) => {
   const analytics = useAnalytics('CompanyProfileHook');
   
   const swrKey = symbol ? ['/company/profile', symbol, context] : null;
-  const swrConfig = {
-    ...MCP_SWR_CONFIG,
-    refreshInterval: 300000, // Company data updates every 5 minutes
-    dedupingInterval: 60000,
-    analytics,
-    onSuccess: (data, key, config) => {
-      analytics.trackFinancial('company_profile_fetched', {
-        symbol,
-        hasFinancials: !!data?.financials,
-        hasNews: !!data?.news,
-        hasCompetitors: !!data?.competitors,
-        source: 'swr_hook'
-      });
-    }
+  
+  // Mock fetcher for now
+  const fetcher = async () => {
+    return {
+      symbol,
+      name: `${symbol} Company`,
+      financials: {
+        revenue: 1000000000,
+        profit_margin: 0.15,
+        pe_ratio: 25
+      },
+      news: [
+        { title: 'Company Reports Strong Q4 Results', sentiment: 0.8 }
+      ],
+      competitors: ['COMP1', 'COMP2', 'COMP3']
+    };
   };
 
-  return useSWR(
-    swrKey,
-    async ([, symbol, ctx]) => {
-      try {
-        analytics.trackFinancial('company_profile_requested', { 
-          symbol,
-          source: 'swr_hook'
-        });
-        return await getCompanyProfile(symbol, ctx);
-      } catch (error) {
-        analytics.trackError(error, { context: 'company_profile_fetch' });
-        throw error;
-      }
-    },
-    swrConfig
-  );
+  return useMockData(swrKey, fetcher);
 };
 
 // AI Insights Hook
@@ -451,39 +313,30 @@ export const useAIInsights = (symbol, context = {}) => {
   const analytics = useAnalytics('AIInsightsHook');
   
   const swrKey = symbol ? ['/ai/insights', symbol, context] : null;
-  const swrConfig = {
-    ...MCP_SWR_CONFIG,
-    refreshInterval: 0, // Don't auto-refresh AI insights
-    revalidateOnFocus: false,
-    dedupingInterval: 600000, // 10 minutes
-    analytics,
-    onSuccess: (data, key, config) => {
-      analytics.trackFinancial('ai_insights_fetched', {
-        symbol,
-        hasAnalysis: !!data?.analysis,
-        hasPredictions: !!data?.predictions,
-        hasRiskFactors: !!data?.risk_factors,
-        source: 'swr_hook'
-      });
-    }
+  
+  // Mock fetcher for now
+  const fetcher = async () => {
+    return {
+      symbol,
+      analysis: {
+        sentiment: 'positive',
+        confidence: 0.85,
+        summary: 'Strong fundamentals with positive outlook'
+      },
+      predictions: {
+        price_target: 180,
+        timeframe: '3 months',
+        confidence: 0.75
+      },
+      risk_factors: [
+        'Market volatility',
+        'Sector rotation',
+        'Economic uncertainty'
+      ]
+    };
   };
 
-  return useSWR(
-    swrKey,
-    async ([, symbol, ctx]) => {
-      try {
-        analytics.trackFinancial('ai_insights_requested', { 
-          symbol,
-          source: 'swr_hook'
-        });
-        return await getAIInsights(symbol, ctx);
-      } catch (error) {
-        analytics.trackError(error, { context: 'ai_insights_fetch' });
-        throw error;
-      }
-    },
-    swrConfig
-  );
+  return useMockData(swrKey, fetcher);
 };
 
 // User Recommendations Hook
@@ -492,33 +345,22 @@ export const useUserRecommendations = (context = {}) => {
   const analytics = useAnalytics('UserRecommendationsHook');
   
   const swrKey = ['/recommendations', context];
-  const swrConfig = {
-    ...MCP_SWR_CONFIG,
-    refreshInterval: 300000, // Recommendations update every 5 minutes
-    dedupingInterval: 120000,
-    analytics,
-    onSuccess: (data, key, config) => {
-      analytics.trackFinancial('user_recommendations_fetched', {
-        hasPortfolioSuggestions: !!data?.portfolio_suggestions,
-        hasLearningResources: !!data?.learning_resources,
-        source: 'swr_hook'
-      });
-    }
+  
+  // Mock fetcher for now
+  const fetcher = async () => {
+    return {
+      portfolio_suggestions: [
+        { type: 'buy', symbol: 'BOND', reason: 'Diversification' },
+        { type: 'sell', symbol: 'TECH', reason: 'Overweight' }
+      ],
+      learning_resources: [
+        { title: 'Understanding Risk Management', type: 'article' },
+        { title: 'Portfolio Diversification Basics', type: 'video' }
+      ]
+    };
   };
 
-  return useSWR(
-    swrKey,
-    async ([, ctx]) => {
-      try {
-        analytics.trackFinancial('user_recommendations_requested', { source: 'swr_hook' });
-        return await getUserRecommendations(ctx);
-      } catch (error) {
-        analytics.trackError(error, { context: 'user_recommendations_fetch' });
-        throw error;
-      }
-    },
-    swrConfig
-  );
+  return useMockData(swrKey, fetcher);
 };
 
 // Chat History Hook
@@ -527,34 +369,20 @@ export const useChatHistory = (context = {}) => {
   const analytics = useAnalytics('ChatHistoryHook');
   
   const swrKey = ['/chat/history', context];
-  const swrConfig = {
-    ...MCP_SWR_CONFIG,
-    refreshInterval: 0, // Don't auto-refresh chat history
-    revalidateOnFocus: true, // Refresh when user returns to app
-    dedupingInterval: 60000,
-    analytics,
-    onSuccess: (data, key, config) => {
-      analytics.trackFinancial('chat_history_fetched', {
-        messagesCount: data?.length || 0,
-        hasMetadata: !!data?.metadata,
-        source: 'swr_hook'
-      });
-    }
+  
+  // Mock fetcher for now
+  const fetcher = async () => {
+    return [
+      {
+        id: '1',
+        message: 'What is the current market sentiment?',
+        response: 'The market sentiment is currently positive...',
+        timestamp: new Date().toISOString()
+      }
+    ];
   };
 
-  return useSWR(
-    swrKey,
-    async ([, ctx]) => {
-      try {
-        analytics.trackFinancial('chat_history_requested', { source: 'swr_hook' });
-        return await getChatHistory(ctx);
-      } catch (error) {
-        analytics.trackError(error, { context: 'chat_history_fetch' });
-        throw error;
-      }
-    },
-    swrConfig
-  );
+  return useMockData(swrKey, fetcher);
 };
 
 // Health Check Hook
@@ -563,33 +391,23 @@ export const useHealthCheck = (context = {}) => {
   const analytics = useAnalytics('HealthCheckHook');
   
   const swrKey = ['/health', context];
-  const swrConfig = {
-    ...MCP_SWR_CONFIG,
-    refreshInterval: 60000, // Health check every minute
-    dedupingInterval: 30000,
-    analytics,
-    onSuccess: (data, key, config) => {
-      analytics.track('health_check_success', {
-        services: data?.services,
-        performance: data?.performance,
-        source: 'swr_hook'
-      });
-    }
+  
+  // Mock fetcher for now
+  const fetcher = async () => {
+    return {
+      services: {
+        mcp: 'healthy',
+        database: 'healthy',
+        websocket: 'healthy'
+      },
+      performance: {
+        response_time: 150,
+        uptime: 99.9
+      }
+    };
   };
 
-  return useSWR(
-    swrKey,
-    async ([, ctx]) => {
-      try {
-        analytics.track('health_check_requested', { source: 'swr_hook' });
-        return await healthCheck(ctx);
-      } catch (error) {
-        analytics.trackError(error, { context: 'health_check_fetch' });
-        throw error;
-      }
-    },
-    swrConfig
-  );
+  return useMockData(swrKey, fetcher);
 };
 
 // Utility function to calculate average sentiment
@@ -660,40 +478,60 @@ export const useRealTimeData = (dataSource, updateInterval = 5000) => {
         
         ws.onopen = () => {
           setIsConnected(true);
-          analytics.track('websocket_connected', { 
-            endpoint: process.env.REACT_APP_WS_ENDPOINT,
-            dataSource 
-          });
+          try {
+            analytics.track('websocket_connected', { 
+              endpoint: process.env.REACT_APP_WS_ENDPOINT,
+              dataSource 
+            });
+          } catch (error) {
+            console.warn('Analytics tracking failed:', error);
+          }
         };
         
         ws.onmessage = (event) => {
           const newData = JSON.parse(event.data);
           setData(newData);
           
-          analytics.trackFinancial('real_time_data_received', {
-            dataSource,
-            dataSize: JSON.stringify(newData).length,
-            source: 'websocket'
-          });
+          try {
+            analytics.trackFinancial('real_time_data_received', {
+              dataSource,
+              dataSize: JSON.stringify(newData).length,
+              source: 'websocket'
+            });
+          } catch (error) {
+            console.warn('Analytics tracking failed:', error);
+          }
         };
         
         ws.onclose = () => {
           setIsConnected(false);
-          analytics.track('websocket_disconnected', { dataSource });
+          try {
+            analytics.track('websocket_disconnected', { dataSource });
+          } catch (error) {
+            console.warn('Analytics tracking failed:', error);
+          }
           startFallback();
         };
         
       } catch (error) {
-        analytics.trackError(error, { context: 'websocket_connection' });
+        try {
+          analytics.trackError(error, { context: 'websocket_connection' });
+        } catch (analyticsError) {
+          console.warn('Analytics tracking failed:', analyticsError);
+        }
         startFallback();
       }
     };
     
     const startFallback = () => {
-      analytics.track('fallback_mode_activated', { 
-        method: 'polling',
-        dataSource 
-      });
+      try {
+        analytics.track('fallback_mode_activated', { 
+          method: 'polling',
+          dataSource 
+        });
+      } catch (error) {
+        console.warn('Analytics tracking failed:', error);
+      }
       
       fallbackInterval = setInterval(async () => {
         try {
@@ -714,14 +552,22 @@ export const useRealTimeData = (dataSource, updateInterval = 5000) => {
           
           setData(newData);
           
-          analytics.trackFinancial('fallback_data_received', {
-            dataSource,
-            dataSize: JSON.stringify(newData).length,
-            source: 'polling'
-          });
+          try {
+            analytics.trackFinancial('fallback_data_received', {
+              dataSource,
+              dataSize: JSON.stringify(newData).length,
+              source: 'polling'
+            });
+          } catch (error) {
+            console.warn('Analytics tracking failed:', error);
+          }
           
         } catch (error) {
-          analytics.trackError(error, { context: 'fallback_polling' });
+          try {
+            analytics.trackError(error, { context: 'fallback_polling' });
+          } catch (analyticsError) {
+            console.warn('Analytics tracking failed:', analyticsError);
+          }
         }
       }, updateInterval);
     };

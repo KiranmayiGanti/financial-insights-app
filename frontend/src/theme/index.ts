@@ -26,7 +26,7 @@ const mobileTypography = {
   body1: { fontSize: '0.875rem', lineHeight: 1.6 },
   body2: { fontSize: '0.8125rem', lineHeight: 1.6 },
   caption: { fontSize: '0.75rem', lineHeight: 1.5 },
-  button: { fontSize: '0.875rem', fontWeight: 500, textTransform: 'none' },
+  button: { fontSize: '0.875rem', fontWeight: 500, textTransform: 'none' as const },
 };
 
 // Desktop typography scale
@@ -40,7 +40,7 @@ const desktopTypography = {
   body1: { fontSize: '1rem', lineHeight: 1.6 },
   body2: { fontSize: '0.875rem', lineHeight: 1.6 },
   caption: { fontSize: '0.75rem', lineHeight: 1.5 },
-  button: { fontSize: '0.875rem', fontWeight: 500, textTransform: 'none' },
+  button: { fontSize: '0.875rem', fontWeight: 500, textTransform: 'none' as const },
 };
 
 // Mobile-optimized spacing

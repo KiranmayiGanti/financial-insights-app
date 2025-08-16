@@ -1,85 +1,62 @@
-import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   Box,
-  Card,
-  CardContent,
-  Typography,
   TextField,
   Button,
+  Paper,
+  Typography,
+  Avatar,
   IconButton,
   Chip,
-  Avatar,
+  Divider,
+  Collapse,
+  Tooltip,
+  Alert,
+  CircularProgress,
+  Fade,
+  Zoom,
   List,
   ListItem,
   ListItemText,
-  ListItemAvatar,
-  ListItemSecondaryAction,
-  Divider,
-  Paper,
-  Collapse,
-  Alert,
-  Skeleton,
-  LinearProgress,
-  Tooltip,
-  Badge,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Grid,
-  Switch,
-  FormControlLabel,
-  Slider,
-  Menu,
-  MenuItem,
   ListItemIcon,
-  CircularProgress
+  Card,
+  CardContent,
+  Grid,
+  FormControl,
+  Select,
+  MenuItem,
+  Switch,
+  FormControlLabel
 } from '@mui/material';
 import {
   Send,
-  AttachFile,
-  Mic,
-  MicOff,
-  Settings,
-  Refresh,
-  Clear,
-  ExpandMore,
-  ExpandLess,
-  TrendingUp,
-  TrendingDown,
-  Psychology,
-  Analytics,
-  Timeline,
-  AccountBalance,
-  ShowChart,
-  Visibility,
-  VisibilityOff,
   SmartToy,
   Person,
-  AutoAwesome,
-  Lightbulb,
+  ExpandMore,
+  ExpandLess,
+  ContentCopy,
+  Refresh,
   Info,
-  Warning,
-  Error,
-  CheckCircle,
-  History,
-  Bookmark,
-  Share,
-  Download,
-  MoreVert,
-  Stop,
+  Source,
   PlayArrow,
-  Pause
+  Pause,
+  TrendingUp,
+  TrendingDown,
+  Assessment,
+  Analytics,
+  Security,
+  AccountBalance,
+  ShowChart,
+  Timeline,
+  Psychology,
+  Lightbulb,
+  AutoAwesome,
+  Speed,
+  Memory
 } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useChat } from 'ai/react';
 
-import { useMCPClient } from '../services/mcpClient';
-import { useMCPContext } from '../contexts/MCPContext';
-import { useAnalytics } from '../hooks/useAnalytics';
-import { usePerformanceOptimization } from '../hooks/usePerformanceOptimization';
-import { MCPErrorBoundary } from './MCPErrorBoundary';
-
-// Chat configuration
+// Enhanced chat configuration
 const CHAT_CONFIG = {
   // Context settings
   CONTEXT: {
@@ -95,16 +72,168 @@ const CHAT_CONFIG = {
     AUTO_SCROLL_THRESHOLD: 100
   },
   
-  // MCP settings
-  MCP: {
-    TIMEOUT: 30000,
-    MAX_RETRIES: 3,
-    CONTEXT_UPDATE_THRESHOLD: 0.8
+  // Financial insights settings
+  INSIGHTS: {
+    ENABLE_REAL_TIME: true,
+    ENABLE_SENTIMENT_ANALYSIS: true,
+    ENABLE_RISK_ASSESSMENT: true,
+    ENABLE_PORTFOLIO_OPTIMIZATION: true
   }
 };
 
-// Context-aware message component
-const ChatMessage = React.memo(({ 
+// Financial insights data
+const FINANCIAL_INSIGHTS = {
+  marketTrends: [
+    { trend: 'bullish', sector: 'Technology', confidence: 0.85, reason: 'Strong earnings growth and AI adoption' },
+    { trend: 'neutral', sector: 'Healthcare', confidence: 0.65, reason: 'Mixed regulatory environment' },
+    { trend: 'bearish', sector: 'Energy', confidence: 0.75, reason: 'Declining oil prices and demand' }
+  ],
+  riskFactors: [
+    { factor: 'Market Volatility', level: 'high', impact: 'Portfolio value fluctuations', mitigation: 'Diversification and hedging' },
+    { factor: 'Interest Rate Risk', level: 'medium', impact: 'Bond prices and borrowing costs', mitigation: 'Duration management' },
+    { factor: 'Currency Risk', level: 'low', impact: 'International investment returns', mitigation: 'Currency hedging' }
+  ],
+  opportunities: [
+    { type: 'Sector Rotation', description: 'Move from overvalued to undervalued sectors', potential: '5-15% upside' },
+    { type: 'Dividend Growth', description: 'Focus on companies with strong dividend growth', potential: '3-8% annual yield' },
+    { type: 'ESG Investment', description: 'Environmental, Social, and Governance focused companies', potential: 'Long-term sustainability' }
+  ]
+};
+
+// Custom chat hook with enhanced functionality
+const useEnhancedChat = () => {
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [chatMode, setChatMode] = useState('general'); // general, analysis, risk, optimization
+  const [insightsEnabled, setInsightsEnabled] = useState(true);
+
+  const addMessage = useCallback((role, content, metadata = {}) => {
+    const newMessage = {
+      id: Date.now() + Math.random(),
+      role,
+      content,
+      timestamp: new Date().toISOString(),
+      ...metadata
+    };
+    setMessages(prev => [...prev, newMessage]);
+    return newMessage;
+  }, []);
+
+  const generateFinancialInsight = useCallback((query) => {
+    const insights = [];
+    
+    // Market trend insights
+    if (query.toLowerCase().includes('market') || query.toLowerCase().includes('trend')) {
+      insights.push({
+        type: 'market_trend',
+        title: 'Market Trend Analysis',
+        content: 'Current market shows mixed signals with technology leading gains while energy faces headwinds.',
+        data: FINANCIAL_INSIGHTS.marketTrends,
+        icon: <TrendingUp />
+      });
+    }
+    
+    // Risk assessment insights
+    if (query.toLowerCase().includes('risk') || query.toLowerCase().includes('volatility')) {
+      insights.push({
+        type: 'risk_assessment',
+        title: 'Risk Factor Analysis',
+        content: 'Key risk factors include market volatility, interest rate changes, and geopolitical uncertainty.',
+        data: FINANCIAL_INSIGHTS.riskFactors,
+        icon: <Security />
+      });
+    }
+    
+    // Portfolio optimization insights
+    if (query.toLowerCase().includes('portfolio') || query.toLowerCase().includes('optimize')) {
+      insights.push({
+        type: 'portfolio_optimization',
+        title: 'Portfolio Optimization Opportunities',
+        content: 'Consider sector rotation, dividend growth strategies, and ESG investments for better returns.',
+        data: FINANCIAL_INSIGHTS.opportunities,
+        icon: <ShowChart />
+      });
+    }
+    
+    return insights;
+  }, []);
+
+  const sendMessage = useCallback(async (content, onResponse) => {
+    if (!content.trim()) return;
+    
+    // Add user message
+    const userMessage = addMessage('user', content);
+    setInput('');
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      // Simulate AI response with enhanced financial insights
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      const insights = insightsEnabled ? generateFinancialInsight(content) : [];
+      
+      const aiResponse = {
+        content: `I understand you're asking about "${content}". Here's my analysis based on current market conditions and financial data.`,
+        insights: insights,
+        sources: [
+          { source: 'Market Data API', url: '#', confidence: 0.95 },
+          { source: 'Financial Analysis Engine', url: '#', confidence: 0.88 }
+        ],
+        context_updates: {
+          last_query: content,
+          timestamp: new Date().toISOString(),
+          chat_mode: chatMode
+        },
+        actions: [
+          { type: 'analyze_portfolio', label: 'Analyze Portfolio', icon: '📊' },
+          { type: 'risk_assessment', label: 'Risk Assessment', icon: '⚠️' },
+          { type: 'market_analysis', label: 'Market Analysis', icon: '📈' }
+        ]
+      };
+      
+      const aiMessage = addMessage('assistant', aiResponse.content, {
+        insights: aiResponse.insights,
+        sources: aiResponse.sources,
+        context_updates: aiResponse.context_updates,
+        actions: aiResponse.actions
+      });
+      
+      if (onResponse) {
+        onResponse(aiResponse);
+      }
+    } catch (err) {
+      setError(err.message);
+      addMessage('assistant', 'Sorry, I encountered an error. Please try again.', { error: true });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [addMessage, insightsEnabled, generateFinancialInsight, chatMode]);
+
+  const clearMessages = useCallback(() => {
+    setMessages([]);
+  }, []);
+
+  return {
+    messages,
+    input,
+    setInput,
+    isLoading,
+    error,
+    chatMode,
+    setChatMode,
+    insightsEnabled,
+    setInsightsEnabled,
+    sendMessage,
+    clearMessages,
+    addMessage
+  };
+};
+
+// Enhanced message component with financial insights
+const EnhancedChatMessage = React.memo(({ 
   message, 
   index, 
   isLast, 
@@ -117,6 +246,7 @@ const ChatMessage = React.memo(({
   const [showSources, setShowSources] = useState(false);
   
   const isUser = message.role === 'user';
+  const hasInsights = message.insights && message.insights.length > 0;
   const hasSources = message.sources && message.sources.length > 0;
   const hasContextUpdates = message.context_updates && Object.keys(message.context_updates).length > 0;
   const hasActions = message.actions && message.actions.length > 0;
@@ -167,11 +297,11 @@ const ChatMessage = React.memo(({
         <Box
           sx={{
             maxWidth: '70%',
-            minWidth: 200
+            minWidth: '200px'
           }}
         >
           <Paper
-            elevation={2}
+            elevation={1}
             sx={{
               p: 2,
               bgcolor: isUser ? 'primary.main' : 'background.paper',
@@ -180,143 +310,146 @@ const ChatMessage = React.memo(({
               position: 'relative'
             }}
           >
-            {/* Message Header */}
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-              <Typography variant="caption" color={isUser ? 'primary.contrastText' : 'text.secondary'}>
-                {isUser ? 'You' : 'MCP Assistant'}
-              </Typography>
-              
-              <Box sx={{ display: 'flex', gap: 0.5 }}>
-                {hasContextUpdates && (
-                  <Tooltip title="Context Updated">
-                    <Chip
-                      label="Context"
-                      size="small"
-                      color="success"
-                      variant="outlined"
-                      icon={<AutoAwesome />}
-                      onClick={handleContextUpdate}
-                      sx={{ cursor: 'pointer' }}
-                    />
-                  </Tooltip>
-                )}
-                
-                {hasSources && (
-                  <Tooltip title="Toggle Sources">
-                    <IconButton
-                      size="small"
-                      onClick={() => setShowSources(!showSources)}
-                    >
-                      {showSources ? <ExpandLess /> : <ExpandMore />}
-                    </IconButton>
-                  </Tooltip>
-                )}
-                
-                {showDetails && (
-                  <Tooltip title="Toggle Details">
-                    <IconButton
-                      size="small"
-                      onClick={() => setExpanded(!expanded)}
-                    >
-                      {expanded ? <ExpandLess /> : <ExpandMore />}
-                    </IconButton>
-                  </Tooltip>
-                )}
-              </Box>
-            </Box>
-            
-            {/* Message Content */}
+            {/* Message Text */}
             <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap' }}>
               {message.content}
             </Typography>
             
-            {/* Context Updates */}
-            {hasContextUpdates && expanded && (
-              <Collapse in={expanded}>
-                <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-                  <Typography variant="subtitle2" gutterBottom>
-                    Context Updates
-                  </Typography>
-                  <Grid container spacing={1}>
-                    {Object.entries(message.context_updates).map(([key, value]) => (
-                      <Grid item xs={12} sm={6} key={key}>
-                        <Chip
-                          label={`${key}: ${typeof value === 'object' ? JSON.stringify(value).slice(0, 20) + '...' : value}`}
-                          size="small"
-                          variant="outlined"
-                          color="info"
-                        />
-                      </Grid>
-                    ))}
-                  </Grid>
-                </Box>
-              </Collapse>
-            )}
-            
-            {/* Sources */}
-            {hasSources && (
-              <Collapse in={showSources}>
-                <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-                  <Typography variant="subtitle2" gutterBottom>
-                    Sources
-                  </Typography>
-                  <List dense>
-                    {message.sources.map((source, idx) => (
-                      <ListItem key={idx} sx={{ px: 0 }}>
-                        <ListItemAvatar>
-                          <Avatar sx={{ width: 24, height: 24, fontSize: '0.75rem' }}>
-                            {idx + 1}
-                          </Avatar>
-                        </ListItemAvatar>
-                        <ListItemText
-                          primary={source.title || source.source}
-                          secondary={source.url}
-                          primaryTypographyProps={{ variant: 'body2' }}
-                          secondaryTypographyProps={{ variant: 'caption' }}
-                        />
-                        <ListItemSecondaryAction>
-                          <IconButton
-                            size="small"
-                            onClick={() => handleSourceClick(source)}
-                          >
-                            <Visibility />
-                          </IconButton>
-                        </ListItemSecondaryAction>
-                      </ListItem>
-                    ))}
-                  </List>
-                </Box>
-              </Collapse>
-            )}
-            
-            {/* Actions */}
-            {hasActions && (
-              <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-                <Typography variant="subtitle2" gutterBottom>
-                  Suggested Actions
-                </Typography>
-                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                  {message.actions.map((action, idx) => (
-                    <Button
-                      key={idx}
-                      variant="outlined"
-                      size="small"
-                      startIcon={action.icon ? <action.icon /> : <Lightbulb />}
-                      onClick={() => handleActionClick(action)}
-                      sx={{ textTransform: 'none' }}
-                    >
-                      {action.label}
-                    </Button>
-                  ))}
-                </Box>
+            {/* Financial Insights */}
+            {hasInsights && (
+              <Box sx={{ mt: 2 }}>
+                {message.insights.map((insight, idx) => (
+                  <Card key={idx} variant="outlined" sx={{ mb: 1, bgcolor: 'background.default' }}>
+                    <CardContent sx={{ py: 1, '&:last-child': { pb: 1 } }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                        {insight.icon}
+                        <Typography variant="subtitle2" fontWeight="medium">
+                          {insight.title}
+                        </Typography>
+                      </Box>
+                      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                        {insight.content}
+                      </Typography>
+                      
+                      {/* Insight Data */}
+                      {insight.data && (
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                          {insight.data.slice(0, 3).map((item, dataIdx) => (
+                            <Chip
+                              key={dataIdx}
+                              label={`${item.trend || item.factor || item.type}: ${item.confidence ? `${(item.confidence * 100).toFixed(0)}%` : item.level || item.potential}`}
+                              size="small"
+                              variant="outlined"
+                              color={item.trend === 'bullish' || item.level === 'low' ? 'success' : item.trend === 'bearish' || item.level === 'high' ? 'error' : 'warning'}
+                            />
+                          ))}
+                        </Box>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
               </Box>
             )}
             
-            {/* Timestamp */}
-            <Typography variant="caption" color={isUser ? 'primary.contrastText' : 'text.secondary'} sx={{ mt: 1, display: 'block' }}>
-              {new Date(message.createdAt || Date.now()).toLocaleTimeString()}
-            </Typography>
+            {/* Error Indicator */}
+            {message.error && (
+              <Alert severity="error" sx={{ mt: 1, fontSize: '0.875rem' }}>
+                {message.error}
+              </Alert>
+            )}
+            
+            {/* Message Metadata */}
+            <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+              <Typography variant="caption" color="text.secondary">
+                {new Date(message.timestamp).toLocaleTimeString()}
+              </Typography>
+              
+              {/* Expand Details Button */}
+              {(hasSources || hasContextUpdates || hasActions) && (
+                <IconButton
+                  size="small"
+                  onClick={() => setExpanded(!expanded)}
+                  sx={{ ml: 'auto' }}
+                >
+                  {expanded ? <ExpandLess /> : <ExpandMore />}
+                </IconButton>
+              )}
+            </Box>
           </Paper>
+          
+          {/* Expandable Details */}
+          <Collapse in={expanded}>
+            <Paper
+              variant="outlined"
+              sx={{
+                mt: 1,
+                p: 2,
+                bgcolor: 'background.default'
+              }}
+            >
+              {/* Sources */}
+              {hasSources && (
+                <Box sx={{ mb: 2 }}>
+                  <Typography variant="subtitle2" gutterBottom>
+                    Sources
+                  </Typography>
+                  {message.sources.map((source, idx) => (
+                    <Chip
+                      key={idx}
+                      label={`${source.source} (${(source.confidence * 100).toFixed(0)}%)`}
+                      size="small"
+                      icon={<Source />}
+                      onClick={() => handleSourceClick(source)}
+                      sx={{ mr: 1, mb: 1, cursor: 'pointer' }}
+                    />
+                  ))}
+                </Box>
+              )}
+              
+              {/* Context Updates */}
+              {hasContextUpdates && (
+                <Box sx={{ mb: 2 }}>
+                  <Typography variant="subtitle2" gutterBottom>
+                    Context Updates
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                    {Object.entries(message.context_updates).map(([key, value]) => (
+                      <Chip
+                        key={key}
+                        label={`${key}: ${value}`}
+                        size="small"
+                        variant="outlined"
+                        onClick={handleContextUpdate}
+                        sx={{ cursor: 'pointer' }}
+                      />
+                    ))}
+                  </Box>
+                </Box>
+              )}
+              
+              {/* Actions */}
+              {hasActions && (
+                <Box>
+                  <Typography variant="subtitle2" gutterBottom>
+                    Available Actions
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                    {message.actions.map((action, idx) => (
+                      <Button
+                        key={idx}
+                        variant="outlined"
+                        size="small"
+                        startIcon={<span>{action.icon}</span>}
+                        onClick={() => handleActionClick(action)}
+                      >
+                        {action.label}
+                      </Button>
+                    ))}
+                  </Box>
+                </Box>
+              )}
+            </Paper>
+          </Collapse>
         </Box>
         
         {/* User Avatar */}
@@ -336,623 +469,207 @@ const ChatMessage = React.memo(({
   );
 });
 
-ChatMessage.displayName = 'ChatMessage';
-
-// Context display component
-const ContextDisplay = ({ context, onContextUpdate, showDetails = false }) => {
-  const [expanded, setExpanded] = useState(false);
-  
-  const contextSummary = useMemo(() => {
-    const summary = {
-      risk_profile: context.risk_profile ? 'Set' : 'Not Set',
-      current_holdings: context.current_holdings?.length || 0,
-      conversation_history: context.conversation_history?.length || 0,
-      portfolio_value: context.portfolio_value ? `$${context.portfolio_value.toLocaleString()}` : 'Unknown',
-      last_update: context.last_update ? new Date(context.last_update).toLocaleString() : 'Never'
-    };
-    
-    return summary;
-  }, [context]);
-  
-  return (
-    <Card sx={{ mb: 2 }}>
-      <CardContent>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-          <Typography variant="h6">Conversation Context</Typography>
-          <IconButton size="small" onClick={() => setExpanded(!expanded)}>
-            {expanded ? <ExpandLess /> : <ExpandMore />}
-          </IconButton>
-        </Box>
-        
-        {/* Context Summary */}
-        <Grid container spacing={2}>
-          <Grid item xs={6} sm={3}>
-            <Box sx={{ textAlign: 'center' }}>
-              <Typography variant="h6" color="primary">
-                {contextSummary.risk_profile}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Risk Profile
-              </Typography>
+// Chat controls component
+const ChatControls = ({ chatMode, onChatModeChange, insightsEnabled, onInsightsToggle }) => (
+  <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
+    <Grid container spacing={2} alignItems="center">
+      <Grid item xs={12} sm={6}>
+        <FormControl fullWidth size="small">
+          <Typography variant="caption" color="text.secondary" gutterBottom>
+            Chat Mode
+          </Typography>
+          <Select
+            value={chatMode}
+            onChange={(e) => onChatModeChange(e.target.value)}
+            size="small"
+          >
+            <MenuItem value="general">General Financial</MenuItem>
+            <MenuItem value="analysis">Portfolio Analysis</MenuItem>
+            <MenuItem value="risk">Risk Assessment</MenuItem>
+            <MenuItem value="optimization">Portfolio Optimization</MenuItem>
+          </Select>
+        </FormControl>
+      </Grid>
+      
+      <Grid item xs={12} sm={6}>
+        <FormControlLabel
+          control={
+            <Switch
+              checked={insightsEnabled}
+              onChange={(e) => onInsightsToggle(e.target.checked)}
+              size="small"
+            />
+          }
+          label={
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <Lightbulb fontSize="small" />
+              <Typography variant="caption">AI Insights</Typography>
             </Box>
-          </Grid>
-          
-          <Grid item xs={6} sm={3}>
-            <Box sx={{ textAlign: 'center' }}>
-              <Typography variant="h6" color="success.main">
-                {contextSummary.current_holdings}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Holdings
-              </Typography>
-            </Box>
-          </Grid>
-          
-          <Grid item xs={6} sm={3}>
-            <Box sx={{ textAlign: 'center' }}>
-              <Typography variant="h6" color="info.main">
-                {contextSummary.conversation_history}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Messages
-              </Typography>
-            </Box>
-          </Grid>
-          
-          <Grid item xs={6} sm={3}>
-            <Box sx={{ textAlign: 'center' }}>
-              <Typography variant="h6" color="warning.main">
-                {contextSummary.portfolio_value}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Portfolio Value
-              </Typography>
-            </Box>
-          </Grid>
-        </Grid>
-        
-        {/* Expanded Context Details */}
-        <Collapse in={expanded}>
-          <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-            <Typography variant="subtitle2" gutterBottom>
-              Detailed Context
-            </Typography>
-            
-            <Grid container spacing={2}>
-              {/* Risk Profile */}
-              <Grid item xs={12} md={6}>
-                <Typography variant="body2" gutterBottom>
-                  <strong>Risk Profile:</strong>
-                </Typography>
-                {context.risk_profile ? (
-                  <Paper variant="outlined" sx={{ p: 1, bgcolor: 'grey.50' }}>
-                    <Typography variant="body2">
-                      {JSON.stringify(context.risk_profile, null, 2)}
-                    </Typography>
-                  </Paper>
-                ) : (
-                  <Typography variant="body2" color="text.secondary">
-                    No risk profile set
-                  </Typography>
-                )}
-              </Grid>
-              
-              {/* Current Holdings */}
-              <Grid item xs={12} md={6}>
-                <Typography variant="body2" gutterBottom>
-                  <strong>Current Holdings:</strong>
-                </Typography>
-                {context.current_holdings?.length > 0 ? (
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                    {context.current_holdings.slice(0, 5).map((holding, idx) => (
-                      <Chip
-                        key={idx}
-                        label={`${holding.symbol}: ${holding.percentage}%`}
-                        size="small"
-                        variant="outlined"
-                        color="primary"
-                      />
-                    ))}
-                    {context.current_holdings.length > 5 && (
-                      <Chip
-                        label={`+${context.current_holdings.length - 5} more`}
-                        size="small"
-                        variant="outlined"
-                        color="secondary"
-                      />
-                    )}
-                  </Box>
-                ) : (
-                  <Typography variant="body2" color="text.secondary">
-                    No holdings data
-                  </Typography>
-                )}
-              </Grid>
-              
-              {/* Context Actions */}
-              <Grid item xs={12}>
-                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    startIcon={<Refresh />}
-                    onClick={() => onContextUpdate({ last_update: new Date().toISOString() })}
-                  >
-                    Refresh Context
-                  </Button>
-                  
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    startIcon={<Clear />}
-                    onClick={() => onContextUpdate({ conversation_history: [] })}
-                  >
-                    Clear History
-                  </Button>
-                  
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    startIcon={<Download />}
-                    onClick={() => {
-                      const dataStr = JSON.stringify(context, null, 2);
-                      const dataBlob = new Blob([dataStr], { type: 'application/json' });
-                      const url = URL.createObjectURL(dataBlob);
-                      const link = document.createElement('a');
-                      link.href = url;
-                      link.download = 'chat_context.json';
-                      link.click();
-                    }}
-                  >
-                    Export Context
-                  </Button>
-                </Box>
-              </Grid>
-            </Grid>
-          </Box>
-        </Collapse>
-      </CardContent>
-    </Card>
-  );
-};
+          }
+        />
+      </Grid>
+    </Grid>
+  </Box>
+);
 
 // Main FinancialChat component
-export const FinancialChat = ({
-  showContext = true,
-  showControls = true,
-  enableRealTime = true,
-  enablePerformanceOptimization = true,
-  maxHistory = CHAT_CONFIG.CONTEXT.MAX_HISTORY,
-  onContextUpdate = null,
-  onMessageSent = null,
-  onSourceClick = null,
-  onActionClick = null,
-  compact = false
-}) => {
-  const analytics = useAnalytics('FinancialChat');
-  const { trackPerformance } = useMCPContext();
-  const { askQuestion } = useMCPClient();
+export const FinancialChat = () => {
+  const {
+    messages,
+    input,
+    setInput,
+    isLoading,
+    error,
+    chatMode,
+    setChatMode,
+    insightsEnabled,
+    setInsightsEnabled,
+    sendMessage,
+    clearMessages
+  } = useEnhancedChat();
   
-  // Performance optimization
-  const performance = usePerformanceOptimization({
-    enableBatching: enablePerformanceOptimization,
-    enablePreloading: enablePerformanceOptimization,
-    onBatchComplete: (batchInfo) => {
-      analytics.trackComponent('FinancialChat', 'batch_completed', batchInfo);
-    }
-  });
+  const messagesEndRef = useRef(null);
+  const [showControls, setShowControls] = useState(true);
   
-  // Chat state
-  const [context, setContext] = useState({
-    risk_profile: null,
-    current_holdings: [],
-    conversation_history: [],
-    portfolio_value: null,
-    last_update: null,
-    user_preferences: {},
-    market_context: {}
-  });
-  
-  const [showDetails, setShowDetails] = useState(false);
-  const [isTyping, setIsTyping] = useState(false);
-  const [typingTimeout, setTypingTimeout] = useState(null);
-  
-  const messagesEndRef = useRef();
-  const inputRef = useRef();
-  
-  // Enhanced useChat with MCP context
-  const { messages, input, handleInputChange, handleSubmit, isLoading, stop } = useChat({
-    api: async (messages) => {
-      const startTime = performance.now();
-      const lastMessage = messages[messages.length - 1];
-      
-      try {
-        // Track performance
-        trackPerformance('chat_request_start', startTime, 'info');
-        
-        // Prepare enhanced context
-        const enhancedContext = {
-          ...context,
-          conversation_history: messages.slice(0, -1),
-          current_timestamp: new Date().toISOString(),
-          user_agent: navigator.userAgent,
-          session_id: sessionStorage.getItem('session_id') || Date.now().toString()
-        };
-        
-        // Ask MCP with enhanced context
-        const response = await askQuestion(lastMessage.content, enhancedContext);
-        
-        // Update context from MCP response
-        if (response.context_updates) {
-          const updatedContext = {
-            ...context,
-            ...response.context_updates,
-            last_update: new Date().toISOString()
-          };
-          
-          setContext(updatedContext);
-          onContextUpdate?.(updatedContext);
-          
-          // Persist context
-          localStorage.setItem(CHAT_CONFIG.CONTEXT.PERSISTENCE_KEY, JSON.stringify(updatedContext));
-          
-          analytics.trackComponent('FinancialChat', 'context_updated', {
-            updates: Object.keys(response.context_updates),
-            contextSize: JSON.stringify(updatedContext).length
-          });
-        }
-        
-        // Track performance
-        const duration = performance.now() - startTime;
-        trackPerformance('chat_request_complete', duration, 'success');
-        
-        analytics.trackComponent('FinancialChat', 'message_sent', {
-          messageLength: lastMessage.content.length,
-          responseTime: duration,
-          hasContextUpdates: !!response.context_updates
-        });
-        
-        return new Response(JSON.stringify({
-          content: response.answer,
-          sources: response.sources || [],
-          context_updates: response.context_updates || {},
-          actions: response.actions || [],
-          metadata: {
-            response_time: duration,
-            context_size: JSON.stringify(enhancedContext).length,
-            mcp_version: response.mcp_version || '1.0'
-          }
-        }));
-        
-      } catch (error) {
-        const duration = performance.now() - startTime;
-        trackPerformance('chat_request_error', duration, 'error');
-        
-        analytics.trackComponent('FinancialChat', 'message_error', {
-          error: error.message,
-          duration
-        });
-        
-        throw error;
-      }
-    },
-    onFinish: (message) => {
-      setIsTyping(false);
-      if (typingTimeout) {
-        clearTimeout(typingTimeout);
-        setTypingTimeout(null);
-      }
-      
-      onMessageSent?.(message, context);
-    },
-    onError: (error) => {
-      setIsTyping(false);
-      if (typingTimeout) {
-        clearTimeout(typingTimeout);
-        setTypingTimeout(null);
-      }
-      
-      analytics.trackComponent('FinancialChat', 'chat_error', {
-        error: error.message
-      });
-    }
-  });
-  
-  // Load context from localStorage
-  useEffect(() => {
-    try {
-      const savedContext = localStorage.getItem(CHAT_CONFIG.CONTEXT.PERSISTENCE_KEY);
-      if (savedContext) {
-        const parsedContext = JSON.parse(savedContext);
-        setContext(parsedContext);
-        onContextUpdate?.(parsedContext);
-      }
-    } catch (error) {
-      console.warn('Failed to load chat context:', error);
-    }
-  }, [onContextUpdate]);
-  
-  // Auto-save context
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (Object.keys(context).length > 0) {
-        localStorage.setItem(CHAT_CONFIG.CONTEXT.PERSISTENCE_KEY, JSON.stringify(context));
-      }
-    }, CHAT_CONFIG.CONTEXT.AUTO_SAVE_INTERVAL);
-    
-    return () => clearInterval(interval);
-  }, [context]);
-  
-  // Auto-scroll to bottom
-  useEffect(() => {
+  const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+  
+  useEffect(() => {
+    scrollToBottom();
   }, [messages]);
   
-  // Typing indicator
-  useEffect(() => {
-    if (isLoading) {
-      setIsTyping(true);
-    } else {
-      const timeout = setTimeout(() => setIsTyping(false), CHAT_CONFIG.UI.TYPING_INDICATOR_DELAY);
-      setTypingTimeout(timeout);
+  const handleSend = useCallback(() => {
+    if (input.trim()) {
+      sendMessage(input);
     }
-    
-    return () => {
-      if (typingTimeout) {
-        clearTimeout(typingTimeout);
-      }
-    };
-  }, [isLoading, typingTimeout]);
+  }, [input, sendMessage]);
   
-  // Handle context updates
-  const handleContextUpdate = useCallback((updates) => {
-    const updatedContext = { ...context, ...updates };
-    setContext(updatedContext);
-    onContextUpdate?.(updatedContext);
-    
-    analytics.trackComponent('FinancialChat', 'context_manual_update', {
-      updates: Object.keys(updates)
-    });
-  }, [context, onContextUpdate, analytics]);
+  const handleKeyPress = useCallback((e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  }, [handleSend]);
   
-  // Handle source clicks
-  const handleSourceClick = useCallback((source, message) => {
-    onSourceClick?.(source, message);
-    
-    analytics.trackComponent('FinancialChat', 'source_clicked', {
-      source: source.source || source.title,
-      messageId: message.id
-    });
-  }, [onSourceClick, analytics]);
-  
-  // Handle action clicks
   const handleActionClick = useCallback((action, message) => {
-    onActionClick?.(action, message);
-    
-    analytics.trackComponent('FinancialChat', 'action_clicked', {
-      action: action.label,
-      messageId: message.id
-    });
-  }, [onActionClick, analytics]);
+    console.log('Action clicked:', action, message);
+    // Implement action handling here
+  }, []);
   
-  // Handle input change with typing detection
-  const handleInputChangeWithTyping = useCallback((e) => {
-    handleInputChange(e);
-    
-    if (!isTyping && e.target.value.length > 0) {
-      setIsTyping(true);
-    }
-  }, [handleInputChange, isTyping]);
+  const handleSourceClick = useCallback((source, message) => {
+    console.log('Source clicked:', source, message);
+    // Implement source handling here
+  }, []);
   
-  // Handle form submission
-  const handleFormSubmit = useCallback(async (e) => {
-    e.preventDefault();
-    
-    if (!input.trim()) return;
-    
-    // Track message
-    analytics.trackComponent('FinancialChat', 'message_submitted', {
-      messageLength: input.length,
-      hasContext: Object.keys(context).length > 0
-    });
-    
-    // Submit message
-    await handleSubmit(e);
-    
-    // Clear input
-    if (inputRef.current) {
-      inputRef.current.value = '';
-    }
-  }, [input, handleSubmit, context, analytics]);
-  
-  // Clear chat history
-  const handleClearHistory = useCallback(() => {
-    setContext(prev => ({ ...prev, conversation_history: [] }));
-    
-    analytics.trackComponent('FinancialChat', 'history_cleared');
-  }, [analytics]);
+  const handleContextUpdate = useCallback((context) => {
+    console.log('Context update:', context);
+    // Implement context handling here
+  }, []);
   
   return (
-    <MCPErrorBoundary agent="FinancialChat">
-      <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-        {/* Context Display */}
-        {showContext && !compact && (
-          <ContextDisplay
-            context={context}
-            onContextUpdate={handleContextUpdate}
-            showDetails={showDetails}
-          />
-        )}
-        
-        {/* Controls */}
-        {showControls && (
-          <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={showDetails}
-                    onChange={(e) => setShowDetails(e.target.checked)}
-                    color="primary"
-                  />
-                }
-                label="Show Details"
-              />
-              
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={enablePerformanceOptimization}
-                    onChange={() => {}} // Read-only for now
-                    color="primary"
-                  />
-                }
-                label="Performance Optimization"
-              />
-            </Box>
-            
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              <Tooltip title="Clear History">
-                <IconButton size="small" onClick={handleClearHistory}>
-                  <Clear />
-                </IconButton>
-              </Tooltip>
-              
-              <Tooltip title="Refresh Context">
-                <IconButton size="small" onClick={() => handleContextUpdate({ last_update: new Date().toISOString() })}>
-                  <Refresh />
-                </IconButton>
-              </Tooltip>
-              
-              <Tooltip title="Settings">
-                <IconButton size="small">
-                  <Settings />
-                </IconButton>
-              </Tooltip>
-            </Box>
-          </Box>
-        )}
-        
-        {/* Messages Container */}
-        <Box
-          sx={{
-            flex: 1,
-            overflow: 'auto',
-            p: 2,
-            bgcolor: 'grey.50',
-            borderRadius: 1,
-            mb: 2
-          }}
-        >
-          {messages.length === 0 ? (
-            <Box sx={{ textAlign: 'center', py: 4 }}>
-              <Typography variant="h6" color="text.secondary" gutterBottom>
-                Welcome to Financial Chat
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Ask me about your portfolio, market analysis, or financial planning
-              </Typography>
-            </Box>
-          ) : (
-            <>
-              {messages.map((message, index) => (
-                <ChatMessage
-                  key={message.id || index}
-                  message={message}
-                  index={index}
-                  isLast={index === messages.length - 1}
-                  onContextUpdate={handleContextUpdate}
-                  onSourceClick={handleSourceClick}
-                  onActionClick={handleActionClick}
-                  showDetails={showDetails}
-                />
-              ))}
-              
-              {/* Typing Indicator */}
-              {isTyping && (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 5, mb: 2 }}>
-                  <CircularProgress size={16} />
-                  <Typography variant="body2" color="text.secondary">
-                    MCP is thinking...
-                  </Typography>
-                </Box>
-              )}
-              
-              <div ref={messagesEndRef} />
-            </>
-          )}
+    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      {/* Header */}
+      <Box sx={{ 
+        p: 2, 
+        borderBottom: 1, 
+        borderColor: 'divider',
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'space-between'
+      }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <SmartToy color="primary" />
+          <Typography variant="h6">Financial AI Assistant</Typography>
         </Box>
         
-        {/* Input Form */}
-        <Paper elevation={3} sx={{ p: 2 }}>
-          <form onSubmit={handleFormSubmit}>
-            <Grid container spacing={2} alignItems="flex-end">
-              <Grid item xs>
-                <TextField
-                  ref={inputRef}
-                  fullWidth
-                  multiline
-                  maxRows={4}
-                  value={input}
-                  onChange={handleInputChangeWithTyping}
-                  placeholder="Ask about your portfolio, market analysis, or financial planning..."
-                  variant="outlined"
-                  disabled={isLoading}
-                  InputProps={{
-                    endAdornment: (
-                      <Box sx={{ display: 'flex', gap: 1 }}>
-                        {isTyping && (
-                          <CircularProgress size={20} />
-                        )}
-                        <Typography variant="caption" color="text.secondary">
-                          {input.length}/{CHAT_CONFIG.UI.MAX_MESSAGE_LENGTH}
-                        </Typography>
-                      </Box>
-                    )
-                  }}
-                />
-              </Grid>
-              
-              <Grid item>
-                <Box sx={{ display: 'flex', gap: 1 }}>
-                  {isLoading ? (
-                    <Button
-                      variant="contained"
-                      color="error"
-                      onClick={stop}
-                      startIcon={<Stop />}
-                    >
-                      Stop
-                    </Button>
-                  ) : (
-                    <Button
-                      type="submit"
-                      variant="contained"
-                      disabled={!input.trim() || isLoading}
-                      startIcon={<Send />}
-                    >
-                      Send
-                    </Button>
-                  )}
-                </Box>
-              </Grid>
-            </Grid>
-          </form>
-        </Paper>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <IconButton size="small" onClick={() => setShowControls(!showControls)}>
+            <Info />
+          </IconButton>
+          <IconButton size="small" onClick={clearMessages}>
+            <Refresh />
+          </IconButton>
+        </Box>
+      </Box>
+      
+      {/* Chat Controls */}
+      {showControls && (
+        <ChatControls
+          chatMode={chatMode}
+          onChatModeChange={setChatMode}
+          insightsEnabled={insightsEnabled}
+          onInsightsToggle={setInsightsEnabled}
+        />
+      )}
+      
+      {/* Messages */}
+      <Box sx={{ 
+        flex: 1, 
+        overflowY: 'auto', 
+        p: 2,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1
+      }}>
+        <AnimatePresence>
+          {messages.map((message, index) => (
+            <EnhancedChatMessage
+              key={message.id}
+              message={message}
+              index={index}
+              isLast={index === messages.length - 1}
+              onContextUpdate={handleContextUpdate}
+              onSourceClick={handleSourceClick}
+              onActionClick={handleActionClick}
+            />
+          ))}
+        </AnimatePresence>
         
-        {/* Performance Metrics (Development) */}
-        {process.env.NODE_ENV === 'development' && (
-          <Box sx={{ mt: 2, p: 1, bgcolor: 'grey.100', borderRadius: 1 }}>
-            <Typography variant="caption" color="text.secondary">
-              Performance: {performance.getPerformanceMetrics().averageResponseTime.toFixed(0)}ms | 
-              Cache Hit Rate: {performance.getPerformanceMetrics().cacheHitRate.toFixed(1)}% | 
-              Context Size: {JSON.stringify(context).length} chars | 
-              Messages: {messages.length}
+        {/* Loading indicator */}
+        {isLoading && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 2 }}>
+            <CircularProgress size={20} />
+            <Typography variant="body2" color="text.secondary">
+              Analyzing your request...
             </Typography>
           </Box>
         )}
+        
+        <div ref={messagesEndRef} />
       </Box>
-    </MCPErrorBoundary>
+      
+      {/* Input */}
+      <Box sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <TextField
+            fullWidth
+            multiline
+            maxRows={4}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyPress={handleKeyPress}
+            placeholder={`Ask me about ${chatMode === 'general' ? 'financial markets, investments, or portfolio management' : chatMode === 'analysis' ? 'portfolio performance and analysis' : chatMode === 'risk' ? 'risk factors and mitigation strategies' : 'portfolio optimization strategies'}...`}
+            variant="outlined"
+            size="small"
+            disabled={isLoading}
+          />
+          <Button
+            variant="contained"
+            onClick={handleSend}
+            disabled={!input.trim() || isLoading}
+            sx={{ minWidth: 'auto', px: 2 }}
+          >
+            <Send />
+          </Button>
+        </Box>
+        
+        {/* Character count */}
+        <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+          {input.length}/{CHAT_CONFIG.UI.MAX_MESSAGE_LENGTH} characters
+        </Typography>
+      </Box>
+    </Box>
   );
 };
 

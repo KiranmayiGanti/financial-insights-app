@@ -51,23 +51,29 @@ export function MCPErrorProvider({ children }) {
 
     // Check circuit breaker conditions
     if (severity === 'critical') {
-      const criticalErrors = errors.filter(e => e.severity === 'critical');
-      if (criticalErrors.length >= CIRCUIT_BREAKER_THRESHOLDS.CRITICAL_ERRORS) {
-        setCircuitBreaker('open');
-        
-        // Schedule recovery attempt
-        setTimeout(() => {
-          setCircuitBreaker('half-open');
-        }, CIRCUIT_BREAKER_THRESHOLDS.RECOVERY_TIME);
-      }
+      setErrors(prev => {
+        const criticalErrors = prev.filter(e => e.severity === 'critical');
+        if (criticalErrors.length >= CIRCUIT_BREAKER_THRESHOLDS.CRITICAL_ERRORS) {
+          setCircuitBreaker('open');
+          
+          // Schedule recovery attempt
+          setTimeout(() => {
+            setCircuitBreaker('half-open');
+          }, CIRCUIT_BREAKER_THRESHOLDS.RECOVERY_TIME);
+        }
+        return [...prev, errorWithMetadata];
+      });
+    } else {
+      setErrors(prev => [...prev, errorWithMetadata]);
     }
 
     // Check warning threshold
-    if (errorStats.warnings >= CIRCUIT_BREAKER_THRESHOLDS.WARNING_THRESHOLD) {
-      setCircuitBreaker('half-open');
-    }
-
-    setErrors(prev => [...prev, errorWithMetadata]);
+    setErrorStats(prev => {
+      if (prev.warnings >= CIRCUIT_BREAKER_THRESHOLDS.WARNING_THRESHOLD) {
+        setCircuitBreaker('half-open');
+      }
+      return prev;
+    });
     
     // Auto-dismiss warnings after 5 seconds
     if (severity === 'warning') {
@@ -76,7 +82,7 @@ export function MCPErrorProvider({ children }) {
 
     // Log error for debugging
     console.error('MCP Error:', errorWithMetadata);
-  }, [errors, errorStats.warnings]);
+  }, []); // Remove dependencies to prevent infinite loop
 
   const removeError = useCallback((id) => {
     setErrors(prev => prev.filter(e => e.id !== id));
@@ -160,16 +166,4 @@ export function useMCPError() {
   return context;
 }
 
-// Circuit breaker status constants
-export const CIRCUIT_BREAKER_STATUS = {
-  CLOSED: 'closed',
-  OPEN: 'open',
-  HALF_OPEN: 'half-open'
-};
 
-// Error severity levels
-export const ERROR_SEVERITY = {
-  WARNING: 'warning',
-  ERROR: 'error',
-  CRITICAL: 'critical'
-};

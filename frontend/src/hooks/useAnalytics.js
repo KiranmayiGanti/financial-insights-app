@@ -24,26 +24,34 @@ export function useAnalytics(componentName = 'Unknown') {
   useEffect(() => {
     const mountDuration = Date.now() - mountTime.current;
     
-    trackComponent(componentName, 'mounted', {
-      mountDuration,
-      timestamp: new Date().toISOString()
-    });
+    try {
+      trackComponent(componentName, 'mounted', {
+        mountDuration,
+        timestamp: new Date().toISOString()
+      });
 
-    // Track performance metric
-    trackPerformance('Component Mount Time', mountDuration, {
-      component: componentName,
-      metricType: 'mount_time'
-    });
+      // Track performance metric
+      trackPerformance('Component Mount Time', mountDuration, {
+        component: componentName,
+        metricType: 'mount_time'
+      });
+    } catch (error) {
+      console.warn('Analytics tracking failed:', error);
+    }
 
     return () => {
       // Track component unmount
-      const totalLifetime = Date.now() - mountTime.current;
-      trackComponent(componentName, 'unmounted', {
-        totalLifetime,
-        timestamp: new Date().toISOString()
-      });
+      try {
+        const totalLifetime = Date.now() - mountTime.current;
+        trackComponent(componentName, 'unmounted', {
+          totalLifetime,
+          timestamp: new Date().toISOString()
+        });
+      } catch (error) {
+        console.warn('Analytics tracking failed:', error);
+      }
     };
-  }, [componentName]);
+  }, [componentName]); // Only run when componentName changes
 
   // Track component visibility
   useEffect(() => {
@@ -51,10 +59,14 @@ export function useAnalytics(componentName = 'Unknown') {
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            trackComponent(componentName, 'visible', {
-              visibilityRatio: entry.intersectionRatio,
-              timestamp: new Date().toISOString()
-            });
+            try {
+              trackComponent(componentName, 'visible', {
+                visibilityRatio: entry.intersectionRatio,
+                timestamp: new Date().toISOString()
+              });
+            } catch (error) {
+              console.warn('Analytics tracking failed:', error);
+            }
           }
         });
       },
@@ -68,7 +80,7 @@ export function useAnalytics(componentName = 'Unknown') {
     return () => {
       observer.disconnect();
     };
-  }, [componentName]);
+  }, [componentName]); // Only run when componentName changes
 
   // Track component errors
   const handleError = useCallback((error, context = {}) => {
@@ -314,7 +326,7 @@ export function usePerformanceTracking(componentName = 'Unknown') {
       component: componentName,
       metricType: 'render_time'
     });
-  });
+  }, [componentName]); // Add missing dependency array
 
   const trackCustomPerformance = useCallback((metricName, value, properties = {}) => {
     return trackPerformance(metricName, value, {

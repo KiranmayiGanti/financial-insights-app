@@ -21,6 +21,7 @@ import {
   const LazyAdvancedAnalytics = lazy(() => import('./AdvancedAnalytics.jsx'));
   const LazyPortfolioOptimizer = lazy(() => import('./PortfolioOptimizer.jsx'));
   const LazyAdvancedFeatures = lazy(() => import('./AdvancedFeaturesDashboard.jsx'));
+  const LazyPerformanceDashboard = lazy(() => import('./PerformanceDashboard.jsx'));
 
 // Extend the Material-UI theme to include financial colors
 declare module '@mui/material/styles' {
@@ -53,7 +54,8 @@ declare module '@mui/material/styles' {
     { label: 'Integration', key: 'integration', icon: '🔗' },
     { label: 'Advanced Analytics', key: 'advanced-analytics', icon: '📈' },
     { label: 'Portfolio Optimizer', key: 'portfolio-optimizer', icon: '🎯' },
-    { label: 'Advanced Features', key: 'advanced-features', icon: '🚀' }
+    { label: 'Advanced Features', key: 'advanced-features', icon: '🚀' },
+    { label: 'Performance Dashboard', key: 'performance-dashboard', icon: '📊' }
   ];
 
 export default function Dashboard() {
@@ -120,7 +122,7 @@ export default function Dashboard() {
     });
   }, []);
 
-  const handleTabChange = useCallback((event: React.SyntheticEvent, newValue: number) => {
+  const handleTabChange = useCallback((_event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
     // Smooth scroll to top when changing tabs
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -171,7 +173,7 @@ export default function Dashboard() {
               }
             }}
           >
-            {TAB_CONFIG.map((tab, index) => (
+            {TAB_CONFIG.map((tab, _index) => (
               <Tab 
                 key={tab.key}
                 label={
@@ -328,6 +330,20 @@ export default function Dashboard() {
                          </Typography>
                          <Suspense fallback={<LoadingFallback />}>
                            <LazyAdvancedFeatures />
+                         </Suspense>
+                       </Box>
+                     </Grow>
+                   )}
+
+                   {/* Performance Dashboard Tab */}
+                   {activeTab === 8 && (
+                     <Grow in={true} timeout={400}>
+                       <Box>
+                         <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
+                           Performance Monitoring & Optimization
+                         </Typography>
+                         <Suspense fallback={<LoadingFallback />}>
+                           <LazyPerformanceDashboard />
                          </Suspense>
                        </Box>
                      </Grow>

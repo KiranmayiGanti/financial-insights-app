@@ -250,7 +250,7 @@ export function PriceCard({ ticker, onRefresh }) {
                 >
                   ${priceData.price?.toFixed(2) || '0.00'}
                   <TrendIndicator change={priceData.change_percent} />
-                </motion.div>
+                </Typography>
               </motion.div>
               
               <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>

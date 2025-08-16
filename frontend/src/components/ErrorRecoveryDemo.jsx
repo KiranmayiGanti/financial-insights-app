@@ -23,6 +23,10 @@ import {
   Shield as ShieldIcon
 } from '@mui/icons-material';
 
+// Import utility functions for enhanced functionality
+import { simulateNetworkDelay, simulateError } from '../utils/storybookMocks';
+import { useContextDebugging } from '../utils/troubleshooting';
+
 // Circuit Breaker States
 const CIRCUIT_STATES = {
   CLOSED: 'CLOSED',
