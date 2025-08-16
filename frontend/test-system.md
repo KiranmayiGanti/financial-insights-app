@@ -2,7 +2,7 @@
 
 ## 🚀 System Status: RUNNING SUCCESSFULLY
 
-The MCP Financial Analytics Platform is now running on **http://localhost:3000**
+The Financial Analytics Platform is now running on **http://localhost:3000**
 
 ## ✅ What's Working
 

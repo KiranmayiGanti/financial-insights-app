@@ -31,6 +31,20 @@ async def get_langchain_root():
         "example": "/api/v1/langchain/chat"
     }
 
+@router.get("/test")
+async def test_langchain_endpoint():
+    """Public test endpoint for LangChain API"""
+    return {
+        "message": "LangChain API is working!",
+        "status": "active",
+        "timestamp": "2025-01-15T11:30:00Z",
+        "test_data": {
+            "service": "LangChain Chat Service",
+            "available_features": ["AI chat", "Financial analysis", "Context awareness"],
+            "note": "Chat functionality requires authentication"
+        }
+    }
+
 class ChatMessage(BaseModel):
     message: str
     user_id: Optional[str] = None

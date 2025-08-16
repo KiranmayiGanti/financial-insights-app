@@ -11,10 +11,13 @@ import json
 from langchain_openai import ChatOpenAI
 from langchain.memory import ConversationBufferMemory, ConversationSummaryMemory
 from langchain.prompts import ChatPromptTemplate, PromptTemplate
-from langchain.chains import LLMChain, ConversationalRetrievalChain
+from langchain.chains import ConversationalRetrievalChain
 from langchain.tools import Tool
-from langchain.agents import initialize_agent, AgentType
+from langchain.agents import create_react_agent, AgentExecutor
+from langchain.agents.agent_types import AgentType
 from langchain.schema import HumanMessage, AIMessage
+from langchain_core.runnables import RunnablePassthrough
+from langchain_core.output_parsers import StrOutputParser
 from langchain_community.callbacks.manager import get_openai_callback
 
 from app.core.config import settings
@@ -196,43 +199,68 @@ class LangChainChatService:
                 6. Alternative investment options
                 
                 Be specific and actionable."""
-            )
+            ),
+            
+            "agent_prompt": ChatPromptTemplate.from_messages([
+                ("system", """You are an intelligent financial AI agent with access to real-time market data and financial tools.
+
+                Your capabilities include:
+                - Stock price and company information lookup
+                - Portfolio analysis and optimization
+                - Market sentiment analysis
+                - Financial news and insights
+                - Risk assessment and recommendations
+
+                IMPORTANT GUIDELINES:
+                1. Use available tools to get real-time data when needed
+                2. Provide data-driven insights and analysis
+                3. Always include risk warnings and disclaimers
+                4. Give actionable, specific recommendations
+                5. Explain complex financial concepts clearly
+                6. Consider user context and previous questions
+                7. Remember this is educational advice, not financial advice
+
+                When using tools:
+                - Choose the most appropriate tool for the task
+                - Handle errors gracefully and provide alternatives
+                - Always verify data before making recommendations"""),
+                ("human", "{input}"),
+                ("assistant", "{chat_history}")
+            ])
         }
         return prompts
     
     def _create_financial_chains(self) -> Dict[str, Any]:
-        """Create specialized financial analysis chains"""
+        """Create specialized financial analysis chains using modern RunnableSequence"""
         chains = {
-            "basic_chat": LLMChain(
-                llm=self.llm,
-                prompt=self.prompts["financial_advisor"]
-            ),
+            "basic_chat": self.prompts["financial_advisor"] | self.llm | StrOutputParser(),
             
-            "portfolio_analysis": LLMChain(
-                llm=self.llm,
-                prompt=self.prompts["portfolio_analysis"]
-            ),
+            "portfolio_analysis": self.prompts["portfolio_analysis"] | self.llm | StrOutputParser(),
             
-            "stock_analysis": LLMChain(
-                llm=self.llm,
-                prompt=self.prompts["stock_analysis"]
-            )
+            "stock_analysis": self.prompts["stock_analysis"] | self.llm | StrOutputParser()
         }
         return chains
     
     def _create_financial_agent(self):
-        """Create intelligent financial agent"""
+        """Create intelligent financial agent using modern agent creation"""
         try:
-            agent = initialize_agent(
-                tools=self.financial_tools,
+            # Create the agent using modern syntax
+            agent = create_react_agent(
                 llm=self.llm,
-                agent=AgentType.CONVERSATIONAL_REACT_DESCRIPTION,
+                tools=self.financial_tools,
+                prompt=self.prompts["agent_prompt"]
+            )
+            
+            # Create the executor
+            agent_executor = AgentExecutor(
+                agent=agent,
+                tools=self.financial_tools,
                 memory=self.conversation_memory,
                 verbose=True,
                 handle_parsing_errors=True,
                 max_iterations=5
             )
-            return agent
+            return agent_executor
         except Exception as e:
             logger.error(f"Error creating agent: {e}")
             return None

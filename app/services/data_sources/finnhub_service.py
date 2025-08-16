@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Finnhub.io Data Source Service
-Provides access to real-time and historical financial market data
+Provides access to real-time financial data, news, and sentiment analysis
 """
 
 import logging
@@ -22,6 +22,11 @@ class FinnhubService:
         self.base_url = "https://finnhub.io/api/v1"
         self.session = None
         
+        # Debug logging
+        logger.info(f"Finnhub service initialized with API key: {self.api_key[:10]}...")
+        if not self.api_key:
+            logger.error("No Finnhub API key configured!")
+    
     async def _get_session(self):
         """Get or create aiohttp session"""
         if self.session is None or self.session.closed:
@@ -69,376 +74,133 @@ class FinnhubService:
     
     # Stock Market Data
     async def get_quote(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get real-time quote for a symbol"""
-        endpoint = "/quote"
+        """Get real-time quote for a stock"""
+        endpoint = f"/quote"
         params = {"symbol": symbol}
         return await self._make_request(endpoint, params)
     
     async def get_company_profile(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get company profile information"""
-        endpoint = "/stock/profile2"
+        """Get company profile and fundamentals"""
+        endpoint = f"/stock/profile2"
         params = {"symbol": symbol}
         return await self._make_request(endpoint, params)
     
-    async def get_company_profile_by_isin(self, isin: str) -> Optional[Dict[str, Any]]:
-        """Get company profile by ISIN"""
-        endpoint = "/stock/profile2"
-        params = {"isin": isin}
-        return await self._make_request(endpoint, params)
-    
-    async def get_company_profile_by_cusip(self, cusip: str) -> Optional[Dict[str, Any]]:
-        """Get company profile by CUSIP"""
-        endpoint = "/stock/profile2"
-        params = {"cusip": cusip}
-        return await self._make_request(endpoint, params)
-    
-    async def get_company_executives(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get company executives information"""
-        endpoint = "/stock/executive"
-        params = {"symbol": symbol}
-        return await self._make_request(endpoint, params)
-    
-    async def get_company_peers(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get company peers"""
-        endpoint = "/stock/peers"
-        params = {"symbol": symbol}
-        return await self._make_request(endpoint, params)
-    
-    async def get_company_metrics(self, symbol: str, metric: str = "all") -> Optional[Dict[str, Any]]:
-        """Get company metrics"""
-        endpoint = "/stock/metric"
-        params = {"symbol": symbol, "metric": metric}
-        return await self._make_request(endpoint, params)
-    
-    async def get_company_sentiment(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get company sentiment scores"""
-        endpoint = "/stock/sentiment"
-        params = {"symbol": symbol}
-        return await self._make_request(endpoint, params)
-    
-    async def get_company_earnings(self, symbol: str, limit: int = 4) -> Optional[Dict[str, Any]]:
-        """Get company earnings data"""
-        endpoint = "/stock/earnings"
-        params = {"symbol": symbol, "limit": limit}
-        return await self._make_request(endpoint, params)
-    
-    async def get_company_financials(self, symbol: str, statement: str = "bs", freq: str = "annual") -> Optional[Dict[str, Any]]:
-        """Get company financial statements"""
-        endpoint = "/stock/financials"
-        params = {"symbol": symbol, "statement": statement, "freq": freq}
-        return await self._make_request(endpoint, params)
-    
-    async def get_company_insider_transactions(self, symbol: str, from_date: str = None, to_date: str = None) -> Optional[Dict[str, Any]]:
-        """Get company insider transactions"""
-        endpoint = "/stock/insider-transactions"
-        params = {"symbol": symbol}
-        if from_date:
-            params["from"] = from_date
-        if to_date:
-            params["to"] = to_date
-        return await self._make_request(endpoint, params)
-    
-    async def get_company_insider_sentiment(self, symbol: str, from_date: str = None, to_date: str = None) -> Optional[Dict[str, Any]]:
-        """Get company insider sentiment"""
-        endpoint = "/stock/insider-sentiment"
-        params = {"symbol": symbol}
-        if from_date:
-            params["from"] = from_date
-        if to_date:
-            params["to"] = to_date
-        return await self._make_request(endpoint, params)
-    
-    # Market Data
-    async def get_market_status(self, exchange: str = "US") -> Optional[Dict[str, Any]]:
-        """Get market status"""
-        endpoint = "/stock/market-status"
-        params = {"exchange": exchange}
-        return await self._make_request(endpoint, params)
-    
-    async def get_exchanges(self) -> Optional[Dict[str, Any]]:
-        """Get available exchanges"""
-        endpoint = "/stock/exchange"
-        return await self._make_request(endpoint, {})
-    
-    async def get_symbols(self, exchange: str) -> Optional[Dict[str, Any]]:
-        """Get symbols for an exchange"""
-        endpoint = "/stock/symbol"
-        params = {"exchange": exchange}
-        return await self._make_request(endpoint, params)
-    
-    async def get_candles(self, symbol: str, resolution: str = "D", from_timestamp: int = None, to_timestamp: int = None) -> Optional[Dict[str, Any]]:
-        """Get candlestick data"""
-        endpoint = "/stock/candle"
-        params = {"symbol": symbol, "resolution": resolution}
-        if from_timestamp:
-            params["from"] = from_timestamp
-        if to_timestamp:
-            params["to"] = to_timestamp
-        return await self._make_request(endpoint, params)
-    
-    async def get_tick_data(self, symbol: str, date: str, limit: int = 1000) -> Optional[Dict[str, Any]]:
-        """Get tick data for a symbol"""
-        endpoint = "/stock/tick"
-        params = {"symbol": symbol, "date": date, "limit": limit}
+    async def get_financials(self, symbol: str, statement: str = "income") -> Optional[Dict[str, Any]]:
+        """Get financial statements"""
+        endpoint = f"/stock/financials"
+        params = {
+            "symbol": symbol,
+            "statement": statement
+        }
         return await self._make_request(endpoint, params)
     
     # News and Sentiment
     async def get_company_news(self, symbol: str, from_date: str = None, to_date: str = None) -> Optional[Dict[str, Any]]:
-        """Get company news"""
-        endpoint = "/company-news"
+        """Get company-specific news"""
+        endpoint = f"/company-news"
         params = {"symbol": symbol}
+        
         if from_date:
             params["from"] = from_date
         if to_date:
             params["to"] = to_date
+        
         return await self._make_request(endpoint, params)
     
-    async def get_market_news(self, category: str = "general", min_id: int = 0) -> Optional[Dict[str, Any]]:
-        """Get market news"""
-        endpoint = "/news"
-        params = {"category": category, "minId": min_id}
+    async def get_market_news(self, category: str = "general") -> Optional[Dict[str, Any]]:
+        """Get general market news"""
+        endpoint = f"/news"
+        params = {"category": category}
         return await self._make_request(endpoint, params)
     
-    async def get_news_sentiment(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get news sentiment for a symbol"""
-        endpoint = "/news-sentiment"
+    async def get_sentiment(self, symbol: str) -> Optional[Dict[str, Any]]:
+        """Get news sentiment for a stock"""
+        endpoint = f"/news/sentiment"
         params = {"symbol": symbol}
         return await self._make_request(endpoint, params)
     
-    # Economic Data
-    async def get_economic_calendar(self, from_date: str = None, to_date: str = None) -> Optional[Dict[str, Any]]:
-        """Get economic calendar"""
-        endpoint = "/calendar/economic"
-        params = {}
-        if from_date:
-            params["from"] = from_date
-        if to_date:
-            params["to"] = to_date
-        return await self._make_request(endpoint, params)
+    # Market Data
+    async def get_market_status(self) -> Optional[Dict[str, Any]]:
+        """Get market status (open/closed)"""
+        endpoint = f"/stock/market-status"
+        return await self._make_request(endpoint)
     
-    async def get_earnings_calendar(self, from_date: str = None, to_date: str = None, symbol: str = None) -> Optional[Dict[str, Any]]:
+    async def get_calendar(self, from_date: str = None, to_date: str = None) -> Optional[Dict[str, Any]]:
         """Get earnings calendar"""
-        endpoint = "/calendar/earnings"
+        endpoint = f"/calendar/earnings"
         params = {}
+        
         if from_date:
             params["from"] = from_date
         if to_date:
             params["to"] = to_date
-        if symbol:
-            params["symbol"] = symbol
-        return await self._make_request(endpoint, params)
-    
-    async def get_ipo_calendar(self, from_date: str = None, to_date: str = None) -> Optional[Dict[str, Any]]:
-        """Get IPO calendar"""
-        endpoint = "/calendar/ipo"
-        params = {}
-        if from_date:
-            params["from"] = from_date
-        if to_date:
-            params["to"] = to_date
-        return await self._make_request(endpoint, params)
-    
-    # Forex Data
-    async def get_forex_rates(self, base: str = "USD") -> Optional[Dict[str, Any]]:
-        """Get forex rates"""
-        endpoint = "/forex/rates"
-        params = {"base": base}
-        return await self._make_request(endpoint, params)
-    
-    async def get_forex_symbols(self, exchange: str = "oanda") -> Optional[Dict[str, Any]]:
-        """Get forex symbols"""
-        endpoint = "/forex/symbol"
-        params = {"exchange": exchange}
-        return await self._make_request(endpoint, params)
-    
-    async def get_forex_candles(self, symbol: str, resolution: str = "D", from_timestamp: int = None, to_timestamp: int = None) -> Optional[Dict[str, Any]]:
-        """Get forex candlestick data"""
-        endpoint = "/forex/candle"
-        params = {"symbol": symbol, "resolution": resolution}
-        if from_timestamp:
-            params["from"] = from_timestamp
-        if to_timestamp:
-            params["to"] = to_timestamp
-        return await self._make_request(endpoint, params)
-    
-    # Crypto Data
-    async def get_crypto_symbols(self, exchange: str = "binance") -> Optional[Dict[str, Any]]:
-        """Get cryptocurrency symbols"""
-        endpoint = "/crypto/symbol"
-        params = {"exchange": exchange}
-        return await self._make_request(endpoint, params)
-    
-    async def get_crypto_candles(self, symbol: str, resolution: str = "D", from_timestamp: int = None, to_timestamp: int = None) -> Optional[Dict[str, Any]]:
-        """Get cryptocurrency candlestick data"""
-        endpoint = "/crypto/candle"
-        params = {"symbol": symbol, "resolution": resolution}
-        if from_timestamp:
-            params["from"] = from_timestamp
-        if to_timestamp:
-            params["to"] = to_timestamp
-        return await self._make_request(endpoint, params)
-    
-    # Technical Indicators
-    async def get_technical_indicators(self, symbol: str, resolution: str = "D", from_timestamp: int = None, to_timestamp: int = None, indicator: str = "sma", indicator_params: Dict[str, Any] = None) -> Optional[Dict[str, Any]]:
-        """Get technical indicators"""
-        endpoint = "/indicator"
-        params = {"symbol": symbol, "resolution": resolution, "indicator": indicator}
-        if from_timestamp:
-            params["from"] = from_timestamp
-        if to_timestamp:
-            params["to"] = to_timestamp
-        if indicator_params:
-            params.update(indicator_params)
-        return await self._make_request(endpoint, params)
-    
-    # Social Sentiment
-    async def get_social_sentiment(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get social sentiment for a symbol"""
-        endpoint = "/stock/social-sentiment"
-        params = {"symbol": symbol}
-        return await self._make_request(endpoint, params)
-    
-    # Institutional Data
-    async def get_institutional_sentiment(self, symbol: str, from_date: str = None, to_date: str = None) -> Optional[Dict[str, Any]]:
-        """Get institutional sentiment for a symbol"""
-        endpoint = "/stock/institutional-sentiment"
-        params = {"symbol": symbol}
-        if from_date:
-            params["from"] = from_date
-        if to_date:
-            params["to"] = to_date
-        return await self._make_request(endpoint, params)
-    
-    async def get_fund_ownership(self, symbol: str, limit: int = 100) -> Optional[Dict[str, Any]]:
-        """Get fund ownership for a symbol"""
-        endpoint = "/stock/fund-ownership"
-        params = {"symbol": symbol, "limit": limit}
-        return await self._make_request(endpoint, params)
-    
-    async def get_institutional_ownership(self, symbol: str, limit: int = 100) -> Optional[Dict[str, Any]]:
-        """Get institutional ownership for a symbol"""
-        endpoint = "/stock/institutional-ownership"
-        params = {"symbol": symbol, "limit": limit}
-        return await self._make_request(endpoint, params)
-    
-    # Bond Data
-    async def get_bond_profile(self, isin: str) -> Optional[Dict[str, Any]]:
-        """Get bond profile by ISIN"""
-        endpoint = "/bond/profile"
-        params = {"isin": isin}
-        return await self._make_request(endpoint, params)
-    
-    async def get_bond_price(self, isin: str, from_date: str = None, to_date: str = None) -> Optional[Dict[str, Any]]:
-        """Get bond price data"""
-        endpoint = "/bond/price"
-        params = {"isin": isin}
-        if from_date:
-            params["from"] = from_date
-        if to_date:
-            params["to"] = to_date
-        return await self._make_request(endpoint, params)
-    
-    # ETF Data
-    async def get_etf_profile(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get ETF profile"""
-        endpoint = "/etf/profile"
-        params = {"symbol": symbol}
-        return await self._make_request(endpoint, params)
-    
-    async def get_etf_holdings(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get ETF holdings"""
-        endpoint = "/etf/holdings"
-        params = {"symbol": symbol}
-        return await self._make_request(endpoint, params)
-    
-    async def get_etf_sector_exposure(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get ETF sector exposure"""
-        endpoint = "/etf/sector-exposure"
-        params = {"symbol": symbol}
-        return await self._make_request(endpoint, params)
-    
-    async def get_etf_country_exposure(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get ETF country exposure"""
-        endpoint = "/etf/country-exposure"
-        params = {"symbol": symbol}
-        return await self._make_request(endpoint, params)
-    
-    # Mutual Fund Data
-    async def get_mutual_fund_profile(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get mutual fund profile"""
-        endpoint = "/mutual-fund/profile"
-        params = {"symbol": symbol}
-        return await self._make_request(endpoint, params)
-    
-    async def get_mutual_fund_holdings(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get mutual fund holdings"""
-        endpoint = "/mutual-fund/holdings"
-        params = {"symbol": symbol}
-        return await self._make_request(endpoint, params)
-    
-    async def get_mutual_fund_sector_exposure(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get mutual fund sector exposure"""
-        endpoint = "/mutual-fund/sector-exposure"
-        params = {"symbol": symbol}
-        return await self._make_request(endpoint, params)
-    
-    # Commodity Data
-    async def get_commodity_profile(self, symbol: str) -> Optional[Dict[str, Any]]:
-        """Get commodity profile"""
-        endpoint = "/commodity/profile"
-        params = {"symbol": symbol}
-        return await self._make_request(endpoint, params)
-    
-    async def get_commodity_price(self, symbol: str, from_date: str = None, to_date: str = None) -> Optional[Dict[str, Any]]:
-        """Get commodity price data"""
-        endpoint = "/commodity/price"
-        params = {"symbol": symbol}
-        if from_date:
-            params["from"] = from_date
-        if to_date:
-            params["to"] = to_date
-        return await self._make_request(endpoint, params)
-    
-    # Bulk Operations
-    async def get_bulk_quotes(self, symbols: List[str]) -> Optional[Dict[str, Any]]:
-        """Get quotes for multiple symbols"""
-        results = {}
-        tasks = []
         
-        for symbol in symbols:
-            task = self.get_quote(symbol)
-            tasks.append(task)
-        
-        responses = await asyncio.gather(*tasks, return_exceptions=True)
-        
-        for i, response in enumerate(responses):
-            symbol = symbols[i]
-            if isinstance(response, Exception):
-                results[symbol] = {"error": str(response)}
-            else:
-                results[symbol] = response
-        
-        return results
+        return await self._make_request(endpoint, params)
     
-    async def get_bulk_profiles(self, symbols: List[str]) -> Optional[Dict[str, Any]]:
-        """Get profiles for multiple symbols"""
-        results = {}
-        tasks = []
-        
-        for symbol in symbols:
-            task = self.get_company_profile(symbol)
-            tasks.append(task)
-        
-        responses = await asyncio.gather(*tasks, return_exceptions=True)
-        
-        for i, response in enumerate(responses):
-            symbol = symbols[i]
-            if isinstance(response, Exception):
-                results[symbol] = {"error": str(response)}
-            else:
-                results[symbol] = response
-        
-        return results
+    # Alternative Data
+    async def get_insider_transactions(self, symbol: str) -> Optional[Dict[str, Any]]:
+        """Get insider trading data"""
+        endpoint = f"/stock/insider-transactions"
+        params = {"symbol": symbol}
+        return await self._make_request(endpoint, params)
+    
+    async def get_institutional_sentiment(self, symbol: str) -> Optional[Dict[str, Any]]:
+        """Get institutional sentiment"""
+        endpoint = f"/stock/institutional-sentiment"
+        params = {"symbol": symbol}
+        return await self._make_request(endpoint, params)
+    
+    # Enhanced Methods
+    async def get_comprehensive_stock_data(self, symbol: str) -> Optional[Dict[str, Any]]:
+        """Get comprehensive stock data from multiple endpoints"""
+        try:
+            # Get quote data
+            quote = await self.get_quote(symbol)
+            
+            # Get company profile
+            profile = await self.get_company_profile(symbol)
+            
+            # Get news sentiment
+            sentiment = await self.get_sentiment(symbol)
+            
+            # Get recent news
+            news = await self.get_company_news(symbol)
+            
+            return {
+                "symbol": symbol,
+                "quote": quote,
+                "profile": profile,
+                "sentiment": sentiment,
+                "news": news,
+                "timestamp": datetime.now().isoformat(),
+                "source": "finnhub"
+            }
+        except Exception as e:
+            logger.error(f"Error getting comprehensive data for {symbol}: {e}")
+            return None
+    
+    async def get_market_summary(self) -> Optional[Dict[str, Any]]:
+        """Get market summary and overview"""
+        try:
+            # Get market status
+            market_status = await self.get_market_status()
+            
+            # Get general news
+            news = await self.get_market_news("general")
+            
+            # Get earnings calendar
+            calendar = await self.get_calendar()
+            
+            return {
+                "market_status": market_status,
+                "news": news,
+                "earnings_calendar": calendar,
+                "timestamp": datetime.now().isoformat(),
+                "source": "finnhub"
+            }
+        except Exception as e:
+            logger.error(f"Error getting market summary: {e}")
+            return None
     
     # Utility Methods
     def format_date(self, date_obj: Union[date, datetime, str]) -> str:

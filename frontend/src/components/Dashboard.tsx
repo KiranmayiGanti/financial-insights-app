@@ -13,8 +13,12 @@ import {
   SystemTest,
   ErrorRecoveryDemo,
   PerformanceOptimizationDemo,
-  IntegrationChecklistDemo
+  IntegrationChecklistDemo,
+  APIStatusCard,
+  APITestPanel,
+  RealTimeData
 } from './index';
+import HelpGuide from './HelpGuide.jsx';
 
   // Lazy load heavy components for better performance
   const LazyAdvancedAnalytics = lazy(() => import('./AdvancedAnalytics.jsx'));
@@ -46,17 +50,29 @@ declare module '@mui/material/styles' {
 }
 
   // Tab configuration for better maintainability
-  const TAB_CONFIG = [
+  const isDevelopment = process.env.NODE_ENV === 'development' || window.location.hostname === 'localhost';
+  
+  // Production tabs (always visible)
+  const PRODUCTION_TABS = [
     { label: 'Dashboard', key: 'dashboard', icon: '📊' },
-    { label: 'System Test', key: 'system-test', icon: '🧪' },
-    { label: 'Error Recovery', key: 'error-recovery', icon: '🔄' },
-    { label: 'Performance', key: 'performance', icon: '⚡' },
-    { label: 'Integration', key: 'integration', icon: '🔗' },
+    { label: 'Real-Time Data', key: 'real-time', icon: '🚀' },
     { label: 'Advanced Analytics', key: 'advanced-analytics', icon: '📈' },
     { label: 'Portfolio Optimizer', key: 'portfolio-optimizer', icon: '🎯' },
     { label: 'Advanced Features', key: 'advanced-features', icon: '🚀' },
     { label: 'Performance Dashboard', key: 'performance-dashboard', icon: '📊' }
   ];
+  
+  // Development tabs (only visible in development)
+  const DEVELOPMENT_TABS = [
+    { label: 'API Testing', key: 'api-testing', icon: '🧪' },
+    { label: 'System Test', key: 'system-test', icon: '🔧' },
+    { label: 'Error Recovery', key: 'error-recovery', icon: '🔄' },
+    { label: 'Performance', key: 'performance', icon: '⚡' },
+    { label: 'Integration', key: 'integration', icon: '🔗' }
+  ];
+  
+  // Combine tabs based on environment
+  const TAB_CONFIG = isDevelopment ? [...PRODUCTION_TABS, ...DEVELOPMENT_TABS] : PRODUCTION_TABS;
 
 export default function Dashboard() {
   const [darkMode, setDarkMode] = useState(() => {
@@ -150,14 +166,28 @@ export default function Dashboard() {
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
           <Box>
             <Typography variant="h4" component="h1" fontWeight="bold" gutterBottom>
-              MCP Financial Analytics Platform
+              Financial Analytics Platform
+              <HelpGuide tabName="dashboard" variant="compact" />
             </Typography>
             <Typography variant="subtitle1" color="text.secondary">
               Advanced financial analysis and portfolio management
             </Typography>
+            {!isDevelopment && (
+              <Typography variant="caption" color="primary" sx={{ display: 'block', mt: 1 }}>
+                🚀 Production Mode - Optimized for end users
+              </Typography>
+            )}
+            {isDevelopment && (
+              <Typography variant="caption" color="warning.main" sx={{ display: 'block', mt: 1 }}>
+                🧪 Development Mode - All features available
+              </Typography>
+            )}
           </Box>
           <ThemeToggle darkMode={darkMode} setDarkMode={handleDarkModeToggle} />
         </Box>
+        
+        {/* Help Guide for Dashboard */}
+        <HelpGuide tabName="dashboard" variant="inline" />
 
         {/* Main Navigation Tabs */}
         <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
@@ -240,28 +270,91 @@ export default function Dashboard() {
                     </Paper>
                   </ErrorBoundary>
                 </Grid>
+
+                {/* API Status Card */}
+                <Grid item xs={12} lg={6}>
+                  <ErrorBoundary fallback={<ErrorFallback component="API Status" />}>
+                    <APIStatusCard />
+                  </ErrorBoundary>
+                </Grid>
+
+                {/* API Test Panel */}
+                <Grid item xs={12} lg={6}>
+                  <ErrorBoundary fallback={<ErrorFallback component="API Test Panel" />}>
+                    <APITestPanel />
+                  </ErrorBoundary>
+                </Grid>
               </Grid>
             )}
 
-            {/* System Test Tab */}
+            {/* API Testing Tab - Development Only */}
+            {isDevelopment && activeTab === PRODUCTION_TABS.length && (
+              <Grow in={true} timeout={400}>
+                <Box>
+                  <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
+                    🧪 API Testing & Monitoring
+                  </Typography>
+                  
+                  {/* Help Guide for API Testing */}
+                  <HelpGuide tabName="api-testing" variant="inline" />
+                  
+                  <Grid container spacing={3}>
+                    <Grid item xs={12} lg={6}>
+                      <APIStatusCard />
+                    </Grid>
+                    <Grid item xs={12} lg={6}>
+                      <APITestPanel />
+                    </Grid>
+                  </Grid>
+                </Box>
+              </Grow>
+            )}
+
+            {/* Real-Time Data Tab */}
             {activeTab === 1 && (
+              <Grow in={true} timeout={400}>
+                <Box>
+                  <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
+                    🚀 Real-Time Financial Data Streaming
+                  </Typography>
+                  
+                  {/* Help Guide for Real-Time Data */}
+                  <HelpGuide tabName="real-time" variant="inline" />
+                  
+                  <ErrorBoundary fallback={<ErrorFallback component="Real-Time Data" />}>
+                    <RealTimeData />
+                  </ErrorBoundary>
+                </Box>
+              </Grow>
+            )}
+
+            {/* System Test Tab - Development Only */}
+            {isDevelopment && activeTab === PRODUCTION_TABS.length + 1 && (
               <Grow in={true} timeout={400}>
                 <Box>
                   <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
                     System Test & Validation
                   </Typography>
+                  
+                  {/* Help Guide for System Testing */}
+                  <HelpGuide tabName="system-test" variant="inline" />
+                  
                   <SystemTest />
                 </Box>
               </Grow>
             )}
 
-            {/* Error Recovery Demo Tab */}
-            {activeTab === 2 && (
+            {/* Error Recovery Demo Tab - Development Only */}
+            {isDevelopment && activeTab === PRODUCTION_TABS.length + 2 && (
               <Grow in={true} timeout={400}>
                 <Box>
                   <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
                     Advanced Error Recovery & Circuit Breaker
                   </Typography>
+                  
+                  {/* Help Guide for Error Recovery */}
+                  <HelpGuide tabName="error-recovery" variant="inline" />
+                  
                   <ErrorBoundary fallback={<ErrorFallback component="Error Recovery" />}>
                     <ErrorRecoveryDemo />
                   </ErrorBoundary>
@@ -269,13 +362,17 @@ export default function Dashboard() {
               </Grow>
             )}
 
-            {/* Performance Optimization Demo Tab */}
-            {activeTab === 3 && (
+            {/* Performance Optimization Demo Tab - Development Only */}
+            {isDevelopment && activeTab === PRODUCTION_TABS.length + 3 && (
               <Grow in={true} timeout={400}>
                 <Box>
                   <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
                     Performance Optimization & Monitoring
                   </Typography>
+                  
+                  {/* Help Guide for Performance Optimization */}
+                  <HelpGuide tabName="performance" variant="inline" />
+                  
                   <Suspense fallback={<LoadingFallback />}>
                     <PerformanceOptimizationDemo />
                   </Suspense>
@@ -283,13 +380,17 @@ export default function Dashboard() {
               </Grow>
             )}
 
-            {/* Integration Checklist Demo Tab */}
-            {activeTab === 4 && (
+            {/* Integration Checklist Demo Tab - Development Only */}
+            {isDevelopment && activeTab === PRODUCTION_TABS.length + 4 && (
               <Grow in={true} timeout={400}>
                 <Box>
                   <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
                     Integration Health Check & Validation
                   </Typography>
+                  
+                  {/* Help Guide for Integration */}
+                  <HelpGuide tabName="integration" variant="inline" />
+                  
                   <Suspense fallback={<LoadingFallback />}>
                     <IntegrationChecklistDemo />
                   </Suspense>
@@ -298,12 +399,16 @@ export default function Dashboard() {
             )}
 
             {/* Advanced Analytics Tab */}
-            {activeTab === 5 && (
+            {activeTab === 2 && (
               <Grow in={true} timeout={400}>
                 <Box>
                   <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
                     Advanced Analytics & Insights
                   </Typography>
+                  
+                  {/* Help Guide for Advanced Analytics */}
+                  <HelpGuide tabName="advanced-analytics" variant="inline" />
+                  
                   <Suspense fallback={<LoadingFallback />}>
                     <LazyAdvancedAnalytics />
                   </Suspense>
@@ -312,44 +417,58 @@ export default function Dashboard() {
             )}
 
             {/* Portfolio Optimizer Tab */}
-                               {activeTab === 6 && (
-                     <Grow in={true} timeout={400}>
-                       <Box>
-                         <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
-                           Portfolio Optimization & Risk Management
-                         </Typography>
-                         <Suspense fallback={<LoadingFallback />}>
-                           <LazyPortfolioOptimizer />
-                         </Suspense>
-                       </Box>
-                     </Grow>
-                   )}
-                   {activeTab === 7 && (
-                     <Grow in={true} timeout={400}>
-                       <Box>
-                         <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
-                           Advanced Financial Analytics & AI Optimization
-                         </Typography>
-                         <Suspense fallback={<LoadingFallback />}>
-                           <LazyAdvancedFeatures />
-                         </Suspense>
-                       </Box>
-                     </Grow>
-                   )}
+            {activeTab === 3 && (
+              <Grow in={true} timeout={400}>
+                <Box>
+                  <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
+                    Portfolio Optimization & Risk Management
+                  </Typography>
+                  
+                  {/* Help Guide for Portfolio Optimizer */}
+                  <HelpGuide tabName="portfolio-optimizer" variant="inline" />
+                  
+                  <Suspense fallback={<LoadingFallback />}>
+                    <LazyPortfolioOptimizer />
+                  </Suspense>
+                </Box>
+              </Grow>
+            )}
 
-                   {/* Performance Dashboard Tab */}
-                   {activeTab === 8 && (
-                     <Grow in={true} timeout={400}>
-                       <Box>
-                         <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
-                           Performance Monitoring & Optimization
-                         </Typography>
-                         <Suspense fallback={<LoadingFallback />}>
-                           <LazyPerformanceDashboard />
-                         </Suspense>
-                       </Box>
-                     </Grow>
-                   )}
+            {/* Advanced Features Tab */}
+            {activeTab === 4 && (
+              <Grow in={true} timeout={400}>
+                <Box>
+                  <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
+                    Advanced Financial Analytics & AI Optimization
+                  </Typography>
+                  
+                  {/* Help Guide for Advanced Features */}
+                  <HelpGuide tabName="advanced-features" variant="inline" />
+                  
+                  <Suspense fallback={<LoadingFallback />}>
+                    <LazyAdvancedFeatures />
+                  </Suspense>
+                </Box>
+              </Grow>
+            )}
+
+            {/* Performance Dashboard Tab */}
+            {activeTab === 5 && (
+              <Grow in={true} timeout={400}>
+                <Box>
+                  <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
+                    Performance Monitoring & Optimization
+                  </Typography>
+                  
+                  {/* Help Guide for Performance Dashboard */}
+                  <HelpGuide tabName="performance-dashboard" variant="inline" />
+                  
+                  <Suspense fallback={<LoadingFallback />}>
+                    <LazyPerformanceDashboard />
+                  </Suspense>
+                </Box>
+              </Grow>
+            )}
 
 
           </Box>

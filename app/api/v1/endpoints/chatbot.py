@@ -55,7 +55,18 @@ def get_neo4j_service() -> Neo4jGraphService:
 
 def get_chatbot_agent(neo4j_service: Neo4jGraphService = Depends(get_neo4j_service)) -> ChatbotAgent:
     """Get Chatbot Agent instance"""
-    return ChatbotAgent(neo4j_service.driver)
+    try:
+        # Check if Neo4j driver is available
+        if neo4j_service and hasattr(neo4j_service, 'driver') and neo4j_service.driver:
+            logger.info("Initializing ChatbotAgent with Neo4j driver")
+            return ChatbotAgent(neo4j_service.driver)
+        else:
+            logger.warning("Neo4j driver not available, initializing ChatbotAgent without Neo4j")
+            return ChatbotAgent(neo4j_driver=None)
+    except Exception as e:
+        logger.error(f"Failed to initialize ChatbotAgent with Neo4j: {e}")
+        logger.info("Falling back to ChatbotAgent without Neo4j")
+        return ChatbotAgent(neo4j_driver=None)
 
 # Endpoints
 @router.post("/ask", response_model=ChatbotResponse, summary="Ask Financial Question")

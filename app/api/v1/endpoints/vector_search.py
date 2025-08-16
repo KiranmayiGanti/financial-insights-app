@@ -11,6 +11,20 @@ router = APIRouter()
 # Initialize Weaviate service
 weaviate_service = WeaviateService()
 
+@router.get("/")
+async def get_vector_search_root():
+    """Get vector search endpoint information"""
+    return {
+        "message": "Vector Search API Endpoint",
+        "available_routes": [
+            "/collections - Get Weaviate collections",
+            "/search/semantic - Semantic search",
+            "/search/insights/{symbol} - Search insights by symbol",
+            "/store/document - Store financial document"
+        ],
+        "example": "/api/v1/vector/collections"
+    }
+
 @router.get("/collections")
 async def get_collections(current_user: User = Depends(get_current_user)):
     """Get information about all Weaviate collections"""

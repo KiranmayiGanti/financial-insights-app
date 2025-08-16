@@ -32,6 +32,7 @@ import {
   Memory,
   Speed
 } from '@mui/icons-material';
+import HelpGuide from './HelpGuide.jsx';
 
 const LangChainChat = () => {
   const [messages, setMessages] = useState([]);
@@ -64,9 +65,22 @@ const LangChainChat = () => {
 
   const checkChatStatus = async () => {
     try {
-      const response = await fetch('/api/v1/langchain/chat/status', {
+      // Check if we're in demo mode or have a valid token
+      const token = localStorage.getItem('token');
+      if (!token || token === 'demo') {
+        // Demo mode - set mock status
+        setChatStatus({
+          status: 'demo_mode',
+          message: 'Running in demo mode with simulated responses',
+          available_features: ['AI chat', 'Financial analysis', 'Market insights']
+        });
+        return;
+      }
+
+      // Real API call - use proper base URL
+      const response = await fetch('http://localhost:8000/api/v1/langchain/chat/status', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token') || 'demo'}`,
+          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
       });
@@ -74,9 +88,22 @@ const LangChainChat = () => {
       if (response.ok) {
         const status = await response.json();
         setChatStatus(status);
+      } else {
+        // If API call fails, fall back to demo mode
+        setChatStatus({
+          status: 'demo_mode',
+          message: 'Running in demo mode with simulated responses',
+          available_features: ['AI chat', 'Financial analysis', 'Market insights']
+        });
       }
     } catch (error) {
-      console.log('Chat status check failed (expected in demo mode):', error);
+      console.log('Chat status check failed, falling back to demo mode:', error);
+      // Set demo mode status on error
+      setChatStatus({
+        status: 'demo_mode',
+        message: 'Running in demo mode with simulated responses',
+        available_features: ['AI chat', 'Financial analysis', 'Market insights']
+      });
     }
   };
 
@@ -519,6 +546,11 @@ Ask me specific questions about stocks, portfolios, or market trends. I'll use m
             />
           ))}
         </Box>
+      </Box>
+
+      {/* Help Guide */}
+      <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
+        <HelpGuide tabName="chat" variant="inline" />
       </Box>
 
       {/* Messages */}

@@ -39,3 +39,6 @@ export { default as ErrorRecoveryDemo } from './ErrorRecoveryDemo.jsx';
 export { default as PerformanceOptimizationDemo } from './PerformanceOptimizationDemo.jsx';
 export { default as IntegrationChecklistDemo } from './IntegrationChecklistDemo.jsx';
 export { default as SystemTest } from './SystemTest.jsx';
+export { default as APIStatusCard } from './APIStatusCard.jsx';
+export { default as APITestPanel } from './APITestPanel.jsx';
+export { default as RealTimeData } from './RealTimeData.jsx';

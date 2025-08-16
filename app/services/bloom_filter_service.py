@@ -449,7 +449,7 @@ class BloomFilterService:
         """Cleanup resources"""
         try:
             if self.redis_client:
-                await self.redis_client.close()
+                await self.redis_client.aclose()
                 logger.info("Bloom filter Redis connection closed")
         except Exception as e:
             logger.error(f"Failed to cleanup bloom filter service: {e}")

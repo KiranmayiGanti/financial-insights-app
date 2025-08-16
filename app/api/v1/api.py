@@ -13,7 +13,9 @@ from app.api.v1.endpoints import (
     mcp,
     analysis,
     feedback,
-    langchain_chat
+    langchain_chat,
+    websocket,
+    market_data
 )
 
 api_router = APIRouter()
@@ -31,6 +33,8 @@ api_router.include_router(feedback.router, prefix="/feedback", tags=["Feedback &
 api_router.include_router(cache.router, prefix="/cache", tags=["Caching"])
 api_router.include_router(orchestrator.router, prefix="/orchestrator", tags=["Orchestration"])
 api_router.include_router(langchain_chat.router, prefix="/langchain", tags=["LangChain Chat"])
+api_router.include_router(websocket.router, prefix="/websocket", tags=["Real-Time WebSocket"])
+api_router.include_router(market_data.router, prefix="/market-data", tags=["Unified Market Data"])
 
 @api_router.get("/status")
 async def get_api_status():
@@ -51,7 +55,9 @@ async def get_api_status():
             "/feedback - Feedback system",
             "/cache - Caching system",
             "/orchestrator - Service orchestration",
-            "/langchain - AI chat interface"
+            "/langchain - AI chat interface",
+            "/websocket - Real-time WebSocket streaming",
+            "/market-data - Unified market data from multiple APIs"
         ],
         "public_endpoints": [
             "/status - This endpoint",
@@ -61,6 +67,9 @@ async def get_api_status():
             "/cache/test - Test cache API",
             "/orchestrator/test - Test orchestrator API",
             "/mcp/test - Test MCP API",
-            "/feedback/test - Test feedback API"
+            "/feedback/test - Test feedback API",
+            "/websocket/test - Test WebSocket API",
+            "/websocket/test-page - WebSocket test page",
+            "/market-data/test - Test unified market data API"
         ]
     }

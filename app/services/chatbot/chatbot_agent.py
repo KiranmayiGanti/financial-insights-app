@@ -117,6 +117,10 @@ class ChatbotAgent:
     async def _get_neo4j_context(self, question: str) -> List[Dict[str, Any]]:
         """Get relevant context from Neo4j knowledge graph"""
         try:
+            if not self.neo4j:
+                logger.info("Neo4j not available, using fallback context")
+                return self._get_fallback_context(question)
+            
             # Detect question type and build appropriate query
             query_type = self._classify_question(question)
             
@@ -195,6 +199,10 @@ class ChatbotAgent:
     async def _execute_neo4j_query(self, query: str, parameters: Dict[str, Any]) -> List[Dict[str, Any]]:
         """Execute Neo4j query with circuit breaker protection"""
         try:
+            if not self.neo4j:
+                logger.info("Neo4j not available, returning empty result")
+                return []
+            
             # Use the execute_query method from Neo4j service
             if hasattr(self.neo4j, 'execute_query'):
                 result = await self.neo4j.execute_query(query, parameters)
@@ -208,7 +216,7 @@ class ChatbotAgent:
             
         except Exception as e:
             logger.error(f"Neo4j query failed: {e}")
-            raise
+            return []
     
     def _get_fallback_context(self, question: str) -> List[Dict[str, Any]]:
         """Provide fallback context when Neo4j is unavailable"""

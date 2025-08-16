@@ -12,27 +12,50 @@ logger = logging.getLogger(__name__)
 class WeaviateService:
     def __init__(self):
         self.client = None
+        self.is_available = False
         self._initialize_client()
     
     def _initialize_client(self):
-        """Initialize Weaviate client"""
+        """Initialize Weaviate client with graceful fallback"""
         try:
             # Use cloud connection with API key
             self.client = weaviate.connect_to_weaviate_cloud(
                 cluster_url=settings.WEAVIATE_URL,
                 auth_credentials=weaviate.classes.init.Auth.api_key(settings.WEAVIATE_API_KEY)
+                # timeout_config removed for compatibility with weaviate-client v3.x
             )
             logger.info("Weaviate cloud connection established")
             
             # Create collections if they don't exist
             self._create_collections()
+            self.is_available = True
             
         except Exception as e:
-            logger.error(f"Failed to connect to Weaviate: {e}")
-            raise
+            logger.warning(f"Weaviate connection failed, running in degraded mode: {e}")
+            self.client = None
+            self.is_available = False
+            # Don't raise - allow service to continue without Weaviate
+    
+    def _check_availability(self):
+        """Check if Weaviate is available"""
+        if not self.is_available or not self.client:
+            raise Exception("Weaviate service is not available")
+    
+    def health_check(self):
+        """Health check for Weaviate service"""
+        return {
+            "service": "Weaviate Vector Database",
+            "status": "healthy" if self.is_available else "degraded",
+            "available": self.is_available,
+            "timestamp": datetime.now().isoformat()
+        }
     
     def _create_collections(self):
         """Create Weaviate collections with selective vectorization"""
+        if not self.client:
+            logger.warning("Cannot create collections - Weaviate client not available")
+            return
+            
         try:
             # Market News Collection
             if not self.client.collections.exists("MarketNews"):
@@ -1481,6 +1504,16 @@ class WeaviateService:
     
     async def get_collection_info(self, collection_name: str) -> Dict[str, Any]:
         """Get information about a collection"""
+        if not self.is_available or not self.client:
+            return {
+                "name": collection_name,
+                "description": "Collection not available - Weaviate service is degraded",
+                "properties": [],
+                "vectorizer": "none",
+                "vector_index_config": {},
+                "status": "degraded"
+            }
+        
         try:
             collection = self.client.collections.get(collection_name)
             info = collection.config.get()
@@ -1489,11 +1522,19 @@ class WeaviateService:
                 "description": info.description,
                 "properties": [prop.name for prop in info.properties],
                 "vectorizer": info.vectorizer,
-                "vector_index_config": info.vector_index_config
+                "vector_index_config": info.vector_index_config,
+                "status": "healthy"
             }
         except Exception as e:
             logger.error(f"Failed to get collection info: {e}")
-            raise
+            return {
+                "name": collection_name,
+                "description": f"Error accessing collection: {str(e)}",
+                "properties": [],
+                "vectorizer": "none",
+                "vector_index_config": {},
+                "status": "error"
+            }
     
     async def delete_document(self, collection_name: str, document_id: str) -> bool:
         """Delete a document from a collection"""
@@ -1533,6 +1574,16 @@ class WeaviateService:
     
     async def get_collection_stats(self, collection_name: str) -> Dict[str, Any]:
         """Get statistics for a specific collection"""
+        if not self.is_available or not self.client:
+            return {
+                "collection_name": collection_name,
+                "total_objects": 0,
+                "vectorizer": "none",
+                "properties": [],
+                "status": "degraded",
+                "message": "Weaviate service is not available"
+            }
+        
         try:
             collection = self.client.collections.get(collection_name)
             

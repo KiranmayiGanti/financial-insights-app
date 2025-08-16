@@ -12,6 +12,7 @@ from app.core.database import init_db
 from app.core.security import get_current_user
 from app.models.user import User
 from app.services.bloom_filter_service import startup_bloom_filter, shutdown_bloom_filter
+from app.services.websocket_service import websocket_service
 
 # Security scheme
 security = HTTPBearer()
@@ -25,9 +26,11 @@ async def lifespan(app: FastAPI):
     # Startup
     await init_db()
     await startup_bloom_filter()
+    await websocket_service.start_data_streams()
     logger.info("Startup completed successfully")
     yield
     # Shutdown
+    await websocket_service.stop_data_streams()
     await shutdown_bloom_filter()
     logger.info("Shutdown completed successfully")
 

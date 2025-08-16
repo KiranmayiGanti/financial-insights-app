@@ -1,4 +1,4 @@
-# MCP Financial Analytics Platform - Requirements
+# Financial Analytics Platform - Requirements
 # Backend Python Dependencies
 
 # Core Framework
@@ -36,6 +36,9 @@ yfinance==0.2.28
 polygon-api-client==1.13.3
 finnhub-python==2.4.18
 newsapi-python==0.2.6
+financialmodelingprep==0.1.0
+marketstack==0.1.0
+tiingo==0.14.0
 
 # Monitoring and Observability
 prometheus-client==0.19.0
@@ -75,92 +78,109 @@ mkdocs-material==9.4.8
 # Key dependencies include:
 # - React 18 with TypeScript
 # - Material-UI (MUI) components
-# - Framer Motion for animations
-# - SWR for data fetching
-# - Nivo charts for data visualization
-# - React Virtuoso for virtualization
-# - Vercel AI SDK for chat interface
+# - Recharts for professional financial charts
+# - SWR for data fetching and caching
+# - WebSocket for real-time data streaming
+# - React hooks for state management
 
-# MCP Integration Dependencies
-# - Model Context Protocol compliance
-# - Context validation and merging
-# - Performance monitoring and optimization
-# - Error recovery and circuit breakers
-# - Integration testing and validation
-# - Storybook mocks and testing utilities
-# - Troubleshooting and debugging tools
+# AI Integration Dependencies
+# - OpenAI API integration for embeddings and LLM
+# - LangChain framework for AI agents and chatbots
+# - FinBERT for financial sentiment analysis
+# - Vector database (Weaviate) for semantic search
+# - Graph database (Neo4j) for financial relationships
+
+# Portfolio Optimization Features
+# - AI-powered portfolio optimization algorithms
+# - Risk tolerance management (1-10 scale)
+# - Investment goal configuration (growth/income/balanced/preservation)
+# - Time horizon optimization (1-3, 3-5, 5-10, 10+ years)
+# - Real-time parameter adjustment and re-optimization
+# - Professional financial charts and visualizations
+
+# Help System and User Experience
+# - Comprehensive help guides for every tab
+# - Multiple display variants (default, compact, inline)
+# - Contextual user guidance and pro tips
+# - User onboarding and feature explanations
+
+# Production Configuration
+# - Environment-aware tab management
+# - Development vs. production mode detection
+# - Smart tab filtering and visibility
+# - Production-optimized builds and configurations
 
 # Performance and Optimization
-# - Web Workers for heavy processing
-# - Intelligent caching with TTL
-# - Request batching and debouncing
-# - Memory leak detection and prevention
-# - Network monitoring and troubleshooting
+# - Real-time data streaming and updates
+# - Advanced caching strategies
+# - Memory management and leak prevention
+# - Performance monitoring and optimization
 
 # Error Handling and Recovery
-# - Circuit breaker patterns
-# - Automatic retry mechanisms
+# - Robust error boundaries
 # - Graceful degradation
-# - Global recovery coordination
-# - Comprehensive error boundaries
+# - Circuit breaker patterns
+# - Automatic recovery mechanisms
 
 # Testing and Validation
-# - Integration health checks
-# - Context validation
-# - Error boundary verification
-# - Performance monitoring
-# - Network simulation
-# - Memory leak detection
-
-# Development and Debugging
-# - Context debugging utilities
-# - Performance troubleshooting
-# - Network diagnostics
-# - Memory analysis tools
-# - Comprehensive logging
-
-# Production Features
-# - Real-time monitoring
-# - Performance metrics
-# - Error tracking
-# - Health status reporting
-# - Automated recovery
-
-# MCP Integration Patterns
-# - Context propagation
-# - Real-time updates
-# - Performance optimization
-# - Error recovery
-# - Integration validation
+# - Comprehensive test suite
+# - Portfolio optimizer functionality tests
+# - Help guide integration tests
+# - Production configuration tests
+# - Frontend build verification
 
 # Advanced Features
-# - Portfolio management
-# - Market data integration
-# - Sentiment analysis
-# - Risk assessment
-# - Financial chat interface
-# - Real-time visualization
-# - Mobile responsiveness
-# - Theme customization
+# - Portfolio management and optimization
+# - Market data integration and streaming
+# - Sentiment analysis and news feed
+# - Risk assessment and management
+# - AI-powered financial chat interface
+# - Real-time data visualization
+# - Mobile responsive design
+# - Theme customization and dark mode
 
 # Security and Reliability
-# - JWT authentication
-# - Input validation
-# - Error sanitization
-# - Rate limiting
-# - Circuit breakers
-# - Fallback mechanisms
+# - API key management and validation
+# - Input sanitization and validation
+# - Rate limiting and abuse protection
+# - Secure data transmission
+# - Fallback mechanisms and error handling
 
 # Monitoring and Observability
-# - Performance metrics
-# - Error tracking
-# - Health checks
-# - Usage analytics
-# - Performance alerts
+# - Performance metrics and tracking
+# - Error logging and monitoring
+# - Health check endpoints
+# - Usage analytics and insights
+# - Performance alerts and notifications
 
 # Deployment and DevOps
-# - Docker containerization
-# - Environment configuration
-# - Health check endpoints
-# - Monitoring integration
-# - Automated testing
+# - Vercel deployment configuration
+# - Docker containerization support
+# - Environment configuration management
+# - Health check and monitoring integration
+# - Automated testing and validation
+
+# Data Sources and Integration
+# - Polygon: Real-time and historical market data
+# - Finnhub: Financial data and news
+# - FinancialModelingPrep: Company financials and ratios
+# - MarketStack: Market data and indices
+# - NewsAPI: Financial news and sentiment
+# - Tiingo: Alternative data and research
+# - YFinance: Yahoo Finance data integration
+
+# Vector and Graph Database Features
+# - Weaviate: Vector database for semantic search and embeddings
+# - Neo4j: Graph database for financial relationships and networks
+# - Hybrid search capabilities combining vector and graph search
+# - Real-time data indexing and retrieval
+
+# Capstone Project Features
+# - Professional-grade portfolio optimization (not just demos)
+# - Interactive user experience with real-time updates
+# - AI-powered financial analysis and insights
+# - Production-ready deployment configuration
+# - Comprehensive documentation and testing
+# - Professional financial charts and visualizations
+# - Real-time market data and analytics
+# - Advanced risk management and assessment tools

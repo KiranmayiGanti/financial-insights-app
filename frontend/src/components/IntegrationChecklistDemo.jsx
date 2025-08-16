@@ -954,7 +954,7 @@ export const IntegrationChecklistDemo = () => {
       
       <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
         This demo showcases comprehensive integration health checks, validation, and monitoring 
-        for the MCP Financial Analytics Platform.
+        for the Financial Analytics Platform.
       </Typography>
 
       {/* Integration Status Overview */}

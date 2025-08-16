@@ -13,6 +13,20 @@ router = APIRouter()
 openai_service = OpenAIService()
 polygon_service = PolygonService()
 
+@router.get("/")
+async def get_ai_insights_root():
+    """Get AI insights endpoint information"""
+    return {
+        "message": "AI Insights API Endpoint",
+        "available_routes": [
+            "/financial-analysis/{symbol} - AI financial analysis",
+            "/sentiment-analysis/{symbol} - Market sentiment analysis",
+            "/risk-assessment/{symbol} - Risk assessment",
+            "/portfolio-insights - Portfolio insights"
+        ],
+        "example": "/api/v1/ai/financial-analysis/AAPL"
+    }
+
 @router.get("/financial-analysis/{symbol}")
 async def get_ai_financial_analysis(
     symbol: str,

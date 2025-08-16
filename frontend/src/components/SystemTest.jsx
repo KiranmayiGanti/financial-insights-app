@@ -697,7 +697,7 @@ export const SystemTest = () => {
       </Box>
       
       <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-        Comprehensive system testing, validation, and health monitoring for the MCP Financial Analytics Platform.
+        Comprehensive system testing, validation, and health monitoring for the Financial Analytics Platform.
       </Typography>
       
       {/* Overall Status */}
