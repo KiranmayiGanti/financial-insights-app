@@ -20,6 +20,37 @@ from app.services.caching import recommendation_service
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
+@router.get("/")
+async def get_cache_root():
+    """Get cache endpoint information"""
+    return {
+        "message": "Cache Management API Endpoint",
+        "available_routes": [
+            "/cache/stats - Get cache statistics",
+            "/cache/health - Get cache health status",
+            "/cache/invalidate/{symbol} - Invalidate cache for symbol",
+            "/cache/set - Set cache data",
+            "/cache/get/{key} - Get cached data",
+            "/cache/delete/{key} - Delete cached data",
+            "/cache/flush - Flush cache"
+        ],
+        "example": "/api/v1/cache/cache/stats"
+    }
+
+@router.get("/test")
+async def test_cache_endpoint():
+    """Public test endpoint for cache API"""
+    return {
+        "message": "Cache API is working!",
+        "status": "active",
+        "timestamp": "2025-01-01T00:00:00Z",
+        "capabilities": [
+            "Cache statistics and monitoring",
+            "Cache invalidation",
+            "TTL management",
+            "Redis integration"
+        ]
+    }
 
 # Pydantic models for request/response
 class CacheSetRequest(BaseModel):
@@ -56,20 +87,7 @@ class CacheFlushRequest(BaseModel):
     cache_type: Optional[str] = None
 
 
-# Dependency to get cache agent instance
-def get_cache_agent() -> CacheAgent:
-    """Get configured cache agent instance"""
-    redis_host = os.getenv("REDIS_HOST", "localhost")
-    redis_port = int(os.getenv("REDIS_PORT", "6379"))
-    redis_password = os.getenv("REDIS_PASSWORD")
-    max_memory = os.getenv("REDIS_MAX_MEMORY", "2gb")
-    
-    return CacheAgent(
-        redis_host=redis_host,
-        redis_port=redis_port,
-        redis_password=redis_password,
-        max_memory=max_memory
-    )
+
 
 
 @router.get("/cache/stats")

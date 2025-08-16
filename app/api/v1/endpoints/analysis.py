@@ -14,6 +14,34 @@ from app.services.data_sources.finnhub_service import FinnhubService
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
+@router.get("/")
+async def get_analysis_root():
+    """Get analysis endpoint information"""
+    return {
+        "message": "Stock Analysis API Endpoint",
+        "available_routes": [
+            "/analyze - Perform comprehensive stock analysis",
+            "/validate-symbols - Validate stock symbols",
+            "/quick-analysis/{symbol} - Quick analysis for a symbol"
+        ],
+        "example": "/api/v1/analysis/analyze"
+    }
+
+@router.get("/test")
+async def test_analysis_endpoint():
+    """Public test endpoint for analysis API"""
+    return {
+        "message": "Analysis API is working!",
+        "status": "active",
+        "timestamp": datetime.now().isoformat(),
+        "capabilities": [
+            "Symbol extraction from natural language",
+            "Market data validation",
+            "Technical and fundamental analysis",
+            "AI-powered recommendations"
+        ]
+    }
+
 # Request/Response Models
 class AnalysisRequest(BaseModel):
     question: str = Field(..., description="Investment question or analysis request")

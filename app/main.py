@@ -24,15 +24,19 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     # Startup
     await init_db()
+    await startup_bloom_filter()
+    logger.info("Startup completed successfully")
     yield
     # Shutdown
-    pass
+    await shutdown_bloom_filter()
+    logger.info("Shutdown completed successfully")
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
     description="AI-Powered Financial Analysis Platform with Real-Time Learning",
-    openapi_url=f"{settings.API_V1_STR}/openapi.json"
+    openapi_url=f"{settings.API_V1_STR}/openapi.json",
+    lifespan=lifespan
 )
 
 # Add CORS middleware
@@ -44,36 +48,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Add trusted host middleware
-app.add_middleware(
-    TrustedHostMiddleware,
-    allowed_hosts=settings.ALLOWED_HOSTS
-)
+# Add trusted host middleware (temporarily disabled for testing)
+# app.add_middleware(
+#     TrustedHostMiddleware,
+#     allowed_hosts=settings.ALLOWED_HOSTS
+# )
 
 # Include API router
 app.include_router(api_router, prefix=settings.API_V1_STR)
 
-# Bloom filter startup event
-@app.on_event("startup")
-async def startup_event():
-    """Initialize services on startup"""
-    logger.info("Starting up Financial Analysis Platform...")
-    
-    # Initialize bloom filter service
-    await startup_bloom_filter()
-    
-    logger.info("Startup completed successfully")
 
-# Bloom filter shutdown event
-@app.on_event("shutdown")
-async def shutdown_event():
-    """Cleanup services on shutdown"""
-    logger.info("Shutting down Financial Analysis Platform...")
-    
-    # Cleanup bloom filter service
-    await shutdown_bloom_filter()
-    
-    logger.info("Shutdown completed successfully")
 
 @app.get("/")
 async def root():

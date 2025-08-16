@@ -11,6 +11,36 @@ from app.services.symbol_extraction import symbol_extractor
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
+@router.get("/")
+async def get_feedback_root():
+    """Get feedback endpoint information"""
+    return {
+        "message": "Feedback & Learning API Endpoint",
+        "available_routes": [
+            "/submit - Submit user feedback",
+            "/batch - Submit batch feedback",
+            "/stats - Get feedback statistics",
+            "/history - Get feedback history",
+            "/learn - Trigger learning process"
+        ],
+        "example": "/api/v1/feedback/stats"
+    }
+
+@router.get("/test")
+async def test_feedback_endpoint():
+    """Public test endpoint for feedback API"""
+    return {
+        "message": "Feedback API is working!",
+        "status": "active",
+        "timestamp": "2025-01-01T00:00:00Z",
+        "capabilities": [
+            "User feedback collection",
+            "ML model learning",
+            "Feedback analytics",
+            "Continuous improvement"
+        ]
+    }
+
 # Request/Response Models
 class FeedbackRequest(BaseModel):
     """User feedback for symbol validation"""

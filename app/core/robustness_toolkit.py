@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional, Callable, TypeVar, Union
 from datetime import datetime, timedelta
 from dataclasses import dataclass, field
 from enum import Enum
-from pydantic import BaseModel, validator, Field
+from pydantic import BaseModel, field_validator, Field
 import prometheus_client
 from prometheus_client import Counter, Histogram, Gauge, Summary
 
@@ -212,13 +212,15 @@ class CompanyData(BaseModel):
     market_cap: Optional[float] = Field(None, ge=0)
     price: Optional[float] = Field(None, ge=0)
     
-    @validator("symbol")
+    @field_validator("symbol")
+    @classmethod
     def symbol_uppercase(cls, v):
         if not v.isupper():
             raise ValueError("Symbol must be uppercase")
         return v
     
-    @validator("name")
+    @field_validator("name")
+    @classmethod
     def name_not_empty(cls, v):
         if not v.strip():
             raise ValueError("Name cannot be empty")
@@ -236,13 +238,15 @@ class NewsArticleData(BaseModel):
     sectors: List[str] = Field(default_factory=list)
     sentiment_score: float = Field(..., ge=-1, le=1)
     
-    @validator("url")
+    @field_validator("url")
+    @classmethod
     def validate_url(cls, v):
         if v and not v.startswith(('http://', 'https://')):
             raise ValueError("URL must start with http:// or https://")
         return v
     
-    @validator("sentiment_score")
+    @field_validator("sentiment_score")
+    @classmethod
     def validate_sentiment(cls, v):
         if not -1 <= v <= 1:
             raise ValueError("Sentiment score must be between -1 and 1")
@@ -257,7 +261,8 @@ class MarketData(BaseModel):
     source: str = Field(..., min_length=1, max_length=50)
     data_type: str = Field(..., min_length=1, max_length=50)
     
-    @validator("symbol")
+    @field_validator("symbol")
+    @classmethod
     def symbol_uppercase(cls, v):
         if not v.isupper():
             raise ValueError("Symbol must be uppercase")

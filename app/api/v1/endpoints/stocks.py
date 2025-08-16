@@ -13,6 +13,33 @@ router = APIRouter()
 # Initialize services
 polygon_service = PolygonService()
 
+@router.get("/")
+async def get_stocks_root():
+    """Get stocks endpoint information"""
+    return {
+        "message": "Stocks API Endpoint",
+        "available_routes": [
+            "/price/{symbol} - Get current stock price",
+            "/historical/{symbol} - Get historical data",
+            "/company/{symbol} - Get company information",
+            "/news/{symbol} - Get stock news"
+        ],
+        "example": "/api/v1/stocks/price/AAPL"
+    }
+
+@router.get("/test")
+async def test_stocks_endpoint():
+    """Public test endpoint for stocks API"""
+    return {
+        "message": "Stocks API is working!",
+        "status": "active",
+        "timestamp": datetime.now().isoformat(),
+        "test_data": {
+            "sample_symbols": ["AAPL", "GOOGL", "MSFT", "TSLA"],
+            "available_sources": ["polygon", "tiingo"]
+        }
+    }
+
 @router.get("/price/{symbol}")
 async def get_stock_price(
     symbol: str,

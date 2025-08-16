@@ -18,6 +18,19 @@ router = APIRouter()
 # Initialize LangChain chat service
 langchain_chat = LangChainChatService()
 
+@router.get("/")
+async def get_langchain_root():
+    """Get LangChain chat endpoint information"""
+    return {
+        "message": "LangChain Chat API Endpoint",
+        "available_routes": [
+            "/chat - Chat with AI financial advisor",
+            "/chat/history - Get chat history",
+            "/chat/stream - Stream chat responses"
+        ],
+        "example": "/api/v1/langchain/chat"
+    }
+
 class ChatMessage(BaseModel):
     message: str
     user_id: Optional[str] = None

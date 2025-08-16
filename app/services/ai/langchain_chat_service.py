@@ -15,7 +15,7 @@ from langchain.chains import LLMChain, ConversationalRetrievalChain
 from langchain.tools import Tool
 from langchain.agents import initialize_agent, AgentType
 from langchain.schema import HumanMessage, AIMessage
-from langchain.callbacks import get_openai_callback
+from langchain_community.callbacks.manager import get_openai_callback
 
 from app.core.config import settings
 from app.services.ai.openai_service import OpenAIService

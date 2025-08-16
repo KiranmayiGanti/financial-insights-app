@@ -25,9 +25,42 @@ api_router.include_router(portfolios.router, prefix="/portfolios", tags=["Portfo
 api_router.include_router(screening.router, prefix="/screening", tags=["Screening"])
 api_router.include_router(vector_search.router, prefix="/vector", tags=["Vector Search"])
 api_router.include_router(ai_insights.router, prefix="/ai", tags=["AI Insights"])
-api_router.include_router(mcp.router, tags=["Model Context Protocol"])
+api_router.include_router(mcp.router, prefix="/mcp", tags=["Model Context Protocol"])
 api_router.include_router(analysis.router, prefix="/analysis", tags=["Stock Analysis"])
 api_router.include_router(feedback.router, prefix="/feedback", tags=["Feedback & Learning"])
 api_router.include_router(cache.router, prefix="/cache", tags=["Caching"])
 api_router.include_router(orchestrator.router, prefix="/orchestrator", tags=["Orchestration"])
 api_router.include_router(langchain_chat.router, prefix="/langchain", tags=["LangChain Chat"])
+
+@api_router.get("/status")
+async def get_api_status():
+    """Public endpoint to check API status and available endpoints"""
+    return {
+        "status": "active",
+        "message": "Financial Insights API v1 is running",
+        "timestamp": "2025-01-01T00:00:00Z",
+        "available_endpoints": [
+            "/auth - Authentication endpoints",
+            "/stocks - Stock data and analysis",
+            "/insights - Market insights",
+            "/portfolios - Portfolio management",
+            "/screening - Stock screening",
+            "/vector - Vector search",
+            "/ai - AI insights",
+            "/analysis - Stock analysis",
+            "/feedback - Feedback system",
+            "/cache - Caching system",
+            "/orchestrator - Service orchestration",
+            "/langchain - AI chat interface"
+        ],
+        "public_endpoints": [
+            "/status - This endpoint",
+            "/stocks/test - Test stocks API",
+            "/analysis/test - Test analysis API",
+            "/screening/test - Test screening API",
+            "/cache/test - Test cache API",
+            "/orchestrator/test - Test orchestrator API",
+            "/mcp/test - Test MCP API",
+            "/feedback/test - Test feedback API"
+        ]
+    }

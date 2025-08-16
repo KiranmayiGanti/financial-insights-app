@@ -18,6 +18,35 @@ router = APIRouter()
 polygon_service = PolygonService()
 finnhub_service = FinnhubService()
 
+@router.get("/")
+async def get_mcp_root():
+    """Get MCP endpoint information"""
+    return {
+        "message": "Model Context Protocol (MCP) API Endpoint",
+        "available_routes": [
+            "/question - Process MCP questions",
+            "/market-data/{symbol} - Get market data",
+            "/sentiment/{symbol} - Get sentiment analysis",
+            "/recommendation/{symbol} - Get investment recommendations"
+        ],
+        "example": "/api/v1/mcp/market-data/AAPL"
+    }
+
+@router.get("/test")
+async def test_mcp_endpoint():
+    """Public test endpoint for MCP API"""
+    return {
+        "message": "MCP API is working!",
+        "status": "active",
+        "timestamp": "2025-01-01T00:00:00Z",
+        "capabilities": [
+            "Model Context Protocol compliance",
+            "Market data integration",
+            "Sentiment analysis",
+            "Investment recommendations"
+        ]
+    }
+
 # Request/Response Models
 class QuestionRequest(BaseModel):
     question: str
@@ -406,7 +435,7 @@ def generate_formatted_response(question: str, recommendation: Recommendation, m
         return f"Recommendation: {recommendation.decision} | Confidence: {int(recommendation.confidence * 100)}%"
 
 # Main MCP endpoint
-@router.post("/mcp/ask")
+@router.post("/ask")
 async def ask_question(request: QuestionRequest):
     """Enhanced MCP endpoint with symbol validation and error handling"""
     try:
@@ -496,7 +525,7 @@ async def ask_question(request: QuestionRequest):
             detail="Symbol analysis service unavailable. Please try again later."
         )
 
-@router.get("/mcp/health")
+@router.get("/health")
 async def health_check():
     """Health check endpoint"""
     return {

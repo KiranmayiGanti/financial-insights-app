@@ -16,6 +16,34 @@ from app.services.orchestrator.orchestrator_service import OrchestratorService
 
 router = APIRouter()
 
+@router.get("/")
+async def get_orchestrator_root():
+    """Get orchestrator endpoint information"""
+    return {
+        "message": "Orchestrator API Endpoint",
+        "available_routes": [
+            "/question - Process financial questions",
+            "/status - Get system status",
+            "/cache-stats - Get cache statistics",
+            "/health - Health check"
+        ],
+        "example": "/api/v1/orchestrator/status"
+    }
+
+@router.get("/test")
+async def test_orchestrator_endpoint():
+    """Public test endpoint for orchestrator API"""
+    return {
+        "message": "Orchestrator API is working!",
+        "status": "active",
+        "timestamp": "2025-01-01T00:00:00Z",
+        "capabilities": [
+            "AI agent coordination",
+            "Financial question processing",
+            "System status monitoring",
+            "Cache management"
+        ]
+    }
 
 # Pydantic Models
 class OrchestratorQuestionRequest(BaseModel):

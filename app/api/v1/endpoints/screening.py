@@ -8,6 +8,36 @@ import logging
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
+@router.get("/")
+async def get_screening_root():
+    """Get screening endpoint information"""
+    return {
+        "message": "Stock Screening API Endpoint",
+        "available_routes": [
+            "/stocks - Screen stocks based on criteria",
+            "/sectors - Get available sectors",
+            "/industries - Get available industries",
+            "/saved-screens - Get user's saved screens",
+            "/save-screen - Save screening criteria"
+        ],
+        "example": "/api/v1/screening/sectors"
+    }
+
+@router.get("/test")
+async def test_screening_endpoint():
+    """Public test endpoint for screening API"""
+    return {
+        "message": "Screening API is working!",
+        "status": "active",
+        "timestamp": "2025-01-01T00:00:00Z",
+        "capabilities": [
+            "Stock screening by criteria",
+            "Sector and industry filtering",
+            "Saved screening templates",
+            "Custom screening criteria"
+        ]
+    }
+
 @router.post("/stocks", response_model=List[StockScreeningResult])
 async def screen_stocks(
     criteria: StockScreeningCriteria,
