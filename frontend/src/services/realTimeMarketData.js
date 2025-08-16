@@ -17,6 +17,16 @@ class EventEmitter {
     }
   }
 
+  removeAllListeners(event = null) {
+    if (event) {
+      // Remove all listeners for a specific event
+      this.events[event] = [];
+    } else {
+      // Remove all listeners for all events
+      this.events = {};
+    }
+  }
+
   emit(event, data) {
     if (this.events[event]) {
       this.events[event].forEach(callback => callback(data));

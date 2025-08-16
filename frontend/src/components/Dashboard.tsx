@@ -9,7 +9,6 @@ import {
   RiskProfileCard, 
   PortfolioChart,
   NewsSentimentFeed,
-  FinancialChat,
   ThemeToggle,
   SystemTest,
   ErrorRecoveryDemo,
@@ -22,6 +21,7 @@ import {
   const LazyPortfolioOptimizer = lazy(() => import('./PortfolioOptimizer.jsx'));
   const LazyAdvancedFeatures = lazy(() => import('./AdvancedFeaturesDashboard.jsx'));
   const LazyPerformanceDashboard = lazy(() => import('./PerformanceDashboard.jsx'));
+const LazyLangChainChat = lazy(() => import('./LangChainChat.jsx'));
 
 // Extend the Material-UI theme to include financial colors
 declare module '@mui/material/styles' {
@@ -230,11 +230,13 @@ export default function Dashboard() {
                   </ErrorBoundary>
                 </Grid>
 
-                {/* Chat Interface */}
+                {/* AI Financial Chat Interface */}
                 <Grid item xs={12} lg={6}>
-                  <ErrorBoundary fallback={<ErrorFallback component="Chat" />}>
+                  <ErrorBoundary fallback={<ErrorFallback component="AI Chat" />}>
                     <Paper elevation={3} sx={{ p: 1, minHeight: 400, height: 'fit-content' }}>
-                      <FinancialChat />
+                      <Suspense fallback={<LoadingFallback />}>
+                        <LazyLangChainChat />
+                      </Suspense>
                     </Paper>
                   </ErrorBoundary>
                 </Grid>
@@ -348,6 +350,8 @@ export default function Dashboard() {
                        </Box>
                      </Grow>
                    )}
+
+
           </Box>
         </Fade>
 

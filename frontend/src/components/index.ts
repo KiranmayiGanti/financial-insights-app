@@ -2,7 +2,7 @@ export { default as RiskProfileCard } from './RiskProfileCard.jsx';
 export { default as PortfolioChart } from './PortfolioChart.jsx';
 export { default as NewsSentimentFeed } from './NewsSentimentFeed.jsx';
 export { default as NewsCard } from './NewsCard.jsx';
-export { default as FinancialChat } from './FinancialChat.jsx';
+
 export { default as ThemeToggle } from './ThemeToggle.tsx';
 export { default as PriceCard } from './PriceCard.jsx';
 export { default as MarketDataGrid } from './MarketDataDemo.jsx';
@@ -34,7 +34,7 @@ export { MCPErrorProvider, useMCPError } from '../contexts/MCPErrorContext.jsx';
 export { MCPProvider, useMCPContext } from '../contexts/MCPContext.jsx';
 export { default as AdvancedPortfolioDemo } from './AdvancedPortfolioDemo.jsx';
 export { default as AdvancedSentimentDemo } from './AdvancedSentimentDemo.jsx';
-export { default as AdvancedChatDemo } from './AdvancedChatDemo.jsx';
+
 export { default as ErrorRecoveryDemo } from './ErrorRecoveryDemo.jsx';
 export { default as PerformanceOptimizationDemo } from './PerformanceOptimizationDemo.jsx';
 export { default as IntegrationChecklistDemo } from './IntegrationChecklistDemo.jsx';

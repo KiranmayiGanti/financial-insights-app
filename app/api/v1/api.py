@@ -12,7 +12,8 @@ from app.api.v1.endpoints import (
     orchestrator,
     mcp,
     analysis,
-    feedback
+    feedback,
+    langchain_chat
 )
 
 api_router = APIRouter()
@@ -29,3 +30,4 @@ api_router.include_router(analysis.router, prefix="/analysis", tags=["Stock Anal
 api_router.include_router(feedback.router, prefix="/feedback", tags=["Feedback & Learning"])
 api_router.include_router(cache.router, prefix="/cache", tags=["Caching"])
 api_router.include_router(orchestrator.router, prefix="/orchestrator", tags=["Orchestration"])
+api_router.include_router(langchain_chat.router, prefix="/langchain", tags=["LangChain Chat"])

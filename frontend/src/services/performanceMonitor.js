@@ -17,6 +17,16 @@ class EventEmitter {
     }
   }
 
+  removeAllListeners(event = null) {
+    if (event) {
+      // Remove all listeners for a specific event
+      this.events[event] = [];
+    } else {
+      // Remove all listeners for all events
+      this.events = {};
+    }
+  }
+
   emit(event, data) {
     if (this.events[event]) {
       this.events[event].forEach(callback => callback(data));
@@ -45,7 +55,10 @@ class PerformanceMonitor extends EventEmitter {
   }
 
   start() {
-    if (this.isMonitoring) return;
+    if (this.isMonitoring) {
+      console.log('⏹️ Performance monitoring already active');
+      return;
+    }
     
     this.isMonitoring = true;
     this.setupObservers();
@@ -55,60 +68,93 @@ class PerformanceMonitor extends EventEmitter {
     this.monitorMemory();
     this.monitorErrors();
     
-    console.log('🚀 Performance monitoring started');
+    console.log('🚀 Performance monitoring started successfully');
     this.emit('monitoring-started');
   }
 
   stop() {
-    if (!this.isMonitoring) return;
+    if (!this.isMonitoring) {
+      console.log('⏹️ Performance monitoring not active');
+      return;
+    }
     
     this.isMonitoring = false;
     this.cleanupObservers();
     
-    console.log('⏹️ Performance monitoring stopped');
+    console.log('⏹️ Performance monitoring stopped successfully');
     this.emit('monitoring-stopped');
   }
 
   setupObservers() {
-    // Performance Observer for navigation timing
+    // Check which entry types are supported
+    const supportedEntryTypes = [];
+    
     if ('PerformanceObserver' in window) {
+      // Test navigation timing support
       try {
-        const navigationObserver = new PerformanceObserver((list) => {
-          for (const entry of list.getEntries()) {
-            this.handleNavigationTiming(entry);
-          }
-        });
-        navigationObserver.observe({ entryTypes: ['navigation'] });
-        this.observers.set('navigation', navigationObserver);
+        const testObserver = new PerformanceObserver(() => {});
+        testObserver.observe({ entryTypes: ['navigation'] });
+        supportedEntryTypes.push('navigation');
+        testObserver.disconnect();
       } catch (error) {
-        console.warn('Navigation timing observer not supported:', error);
+        console.debug('Navigation timing observer not supported:', error);
       }
 
-      // Performance Observer for resource timing
+      // Test resource timing support
       try {
-        const resourceObserver = new PerformanceObserver((list) => {
-          for (const entry of list.getEntries()) {
-            this.handleResourceTiming(entry);
-          }
-        });
-        resourceObserver.observe({ entryTypes: ['resource'] });
-        this.observers.set('resource', resourceObserver);
+        const testObserver = new PerformanceObserver(() => {});
+        testObserver.observe({ entryTypes: ['resource'] });
+        supportedEntryTypes.push('resource');
+        testObserver.disconnect();
       } catch (error) {
-        console.warn('Resource timing observer not supported:', error);
+        console.debug('Resource timing observer not supported:', error);
       }
 
-      // Performance Observer for long tasks
+      // Test long task support
       try {
-        const longTaskObserver = new PerformanceObserver((list) => {
-          for (const entry of list.getEntries()) {
-            this.handleLongTask(entry);
-          }
-        });
-        longTaskObserver.observe({ entryTypes: ['longtask'] });
-        this.observers.set('longtask', longTaskObserver);
+        const testObserver = new PerformanceObserver(() => {});
+        testObserver.observe({ entryTypes: ['longtask'] });
+        supportedEntryTypes.push('longtask');
+        testObserver.disconnect();
       } catch (error) {
-        console.warn('Long task observer not supported:', error);
+        console.debug('Long task observer not supported:', error);
       }
+
+      // Only register observers for supported entry types
+      if (supportedEntryTypes.length === 0) {
+        console.warn('No performance entry types supported in this browser');
+        return;
+      }
+
+      console.log(`🚀 Performance monitoring initialized with supported types: ${supportedEntryTypes.join(', ')}`);
+
+      // Register observers for supported types
+      supportedEntryTypes.forEach(entryType => {
+        try {
+          const observer = new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+              switch (entryType) {
+                case 'navigation':
+                  this.handleNavigationTiming(entry);
+                  break;
+                case 'resource':
+                  this.handleResourceTiming(entry);
+                  break;
+                case 'longtask':
+                  this.handleLongTask(entry);
+                  break;
+              }
+            }
+          });
+          
+          observer.observe({ entryTypes: [entryType] });
+          this.observers.set(entryType, observer);
+        } catch (error) {
+          console.warn(`Failed to register ${entryType} observer:`, error);
+        }
+      });
+    } else {
+      console.warn('PerformanceObserver not supported in this browser');
     }
   }
 

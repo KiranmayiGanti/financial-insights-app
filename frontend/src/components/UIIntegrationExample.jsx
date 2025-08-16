@@ -26,9 +26,11 @@ import { useAnalytics } from '../hooks/useAnalytics';
 import {
   RiskProfileCard,
   PortfolioSummary,
-  MarketDataWidget,
-  FinancialChat
+  MarketDataWidget
 } from './index';
+import { lazy, Suspense } from 'react';
+
+const LazyLangChainChat = lazy(() => import('./LangChainChat.jsx'));
 
 export function UIIntegrationExample() {
   const [activeTab, setActiveTab] = useState(0);
@@ -239,10 +241,9 @@ export function UIIntegrationExample() {
           {activeTab === 4 && (
             <Grid container spacing={3}>
               <Grid item xs={12}>
-                <FinancialChat
-                  onInteraction={(action, data) => handleComponentInteraction('FinancialChat', action, data)}
-                  onFeatureUsage={(feature, properties) => handleFeatureUsage(feature, properties)}
-                />
+                <Suspense fallback={<div>Loading AI Chat...</div>}>
+                  <LazyLangChainChat />
+                </Suspense>
               </Grid>
             </Grid>
           )}
