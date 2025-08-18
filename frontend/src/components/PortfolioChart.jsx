@@ -314,8 +314,13 @@ export const PortfolioChart = ({
   const [error, setError] = useState(null);
 
   // Always use fallback data for now to ensure chart displays
+  // TODO: In production, this should come from:
+  // 1. Real portfolio API endpoint
+  // 2. User's actual portfolio data
+  // 3. Real-time market data integration
+  // 4. Database storage for user portfolios
   const finalPortfolio = {
-    total_value: 100000,
+    total_value: 250000, // More realistic portfolio value for demo
     allocations: [
       { symbol: 'AAPL', name: 'Apple Inc.', percentage: 30, current_price: 150, change_percent: 2.5, sector: 'Technology' },
       { symbol: 'MSFT', name: 'Microsoft Corp.', percentage: 25, current_price: 300, change_percent: 1.8, sector: 'Technology' },

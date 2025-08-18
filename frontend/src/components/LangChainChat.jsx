@@ -91,8 +91,12 @@ const LangChainChat = () => {
     setError(null);
 
     try {
-      // Build context from current portfolio and market data
-      const context = buildAnalysisContext();
+      // Build analysis context with portfolio data
+      const context = {
+        portfolio_value: 250000, // Demo portfolio value - in production this comes from real data
+        daily_change: 1250,
+        daily_change_percent: 0.5,
+      };
       
       // Try to get real AI response
       let aiResponse;

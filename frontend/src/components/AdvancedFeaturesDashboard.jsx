@@ -22,8 +22,9 @@ import { advancedRiskAnalytics, RISK_CONFIG } from '../services/advancedRiskAnal
 import { aiPortfolioOptimizer, OPTIMIZATION_CONFIG } from '../services/aiPortfolioOptimization';
 
 // Mock portfolio data for demonstration
+// TODO: In production, this should come from real portfolio API
 const MOCK_PORTFOLIO = {
-  total_value: 1000000,
+  total_value: 500000, // More realistic portfolio value for demo
   allocations: [
     { symbol: 'AAPL', percentage: 25, sector: 'Technology' },
     { symbol: 'MSFT', percentage: 20, sector: 'Technology' },
