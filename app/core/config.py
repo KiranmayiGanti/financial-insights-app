@@ -1,6 +1,21 @@
 from pydantic_settings import BaseSettings
 from typing import List, Optional
 import os
+from pathlib import Path
+
+# Load environment variables from .env file
+from dotenv import load_dotenv
+
+# Get the project root directory
+project_root = Path(__file__).parent.parent.parent
+env_file = project_root / ".env"
+
+# Load the .env file
+if env_file.exists():
+    load_dotenv(env_file)
+    print(f"✅ Environment loaded from: {env_file}")
+else:
+    print(f"⚠️  .env file not found at: {env_file}")
 
 class Settings(BaseSettings):
     # API Configuration
@@ -9,8 +24,21 @@ class Settings(BaseSettings):
     VERSION: str = "1.0.0"
     
     # CORS
-    ALLOWED_HOSTS: List[str] = ["localhost", "127.0.0.1", "0.0.0.0"]
-    BACKEND_CORS_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:8000", "http://localhost:5173", "http://127.0.0.1:5173"]
+    ALLOWED_HOSTS: List[str] = [
+        "localhost", 
+        "127.0.0.1", 
+        "0.0.0.0",
+        ".vercel.app",  # Allow all Vercel subdomains
+        ".vercel.com"   # Allow Vercel main domain
+    ]
+    BACKEND_CORS_ORIGINS: List[str] = [
+        "http://localhost:3000", 
+        "http://localhost:8000", 
+        "http://localhost:5173", 
+        "http://127.0.0.1:5173",
+        "https://*.vercel.app",  # Allow all Vercel subdomains
+        "https://vercel.com"     # Allow Vercel main domain
+    ]
     
     # Security
     SECRET_KEY: str = "your-secret-key-change-in-production"
@@ -79,3 +107,8 @@ if os.getenv("WEAVIATE_URL"):
     settings.WEAVIATE_URL = os.getenv("WEAVIATE_URL")
 if os.getenv("WEAVIATE_API_KEY"):
     settings.WEAVIATE_API_KEY = os.getenv("WEAVIATE_API_KEY")
+
+# Debug: Print key settings
+print(f"🔑 OpenAI API Key: {'✅ Set' if settings.OPENAI_API_KEY else '❌ Not Set'}")
+print(f"🔑 OpenAI Model: {settings.OPENAI_MODEL}")
+print(f"🔑 Debug Mode: {settings.DEBUG}")

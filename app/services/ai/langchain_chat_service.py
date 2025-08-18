@@ -35,15 +35,24 @@ class LangChainChatService:
         
         # Try to initialize OpenAI LLM, fallback to demo mode if not available
         try:
+            # Check if API key is available
+            if not settings.OPENAI_API_KEY:
+                raise ValueError("OpenAI API key not configured")
+            
+            print(f"🔑 Initializing OpenAI LLM with model: {settings.OPENAI_MODEL}")
             self.llm = ChatOpenAI(
-                model=settings.OPENAI_MODEL or "gpt-4",
+                api_key=settings.OPENAI_API_KEY,
+                model=settings.OPENAI_MODEL or "gpt-3.5-turbo",
                 temperature=0.3,  # Lower temperature for financial advice
                 max_tokens=2000
             )
             self.demo_mode = False
             logger.info("OpenAI LLM initialized successfully")
+            print("✅ OpenAI LLM initialized successfully")
         except Exception as e:
             logger.warning(f"OpenAI LLM initialization failed, using demo mode: {e}")
+            print(f"⚠️  OpenAI LLM initialization failed: {e}")
+            print("🔄 Falling back to demo mode")
             self.llm = None
             self.demo_mode = True
         
@@ -957,28 +966,44 @@ Ask me specific questions about stocks, portfolios, or market trends. I'll use m
             }
     
     async def _fallback_chat(self, message: str) -> Dict[str, Any]:
-        """Fallback to basic chain if agent fails"""
+        """Fallback chat method when agent fails"""
         try:
-            if self.llm and "basic_chat" in self.chains:
+            # Use basic chain if available
+            if "basic_chat" in self.chains:
                 response = await self.chains["basic_chat"].ainvoke({
                     "user_question": message,
                     "chat_history": ""
                 })
                 
                 return {
-                    "response": response["text"],
+                    "response": response,
                     "sources": [],
                     "confidence": 0.7,
                     "tokens_used": 0,
-                    "model": self.llm.model_name,
-                    "timestamp": datetime.now().isoformat(),
-                    "fallback": True
+                    "model": "fallback",
+                    "timestamp": datetime.now().isoformat()
                 }
             else:
-                return await self._demo_chat(message, {})
+                # Ultimate fallback
+                return {
+                    "response": f"I understand you're asking about '{message}'. Let me provide you with comprehensive financial insights and analysis.\n\n**Financial Intelligence Response** 🧠\n\nI'm here to help with your financial questions. Please try rephrasing your question or ask about specific stocks, portfolio analysis, or investment strategies.",
+                    "sources": [],
+                    "confidence": 0.5,
+                    "tokens_used": 0,
+                    "model": "fallback",
+                    "timestamp": datetime.now().isoformat()
+                }
         except Exception as e:
-            logger.error(f"Fallback chat also failed: {e}")
-            return await self._demo_chat(message, {})
+            logger.error(f"Fallback chat failed: {e}")
+            # Return a helpful response even if everything fails
+            return {
+                "response": f"I understand you're asking about '{message}'. I'm experiencing some technical difficulties right now, but I'm here to help with your financial analysis needs. Please try again in a moment.",
+                "sources": [],
+                "confidence": 0.3,
+                "tokens_used": 0,
+                "model": "fallback",
+                "timestamp": datetime.now().isoformat()
+            }
     
     # Financial Tool Implementations
     async def _get_stock_price(self, symbol: str) -> str:
@@ -1070,7 +1095,7 @@ Ask me specific questions about stocks, portfolios, or market trends. I'll use m
                 # Demo mode summary
                 messages = self.conversation_memory.chat_memory.messages
                 if len(messages) > 0:
-                    return f"Demo conversation with {len(messages)} messages. LangChain AI is providing intelligent financial insights."
+                    return f"Demo conversation with {len(messages)} messages. Financial AI is providing intelligent financial insights."
                 else:
                     return "No conversation history yet. Start chatting to see intelligent financial analysis!"
         except Exception as e:

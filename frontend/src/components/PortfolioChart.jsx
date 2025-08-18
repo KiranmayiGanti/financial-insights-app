@@ -6,19 +6,12 @@ import {
   Typography,
   Chip,
   IconButton,
-  Tooltip,
+  Tooltip as MuiTooltip,
   Alert,
   Skeleton,
   LinearProgress,
   Collapse,
-  Paper,
-  Grid,
-  FormControl,
-  Select,
-  MenuItem,
-  ToggleButton,
-  ToggleButtonGroup,
-  Divider
+  Paper
 } from '@mui/material';
 import {
   Refresh,
@@ -29,46 +22,30 @@ import {
   ExpandLess,
   PieChart,
   BarChart,
-  ShowChart,
-  Timeline,
-  DonutLarge,
-  ViewModule,
-  ViewList
+  ShowChart
 } from '@mui/icons-material';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  PieChart as RechartsPieChart,
-  Pie,
-  Cell,
-  BarChart as RechartsBarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip as RechartsTooltip,
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  AreaChart,
-  Area,
-  Legend
-} from 'recharts';
+
+import { PieChart as RechartsPieChart, Pie, Cell, BarChart as RechartsBarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
+import { useSWRConfig } from 'swr';
+
+import { usePortfolioData } from '../hooks/useMCPData';
+import { useMarketStream } from '../hooks/useMarketStream';
+import { useMCPContext } from '../contexts/MCPContext';
+import { usePerformanceOptimization } from '../hooks/usePerformanceOptimization';
+import { MCPErrorBoundary } from './MCPErrorBoundary';
 
 // Enhanced tooltip component
-const EnhancedTooltip = ({ active, payload, label, portfolio, streamData, showDetails = false }) => {
-  if (!active || !payload || !payload.length) return null;
-  
-  const data = payload[0].payload;
-  const allocation = portfolio?.allocations?.find(a => a.symbol === data.symbol || a.symbol === data.name);
-  const realTimeData = streamData?.[allocation?.symbol];
+const EnhancedTooltip = ({ datum, portfolio, streamData, showDetails = false }) => {
+  const allocation = portfolio?.allocations.find(a => a.symbol === datum.id);
+  const realTimeData = streamData?.[datum.id];
   
   if (!allocation) return null;
   
   const currentPrice = realTimeData?.price || allocation.current_price;
-  const changePercent = realTimeData?.change || allocation.change_percent || 0;
+  const changePercent = realTimeData?.change || allocation.change_percent;
   const isPositive = changePercent >= 0;
   
-  const allocationValue = (data.value * portfolio.total_value) / 100;
+  const allocationValue = (datum.value * portfolio.total_value) / 100;
   const previousValue = allocationValue / (1 + changePercent / 100);
   const valueChange = allocationValue - previousValue;
   
@@ -77,7 +54,7 @@ const EnhancedTooltip = ({ active, payload, label, portfolio, streamData, showDe
       elevation={8}
       sx={{
         p: 2,
-        minWidth: 280,
+        minWidth: 250,
         bgcolor: 'background.paper',
         border: '1px solid',
         borderColor: 'divider'
@@ -86,7 +63,7 @@ const EnhancedTooltip = ({ active, payload, label, portfolio, streamData, showDe
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
         <Typography variant="h6" component="span" sx={{ fontWeight: 'bold' }}>
-          {allocation.symbol}
+          {datum.id}
         </Typography>
         <Chip
           label={`${changePercent >= 0 ? '+' : ''}${changePercent.toFixed(2)}%`}
@@ -99,13 +76,13 @@ const EnhancedTooltip = ({ active, payload, label, portfolio, streamData, showDe
       
       {/* Company Name */}
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        {allocation.name || allocation.symbol}
+        {allocation.name}
       </Typography>
       
       {/* Allocation Info */}
       <Box sx={{ mb: 1 }}>
         <Typography variant="body2" component="div">
-          <strong>Allocation:</strong> {data.value}%
+          <strong>Allocation:</strong> {datum.value}%
         </Typography>
         <Typography variant="body2" component="div">
           <strong>Value:</strong> ${allocationValue.toLocaleString()}
@@ -115,11 +92,11 @@ const EnhancedTooltip = ({ active, payload, label, portfolio, streamData, showDe
       {/* Price Info */}
       <Box sx={{ mb: 1 }}>
         <Typography variant="body2" component="div">
-          <strong>Current Price:</strong> ${currentPrice?.toFixed(2) || 'N/A'}
+          <strong>Current Price:</strong> ${currentPrice?.toFixed(2)}
         </Typography>
         {realTimeData && (
           <Typography variant="body2" component="div">
-            <strong>Change:</strong> ${(currentPrice - allocation.previous_price)?.toFixed(2) || 'N/A'}
+            <strong>Change:</strong> ${(currentPrice - allocation.previous_price)?.toFixed(2)}
           </Typography>
         )}
       </Box>
@@ -195,13 +172,13 @@ const PortfolioSummary = ({ portfolio, streamData }) => {
   const [expanded, setExpanded] = useState(false);
   
   const summary = useMemo(() => {
-    if (!portfolio?.allocations) return null;
+    if (!portfolio) return null;
     
-    const totalValue = portfolio.total_value || 1000000; // Default fallback
+    const totalValue = portfolio.total_value;
     const totalChange = portfolio.allocations.reduce((sum, item) => {
       const realTimeData = streamData?.[item.symbol];
-      const change = realTimeData?.change || item.change_percent || 0;
-      return sum + (change * (item.percentage || 0) / 100);
+      const change = realTimeData?.change || item.change_percent;
+      return sum + (change * item.percentage / 100);
     }, 0);
     
     const totalChangePercent = (totalChange / totalValue) * 100;
@@ -216,9 +193,9 @@ const PortfolioSummary = ({ portfolio, streamData }) => {
       topPerformers: portfolio.allocations
         .map(item => ({
           ...item,
-          change: streamData?.[item.symbol]?.change || item.change_percent || 0
+          change: streamData?.[item.symbol]?.change || item.change_percent
         }))
-        .sort((a, b) => (b.change || 0) - (a.change || 0))
+        .sort((a, b) => b.change - a.change)
         .slice(0, 3)
     };
   }, [portfolio, streamData]);
@@ -262,9 +239,9 @@ const PortfolioSummary = ({ portfolio, streamData }) => {
                   {index + 1}. {item.symbol}
                 </Typography>
                 <Chip
-                  label={`${(item.change || 0) >= 0 ? '+' : ''}${(item.change || 0).toFixed(2)}%`}
+                  label={`${item.change >= 0 ? '+' : ''}${item.change.toFixed(2)}%`}
                   size="small"
-                  color={(item.change || 0) >= 0 ? 'success' : 'error'}
+                  color={item.change >= 0 ? 'success' : 'error'}
                   variant="outlined"
                 />
               </Box>
@@ -277,96 +254,44 @@ const PortfolioSummary = ({ portfolio, streamData }) => {
 };
 
 // Chart legend component
-const ChartLegend = ({ data, onItemClick, selectedItems = [], viewMode = 'chips' }) => {
-  const [expanded, setExpanded] = useState(true);
-  
-  if (viewMode === 'list') {
-    return (
-      <Card sx={{ mt: 2 }}>
-        <CardContent>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-            <Typography variant="subtitle2">Holdings</Typography>
-            <IconButton size="small" onClick={() => setExpanded(!expanded)}>
-              {expanded ? <ExpandLess /> : <ExpandMore />}
-            </IconButton>
-          </Box>
-          
-          <Collapse in={expanded}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              {data.map((item) => {
-                const isSelected = selectedItems.includes(item.symbol || item.name);
-                const change = item.change_percent || 0;
-                const isPositive = change >= 0;
-                
-                return (
-                  <Paper
-                    key={item.symbol || item.name}
-                    variant="outlined"
-                    sx={{
-                      p: 1.5,
-                      cursor: 'pointer',
-                      border: isSelected ? '2px solid' : '1px solid',
-                      borderColor: isSelected ? 'primary.main' : 'divider',
-                      bgcolor: isSelected ? 'primary.light' : 'transparent',
-                      '&:hover': {
-                        bgcolor: isSelected ? 'primary.light' : 'action.hover'
-                      }
-                    }}
-                    onClick={() => onItemClick?.(item.symbol || item.name)}
-                  >
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Box>
-                        <Typography variant="body2" fontWeight="medium">
-                          {item.symbol || item.name}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {item.percentage || item.value}% • ${((item.percentage || item.value) * 10000).toLocaleString()}
-                        </Typography>
-                      </Box>
-                      <Chip
-                        label={`${isPositive ? '+' : ''}${change.toFixed(2)}%`}
-                        size="small"
-                        color={isPositive ? "success" : "error"}
-                        variant="outlined"
-                      />
-                    </Box>
-                  </Paper>
-                );
-              })}
-            </Box>
-          </Collapse>
-        </CardContent>
-      </Card>
-    );
-  }
+const ChartLegend = ({ data, onItemClick, selectedItems = [] }) => {
+  const [expanded, setExpanded] = useState(false); // Start collapsed by default
   
   return (
-    <Card sx={{ mt: 2 }}>
-      <CardContent>
+    <Card sx={{ mt: 2, maxHeight: expanded ? 'none' : 120 }}>
+      <CardContent sx={{ p: 2 }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-          <Typography variant="subtitle2">Holdings</Typography>
+          <Typography variant="subtitle2">Holdings ({data.length})</Typography>
           <IconButton size="small" onClick={() => setExpanded(!expanded)}>
             {expanded ? <ExpandLess /> : <ExpandMore />}
           </IconButton>
         </Box>
         
         <Collapse in={expanded}>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          <Box sx={{ 
+            display: 'flex', 
+            flexWrap: 'wrap', 
+            gap: 1,
+            maxHeight: 200,
+            overflowY: 'auto'
+          }}>
             {data.map((item) => {
-              const isSelected = selectedItems.includes(item.symbol || item.name);
+              const isSelected = selectedItems.includes(item.id);
               const change = item.change_percent || 0;
               const isPositive = change >= 0;
               
               return (
                 <Chip
-                  key={item.symbol || item.name}
-                  label={`${item.symbol || item.name} (${item.percentage || item.value}%)`}
+                  key={item.id}
+                  label={`${item.id} (${item.value.toFixed(1)}%)`}
                   size="small"
                   variant={isSelected ? "filled" : "outlined"}
                   color={isPositive ? "success" : "error"}
-                  onClick={() => onItemClick?.(item.symbol || item.name)}
+                  onClick={() => onItemClick?.(item.id)}
                   sx={{
                     cursor: 'pointer',
+                    fontSize: '0.75rem',
+                    height: 24,
                     '&:hover': {
                       opacity: 0.8
                     }
@@ -376,57 +301,66 @@ const ChartLegend = ({ data, onItemClick, selectedItems = [], viewMode = 'chips'
             })}
           </Box>
         </Collapse>
+        
+        {/* Compact view when collapsed */}
+        {!expanded && (
+          <Box sx={{ 
+            display: 'flex', 
+            flexWrap: 'wrap', 
+            gap: 0.5,
+            maxHeight: 80,
+            overflowY: 'auto'
+          }}>
+            {data.slice(0, 8).map((item) => {
+              const change = item.change_percent || 0;
+              const isPositive = change >= 0;
+              
+              return (
+                <Chip
+                  key={item.id}
+                  label={`${item.id}`}
+                  size="small"
+                  variant="outlined"
+                  color={isPositive ? "success" : "error"}
+                  onClick={() => onItemClick?.(item.id)}
+                  sx={{
+                    cursor: 'pointer',
+                    fontSize: '0.7rem',
+                    height: 20,
+                    minWidth: 'auto',
+                    px: 0.5,
+                    '&:hover': {
+                      opacity: 0.8
+                    }
+                  }}
+                />
+              );
+            })}
+            {data.length > 8 && (
+              <Chip
+                label={`+${data.length - 8} more`}
+                size="small"
+                variant="outlined"
+                sx={{
+                  fontSize: '0.7rem',
+                  height: 20,
+                  minWidth: 'auto',
+                  px: 0.5
+                }}
+              />
+            )}
+          </Box>
+        )}
       </CardContent>
     </Card>
   );
 };
 
-// Chart type selector component
-const ChartTypeSelector = ({ chartType, onChartTypeChange, viewMode, onViewModeChange }) => (
-  <Box sx={{ display: 'flex', gap: 2, mb: 2, flexWrap: 'wrap' }}>
-    <FormControl size="small" sx={{ minWidth: 120 }}>
-      <Typography variant="caption" color="text.secondary" gutterBottom>
-        Chart Type
-      </Typography>
-      <Select
-        value={chartType}
-        onChange={(e) => onChartTypeChange(e.target.value)}
-        size="small"
-      >
-        <MenuItem value="pie">Pie Chart</MenuItem>
-        <MenuItem value="donut">Donut Chart</MenuItem>
-        <MenuItem value="bar">Bar Chart</MenuItem>
-        <MenuItem value="area">Area Chart</MenuItem>
-        <MenuItem value="line">Line Chart</MenuItem>
-      </Select>
-    </FormControl>
-    
-    <Box>
-      <Typography variant="caption" color="text.secondary" gutterBottom>
-        View Mode
-      </Typography>
-      <ToggleButtonGroup
-        value={viewMode}
-        exclusive
-        onChange={(e, newMode) => newMode && onViewModeChange(newMode)}
-        size="small"
-      >
-        <ToggleButton value="chips">
-          <ViewModule />
-        </ToggleButton>
-        <ToggleButton value="list">
-          <ViewList />
-        </ToggleButton>
-      </ToggleButtonGroup>
-    </Box>
-  </Box>
-);
-
 // Main PortfolioChart component
 export const PortfolioChart = ({
   showSummary = true,
   showLegend = true,
-  chartType = 'pie',
+  chartType = 'pie', // 'pie', 'donut', 'bar', 'line'
   height = 500,
   enableRealTime = true,
   enablePerformanceOptimization = true,
@@ -434,195 +368,425 @@ export const PortfolioChart = ({
   onDataUpdate = null,
   compact = false
 }) => {
+  const { mutate } = useSWRConfig();
+  const { trackPerformance } = useMCPContext();
+  
+  // Performance optimization
+  const performance = usePerformanceOptimization({
+    enableBatching: enablePerformanceOptimization,
+    enablePreloading: enablePerformanceOptimization,
+    onBatchComplete: (batchInfo) => {
+      // Analytics tracking removed for compatibility
+    }
+  });
+  
+  // Portfolio data
+  const { data: portfolio, error, isLoading, mutate: refreshPortfolio } = usePortfolioData({
+    detailed: true,
+    include_benchmarks: true,
+    include_sectors: true
+  });
+  
+  // Real-time market data stream
+  const { data: streamData, isConnected: isStreamConnected } = useMarketStream(
+    portfolio?.allocations?.map(item => item.symbol) || [],
+    {
+      autoConnect: enableRealTime,
+      enableHeartbeat: true,
+      reconnectAttempts: 5
+    }
+  );
+  
+  // Chart type state
   const [currentChartType, setCurrentChartType] = useState(chartType);
-  const [viewMode, setViewMode] = useState('chips');
   const [selectedItems, setSelectedItems] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   
-  // Mock data for demonstration - replace with real data
-  const mockPortfolio = useMemo(() => ({
-    total_value: 1250000,
-    allocations: [
-      { symbol: 'AAPL', name: 'Apple Inc.', percentage: 25, current_price: 175.50, change_percent: 2.5, sector: 'Technology' },
-      { symbol: 'MSFT', name: 'Microsoft Corp.', percentage: 20, current_price: 380.25, change_percent: 1.8, sector: 'Technology' },
-      { symbol: 'GOOGL', name: 'Alphabet Inc.', percentage: 15, current_price: 140.75, change_percent: -0.5, sector: 'Technology' },
-      { symbol: 'AMZN', name: 'Amazon.com Inc.', percentage: 12, current_price: 145.30, change_percent: 3.2, sector: 'Consumer' },
-      { symbol: 'TSLA', name: 'Tesla Inc.', percentage: 10, current_price: 245.80, change_percent: -1.2, sector: 'Automotive' },
-      { symbol: 'NVDA', name: 'NVIDIA Corp.', percentage: 8, current_price: 485.90, change_percent: 5.8, sector: 'Technology' },
-      { symbol: 'CASH', name: 'Cash & Equivalents', percentage: 10, current_price: 1.00, change_percent: 0.0, sector: 'Cash' }
-    ]
-  }), []);
+  // Real-time data reconciliation
+  useEffect(() => {
+    if (streamData && portfolio && enableRealTime) {
+      const startTime = performance.now();
+      
+      try {
+        const updated = portfolio.allocations.map(item => {
+          const realTimeData = streamData[item.symbol];
+          if (realTimeData) {
+            return {
+              ...item,
+              current_price: realTimeData.price || item.current_price,
+              change_percent: realTimeData.change || item.change_percent,
+              volume: realTimeData.volume || item.volume,
+              last_updated: new Date().toISOString()
+            };
+          }
+          return item;
+        });
+        
+        // Update SWR cache without revalidation
+        mutate('/mcp/portfolio', { ...portfolio, allocations: updated }, false);
+        
+        // Track performance
+        const duration = performance.now() - startTime;
+        trackPerformance('portfolio_realtime_update', duration, 'success');
+        
+        // Call custom update handler
+        onDataUpdate?.(updated, streamData, {
+          type: 'realtime_update',
+          duration,
+          symbolCount: Object.keys(streamData).length
+        });
+        
+        // Analytics tracking removed for compatibility
+        
+      } catch (error) {
+        const duration = performance.now() - startTime;
+        trackPerformance('portfolio_realtime_update', duration, 'error');
+        
+        // Analytics tracking removed for compatibility
+      }
+    }
+  }, [streamData, portfolio, enableRealTime, mutate, trackPerformance, onDataUpdate, analytics]);
   
-  const chartData = useMemo(() => {
-    return mockPortfolio.allocations.map(item => ({
-      name: item.symbol,
-      value: item.percentage,
-      symbol: item.symbol,
-      change_percent: item.change_percent,
-      sector: item.sector
-    }));
-  }, [mockPortfolio]);
+  // Preload related data when portfolio loads
+  useEffect(() => {
+    if (portfolio && enablePerformanceOptimization) {
+      const symbols = portfolio.allocations.map(item => item.symbol);
+      
+      // Preload market data, news, and sentiment for portfolio symbols
+      performance.preloadData([
+        '/market/data',
+        '/market/news',
+        '/sentiment/overview'
+      ], { symbols });
+    }
+  }, [portfolio, enablePerformanceOptimization, performance]);
   
-  const colors = ['#2196F3', '#4CAF50', '#FF9800', '#9C27B0', '#F44336', '#00BCD4', '#795548'];
-  
+  // Handle item selection
   const handleItemClick = useCallback((symbol) => {
-    setSelectedItems(prev => 
-      prev.includes(symbol) 
-        ? prev.filter(item => item !== symbol)
-        : [...prev, symbol]
-    );
+    setSelectedItems(prev => {
+      if (prev.includes(symbol)) {
+        return prev.filter(s => s !== symbol);
+      } else {
+        return [...prev, symbol];
+      }
+    });
+    
     onItemClick?.(symbol);
+    
+    // Analytics tracking removed for compatibility
   }, [onItemClick]);
   
+  // Get dynamic colors based on performance
+  const getColor = useCallback((symbol) => {
+    const allocation = portfolio?.allocations.find(a => a.symbol === symbol);
+    if (!allocation) return '#8884d8';
+    
+    const change = streamData?.[symbol]?.change || allocation.change_percent;
+    
+    if (change >= 5) return '#4caf50';      // Strong positive
+    if (change >= 0) return '#8bc34a';      // Positive
+    if (change >= -5) return '#ff9800';     // Slight negative
+    return '#f44336';                       // Strong negative
+  }, [portfolio, streamData]);
+  
+  // Transform data for different chart types
+  const chartData = useMemo(() => {
+    if (!portfolio?.allocations) return [];
+    
+    return portfolio.allocations.map(item => ({
+      id: item.symbol,
+      label: item.name,
+      value: item.percentage,
+      color: getColor(item.symbol),
+      change_percent: streamData?.[item.symbol]?.change || item.change_percent,
+      current_price: streamData?.[item.symbol]?.price || item.current_price,
+      sector: item.sector,
+      allocation_value: (item.percentage * portfolio.total_value) / 100
+    }));
+  }, [portfolio, streamData, getColor]);
+  
+  // Render chart based on type
   const renderChart = () => {
-    const commonProps = {
-      data: chartData,
-      height: height - 100,
-      margin: { top: 20, right: 20, bottom: 20, left: 20 }
-    };
+    const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D', '#FFC658', '#FF6B6B'];
+    
+    // Dynamic height based on chart type - pie/donut charts don't need to be as tall
+    const chartHeight = currentChartType === 'pie' || currentChartType === 'donut' ? 300 : 400;
     
     switch (currentChartType) {
-      case 'pie':
-        return (
-          <ResponsiveContainer width="100%" height={height - 100}>
-            <RechartsPieChart>
-              <Pie
-                data={chartData}
-                cx="50%"
-                cy="50%"
-                outerRadius={80}
-                fill="#8884d8"
-                dataKey="value"
-                label={({ name, value }) => `${name}: ${value}%`}
-                labelLine={false}
-              >
-                {chartData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
-                ))}
-              </Pie>
-              <RechartsTooltip content={<EnhancedTooltip portfolio={mockPortfolio} />} />
-            </RechartsPieChart>
-          </ResponsiveContainer>
-        );
-        
-      case 'donut':
-        return (
-          <ResponsiveContainer width="100%" height={height - 100}>
-            <RechartsPieChart>
-              <Pie
-                data={chartData}
-                cx="50%"
-                cy="50%"
-                innerRadius={60}
-                outerRadius={80}
-                fill="#8884d8"
-                dataKey="value"
-                label={({ name, value }) => `${name}: ${value}%`}
-                labelLine={false}
-              >
-                {chartData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
-                ))}
-              </Pie>
-              <RechartsTooltip content={<EnhancedTooltip portfolio={mockPortfolio} />} />
-            </RechartsPieChart>
-          </ResponsiveContainer>
-        );
-        
       case 'bar':
         return (
-          <ResponsiveContainer width="100%" height={height - 100}>
-            <RechartsBarChart data={chartData}>
+          <ResponsiveContainer width="100%" height={chartHeight}>
+            <RechartsBarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
+              <XAxis dataKey="id" />
               <YAxis />
-              <RechartsTooltip content={<EnhancedTooltip portfolio={mockPortfolio} />} />
-              <Bar dataKey="value" fill="#8884d8">
-                {chartData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
-                ))}
-              </Bar>
+              <Tooltip content={({ payload }) => {
+                if (payload && payload.length > 0) {
+                  const data = payload[0].payload;
+                  return (
+                    <EnhancedTooltip
+                      datum={{ id: data.id, value: data.value }}
+                      portfolio={portfolio}
+                      streamData={streamData}
+                      showDetails={showDetails}
+                    />
+                  );
+                }
+                return null;
+              }} />
+              <Legend />
+              <Bar dataKey="value" fill="#8884d8" />
             </RechartsBarChart>
-          </ResponsiveContainer>
-        );
-        
-      case 'area':
-        return (
-          <ResponsiveContainer width="100%" height={height - 100}>
-            <AreaChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
-              <YAxis />
-              <RechartsTooltip content={<EnhancedTooltip portfolio={mockPortfolio} />} />
-              <Area type="monotone" dataKey="value" stroke="#8884d8" fill="#8884d8" />
-            </AreaChart>
           </ResponsiveContainer>
         );
         
       case 'line':
         return (
-          <ResponsiveContainer width="100%" height={height - 100}>
-            <LineChart data={chartData}>
+          <ResponsiveContainer width="100%" height={chartHeight}>
+            <LineChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
+              <XAxis dataKey="id" />
               <YAxis />
-              <RechartsTooltip content={<EnhancedTooltip portfolio={mockPortfolio} />} />
+              <Tooltip content={({ payload }) => {
+                if (payload && payload.length > 0) {
+                  const data = payload[0].payload;
+                  return (
+                    <EnhancedTooltip
+                      datum={{ id: data.id, value: data.value }}
+                      portfolio={portfolio}
+                      streamData={streamData}
+                      showDetails={showDetails}
+                    />
+                  );
+                }
+                return null;
+              }} />
+              <Legend />
               <Line type="monotone" dataKey="value" stroke="#8884d8" strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
         );
         
-      default:
-        return <div>Unsupported chart type</div>;
+      default: // pie and donut
+        return (
+          <ResponsiveContainer width="100%" height={chartHeight}>
+            <PieChart>
+              <Pie
+                data={chartData}
+                cx="50%"
+                cy="50%"
+                labelLine={false}
+                label={({ name, percent, cx, cy, midAngle, innerRadius, outerRadius }) => {
+                  const RADIAN = Math.PI / 180;
+                  const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+                  const x = cx + radius * Math.cos(-midAngle * RADIAN);
+                  const y = cy + radius * Math.sin(-midAngle * RADIAN);
+                  
+                  // Only show labels for segments with >5% allocation to prevent clutter
+                  if (percent < 0.05) return null;
+                  
+                  return (
+                    <text 
+                      x={x} 
+                      y={y} 
+                      fill="white" 
+                      textAnchor={x > cx ? 'start' : 'end'} 
+                      dominantBaseline="central"
+                      fontSize="12"
+                      fontWeight="bold"
+                    >
+                      {`${(percent * 100).toFixed(0)}%`}
+                    </text>
+                  );
+                }}
+                outerRadius={currentChartType === 'donut' ? 80 : 100}
+                innerRadius={currentChartType === 'donut' ? 40 : 0}
+                fill="#8884d8"
+                dataKey="value"
+              >
+                {chartData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip content={({ payload }) => {
+                if (payload && payload.length > 0) {
+                  const data = payload[0].payload;
+                  return (
+                    <EnhancedTooltip
+                      datum={{ id: data.id, value: data.value }}
+                      portfolio={portfolio}
+                      streamData={streamData}
+                      showDetails={showDetails}
+                    />
+                  );
+                }
+                return null;
+              }} />
+            </PieChart>
+          </ResponsiveContainer>
+        );
     }
   };
   
+  // Handle refresh
+  const handleRefresh = useCallback(async () => {
+    try {
+      await refreshPortfolio();
+      // Analytics tracking removed for compatibility
+    } catch (error) {
+      // Analytics tracking removed for compatibility
+    }
+  }, [refreshPortfolio]);
+  
+  // Loading state
+  if (isLoading) {
+    return <LoadingSkeleton />;
+  }
+  
+  // Error state
+  if (error) {
+    return (
+      <ErrorFallback 
+        error={error} 
+        onRetry={handleRefresh}
+      />
+    );
+  }
+  
+  // No data state
+  if (!portfolio || !portfolio.allocations) {
+    return (
+      <Alert severity="info" sx={{ m: 2 }}>
+        No portfolio data available
+      </Alert>
+    );
+  }
+  
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-    >
-      <Card sx={{ height: '100%' }}>
-        <CardContent>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <PieChart color="primary" />
-              <Typography variant="h6">Portfolio Allocation</Typography>
+    <MCPErrorBoundary agent="PortfolioChart">
+      <div style={{ height: '100%', overflow: 'hidden' }}>
+        <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+          <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', p: 2 }}>
+            {/* Header */}
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexShrink: 0 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PieChart color="primary" />
+                <Typography variant="h6">Portfolio Allocation</Typography>
+                {isStreamConnected && (
+                  <Chip
+                    label="Live"
+                    size="small"
+                    color="success"
+                    variant="outlined"
+                    icon={<TrendingUp />}
+                  />
+                )}
+              </Box>
+              
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                {/* Chart type selector */}
+                <MuiTooltip title="Chart Type">
+                  <IconButton
+                    size="small"
+                    onClick={() => {
+                      const types = ['pie', 'donut', 'bar', 'line'];
+                      const currentIndex = types.indexOf(currentChartType);
+                      const nextType = types[(currentIndex + 1) % types.length];
+                      setCurrentChartType(nextType);
+                      // Analytics tracking removed for compatibility
+                    }}
+                  >
+                    {currentChartType === 'pie' && <PieChart />}
+                    {currentChartType === 'donut' && <PieChart />}
+                    {currentChartType === 'bar' && <BarChart />}
+                    {currentChartType === 'line' && <ShowChart />}
+                  </IconButton>
+                </MuiTooltip>
+                
+                {/* Details toggle */}
+                <MuiTooltip title="Toggle Details">
+                  <IconButton
+                    size="small"
+                    onClick={() => setShowDetails(!showDetails)}
+                  >
+                    <Info />
+                  </IconButton>
+                </MuiTooltip>
+                
+                {/* Refresh button */}
+                <MuiTooltip title="Refresh Data">
+                  <IconButton
+                    size="small"
+                    onClick={handleRefresh}
+                    disabled={isLoading}
+                  >
+                    <Refresh />
+                  </IconButton>
+                </MuiTooltip>
+              </Box>
             </Box>
-            <IconButton size="small" onClick={() => setIsLoading(!isLoading)}>
-              <Refresh />
-            </IconButton>
-          </Box>
-          
-          {/* Chart Type Selector */}
-          <ChartTypeSelector
-            chartType={currentChartType}
-            onChartTypeChange={setCurrentChartType}
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
-          />
-          
-          {/* Portfolio Summary */}
-          {showSummary && <PortfolioSummary portfolio={mockPortfolio} />}
-          
-          {/* Chart */}
-          <Box sx={{ height: height - 100, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-            {isLoading ? <LoadingSkeleton /> : renderChart()}
-          </Box>
-          
-          {/* Chart Legend */}
-          {showLegend && (
-            <ChartLegend
-              data={mockPortfolio.allocations}
-              onItemClick={handleItemClick}
-              selectedItems={selectedItems}
-              viewMode={viewMode}
-            />
-          )}
-        </CardContent>
-      </Card>
-    </motion.div>
+            
+            {/* Portfolio Summary */}
+            {showSummary && !compact && (
+              <Box sx={{ flexShrink: 0 }}>
+                <PortfolioSummary 
+                  portfolio={portfolio} 
+                  streamData={streamData} 
+                />
+              </Box>
+            )}
+            
+            {/* Chart */}
+            <Box sx={{ 
+              flex: 1,
+              minHeight: 300,
+              maxHeight: 500,
+              position: 'relative',
+              overflow: 'hidden',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}>
+              {renderChart()}
+              
+              {/* Performance optimization status */}
+              {enablePerformanceOptimization && (
+                <Box sx={{ position: 'absolute', top: 8, right: 8 }}>
+                  <Chip
+                    label={`Queue: ${performance.getQueueStatus().requestQueue.totalPending}`}
+                    size="small"
+                    variant="outlined"
+                    color="primary"
+                  />
+                </Box>
+              )}
+            </Box>
+            
+            {/* Chart Legend */}
+            {showLegend && !compact && (
+              <Box sx={{ flexShrink: 0 }}>
+                <ChartLegend
+                  data={chartData}
+                  onItemClick={handleItemClick}
+                  selectedItems={selectedItems}
+                />
+              </Box>
+            )}
+            
+            {/* Performance metrics (development only) */}
+            {process.env.NODE_ENV === 'development' && (
+              <Box sx={{ mt: 2, p: 1, bgcolor: 'grey.100', borderRadius: 1, flexShrink: 0 }}>
+                <Typography variant="caption" color="text.secondary">
+                  Performance: {performance.getPerformanceMetrics().averageResponseTime.toFixed(0)}ms | 
+                  Cache Hit Rate: {performance.getPerformanceMetrics().cacheHitRate.toFixed(1)}% | 
+                  Real-time: {isStreamConnected ? 'Connected' : 'Disconnected'}
+                </Typography>
+              </Box>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </MCPErrorBoundary>
   );
 };
 

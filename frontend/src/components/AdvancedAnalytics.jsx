@@ -33,7 +33,7 @@ import {
   TrendingFlat,
   Analytics,
   BarChart,
-  PieChart,
+  PieChart as PieChartIcon,
   Timeline,
   Refresh,
   PlayArrow,
@@ -52,7 +52,6 @@ import {
   VisibilityOff,
   AutoGraph,
   ShowChart,
-  PieChart as PieChartIcon,
   Timeline as TimelineIcon,
   Speed,
   Memory,
@@ -83,6 +82,11 @@ import {
   Help
 } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, 
+  ResponsiveContainer, PieChart, Pie, Cell, 
+  BarChart as RechartsBarChart, Bar, AreaChart, Area 
+} from 'recharts';
 
 // Mock data for demonstration
 const MOCK_DATA = {
@@ -98,55 +102,64 @@ const MOCK_DATA = {
       { date: '2024-08', value: 125000, change: 5.9 }
     ],
     allocation: [
-      { asset: 'Stocks', percentage: 45, value: 56250, color: '#2196F3' },
-      { asset: 'Bonds', percentage: 25, value: 31250, color: '#4CAF50' },
-      { asset: 'ETFs', percentage: 20, value: 25000, color: '#FF9800' },
-      { asset: 'Cash', percentage: 10, value: 12500, color: '#9C27B0' }
-    ],
-    sectors: [
-      { sector: 'Technology', weight: 35, performance: 12.5, momentum: 'bullish' },
-      { sector: 'Healthcare', weight: 20, performance: 8.2, momentum: 'neutral' },
-      { sector: 'Financial', weight: 18, performance: 5.8, momentum: 'bullish' },
-      { sector: 'Energy', weight: 12, performance: -2.1, momentum: 'bearish' },
-      { sector: 'Consumer', weight: 15, performance: 6.3, momentum: 'neutral' }
-    ]
-  },
-  market: {
-    indices: [
-      { name: 'S&P 500', value: 4567.89, change: 12.34, changePercent: 0.27, trend: 'up' },
-      { name: 'NASDAQ', value: 14234.56, change: 45.67, changePercent: 0.32, trend: 'up' },
-      { name: 'DOW', value: 34567.89, change: 89.12, changePercent: 0.26, trend: 'up' },
-      { name: 'Russell 2000', value: 1890.45, change: -5.67, changePercent: -0.30, trend: 'down' }
-    ],
-    volatility: [
-      { date: '2024-01', vix: 18.5, realized: 15.2 },
-      { date: '2024-02', vix: 22.1, realized: 19.8 },
-      { date: '2024-03', vix: 25.8, realized: 23.4 },
-      { date: '2024-04', vix: 19.2, realized: 17.6 },
-      { date: '2024-05', vix: 16.8, realized: 14.9 },
-      { date: '2024-06', vix: 21.4, realized: 19.2 },
-      { date: '2024-07', vix: 24.6, realized: 22.1 },
-      { date: '2024-08', vix: 18.9, realized: 16.8 }
+      { name: 'Technology', value: 45, color: '#8884d8' },
+      { name: 'Healthcare', value: 25, color: '#82ca9d' },
+      { name: 'Financial', value: 20, color: '#ffc658' },
+      { name: 'Consumer', value: 10, color: '#ff7300' }
     ]
   },
   analytics: {
-    riskMetrics: {
-      sharpeRatio: 1.85,
-      sortinoRatio: 2.12,
-      maxDrawdown: -8.5,
-      volatility: 12.3,
-      beta: 0.95,
-      alpha: 2.8
-    },
     performanceMetrics: {
       totalReturn: 25.0,
-      annualizedReturn: 8.2,
-      monthlyReturn: 0.68,
-      dailyReturn: 0.023,
+      annualizedReturn: 12.5,
       winRate: 0.68,
-      profitFactor: 1.85
+      sharpeRatio: 1.2,
+      sortinoRatio: 1.8,
+      volatility: 15.2
+    },
+    riskMetrics: {
+      maxDrawdown: -8.5,
+      sharpeRatio: 1.2,
+      sortinoRatio: 1.8,
+      volatility: 15.2,
+      beta: 1.1,
+      alpha: 2.3
     }
   }
+};
+
+// Chart data for different chart types
+const CHART_DATA = {
+  performance: [
+    { date: 'Jan', value: 100000, change: 0, volume: 1000 },
+    { date: 'Feb', value: 105000, change: 5.0, volume: 1200 },
+    { date: 'Mar', value: 112000, change: 6.7, volume: 1100 },
+    { date: 'Apr', value: 108000, change: -3.6, volume: 900 },
+    { date: 'May', value: 115000, change: 6.5, volume: 1300 },
+    { date: 'Jun', value: 122000, change: 6.1, volume: 1400 },
+    { date: 'Jul', value: 118000, change: -3.3, volume: 800 },
+    { date: 'Aug', value: 125000, change: 5.9, volume: 1500 }
+  ],
+  allocation: [
+    { name: 'Technology', value: 45, color: '#8884d8' },
+    { name: 'Healthcare', value: 25, color: '#82ca9d' },
+    { name: 'Financial', value: 20, color: '#ffc658' },
+    { name: 'Consumer', value: 10, color: '#ff7300' }
+  ],
+  market: [
+    { index: 'S&P 500', value: 4850, change: 2.1, volume: 2500000 },
+    { index: 'NASDAQ', value: 15200, change: 3.2, volume: 1800000 },
+    { index: 'DOW', value: 38500, change: 1.8, volume: 3200000 },
+    { index: 'Russell', value: 2100, change: 2.5, volume: 900000 }
+  ],
+  sectors: [
+    { sector: 'Technology', performance: 8.5, weight: 25, momentum: 0.8 },
+    { sector: 'Healthcare', performance: 4.2, weight: 15, momentum: 0.6 },
+    { sector: 'Financial', performance: 2.8, weight: 20, momentum: 0.4 },
+    { sector: 'Consumer', performance: 6.1, weight: 18, momentum: 0.7 },
+    { sector: 'Energy', performance: -1.2, weight: 12, momentum: -0.3 },
+    { sector: 'Materials', performance: 3.4, weight: 10, momentum: 0.5 }
+  ]
 };
 
 // Chart configuration
@@ -173,7 +186,7 @@ const CHART_CONFIG = {
 };
 
 // Performance metrics component
-const PerformanceMetrics = ({ data }) => {
+const PerformanceMetrics = ({ data, chartType }) => {
   const [expanded, setExpanded] = useState(false);
   
   // Safety check for data structure
@@ -273,34 +286,66 @@ const PerformanceMetrics = ({ data }) => {
                   <strong>Volatility:</strong> {riskMetrics.volatility?.toFixed(1) || 'N/A'}%
                 </Typography>
               </Grid>
-              
-              <Grid item xs={6} sm={4}>
-                <Typography variant="body2" gutterBottom>
-                  <strong>Beta:</strong> {riskMetrics.beta?.toFixed(2) || 'N/A'}
-                </Typography>
-              </Grid>
-              
-              <Grid item xs={6} sm={4}>
-                <Typography variant="body2" gutterBottom>
-                  <strong>Alpha:</strong> {riskMetrics.alpha?.toFixed(1) || 'N/A'}%
-                </Typography>
-              </Grid>
-              
-              <Grid item xs={6} sm={4}>
-                <Typography variant="body2" gutterBottom>
-                  <strong>Profit Factor:</strong> {metrics.profitFactor?.toFixed(2) || 'N/A'}
-                </Typography>
-              </Grid>
             </Grid>
           </Box>
         </Collapse>
+
+        {/* Chart Visualization */}
+        <Box sx={{ mt: 3, height: 300 }}>
+          <Typography variant="subtitle1" gutterBottom align="center">
+            Portfolio Performance - {chartType.charAt(0).toUpperCase() + chartType.slice(1)} View
+          </Typography>
+          
+          <ResponsiveContainer width="100%" height="100%">
+            {chartType === 'line' && (
+              <LineChart data={CHART_DATA.performance}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="date" />
+                <YAxis />
+                <RechartsTooltip />
+                <Line type="monotone" dataKey="value" stroke="#8884d8" strokeWidth={2} />
+              </LineChart>
+            )}
+            
+            {chartType === 'bar' && (
+              <RechartsBarChart data={CHART_DATA.performance}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="date" />
+                <YAxis />
+                <RechartsTooltip />
+                <Bar dataKey="value" fill="#82ca9d" />
+              </RechartsBarChart>
+            )}
+            
+            {chartType === 'candlestick' && (
+              <LineChart data={CHART_DATA.performance}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="date" />
+                <YAxis />
+                <RechartsTooltip />
+                <Line type="monotone" dataKey="value" stroke="#ffc658" strokeWidth={3} />
+                <Area dataKey="volume" fill="#ff7300" fillOpacity={0.3} />
+              </LineChart>
+            )}
+            
+            {chartType === 'pie' && (
+              <PieChart>
+                <RechartsTooltip />
+                {CHART_DATA.allocation.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={entry.color} />
+                ))}
+                <Pie data={CHART_DATA.allocation} dataKey="value" nameKey="name" />
+              </PieChart>
+            )}
+          </ResponsiveContainer>
+        </Box>
       </CardContent>
     </Card>
   );
 };
 
-// Portfolio allocation chart component
-const PortfolioAllocation = ({ data }) => {
+// Portfolio allocation component
+const PortfolioAllocation = ({ data, chartType }) => {
   const [selectedAsset, setSelectedAsset] = useState(null);
   
   // Safety check for data structure
@@ -328,10 +373,52 @@ const PortfolioAllocation = ({ data }) => {
         
         <Grid container spacing={2}>
           <Grid item xs={12} md={6}>
-            <Box sx={{ height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Typography variant="h4" color="text.secondary">
-                📊 Chart Placeholder
+            <Box sx={{ height: 300 }}>
+              <Typography variant="subtitle1" gutterBottom align="center">
+                Allocation - {chartType.charAt(0).toUpperCase() + chartType.slice(1)} View
               </Typography>
+              
+              <ResponsiveContainer width="100%" height="100%">
+                            {chartType === 'pie' && (
+              <PieChart>
+                <RechartsTooltip />
+                {data.portfolio.allocation.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={entry.color} />
+                ))}
+                <Pie data={data.portfolio.allocation} dataKey="value" nameKey="name" />
+              </PieChart>
+            )}
+                
+                {chartType === 'bar' && (
+                  <RechartsBarChart data={data.portfolio.allocation}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <RechartsTooltip />
+                    <Bar dataKey="value" fill="#8884d8" />
+                  </RechartsBarChart>
+                )}
+                
+                {chartType === 'line' && (
+                  <LineChart data={data.portfolio.allocation}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <RechartsTooltip />
+                    <Line type="monotone" dataKey="value" stroke="#82ca9d" strokeWidth={2} />
+                  </LineChart>
+                )}
+                
+                {chartType === 'candlestick' && (
+                  <RechartsBarChart data={data.portfolio.allocation}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <RechartsTooltip />
+                    <Bar dataKey="value" fill="#ffc658" />
+                  </RechartsBarChart>
+                )}
+              </ResponsiveContainer>
             </Box>
           </Grid>
           
@@ -339,7 +426,7 @@ const PortfolioAllocation = ({ data }) => {
             <List dense>
               {data.portfolio.allocation.map((asset, index) => (
                 <ListItem 
-                  key={asset.asset}
+                  key={asset.name}
                   button
                   onClick={() => setSelectedAsset(selectedAsset === asset ? null : asset)}
                   sx={{ 
@@ -359,11 +446,11 @@ const PortfolioAllocation = ({ data }) => {
                     />
                   </ListItemIcon>
                   <ListItemText
-                    primary={asset.asset || 'Unknown Asset'}
-                    secondary={`${asset.percentage || 0}% • $${(asset.value || 0).toLocaleString()}`}
+                    primary={asset.name || 'Unknown Asset'}
+                    secondary={`${asset.value || 0}%`}
                   />
                   <Chip 
-                    label={`${(((asset.value || 0) / totalValue) * 100).toFixed(1)}%`}
+                    label={`${(asset.value || 0)}%`}
                     size="small"
                     variant="outlined"
                   />
@@ -376,8 +463,7 @@ const PortfolioAllocation = ({ data }) => {
         {selectedAsset && (
           <Alert severity="info" sx={{ mt: 2 }}>
             <Typography variant="body2">
-              <strong>{selectedAsset.asset}:</strong> {selectedAsset.percentage}% of portfolio, 
-              valued at ${selectedAsset.value.toLocaleString()}
+              <strong>{selectedAsset.name}:</strong> {selectedAsset.value}% of portfolio
             </Typography>
           </Alert>
         )}
@@ -387,9 +473,9 @@ const PortfolioAllocation = ({ data }) => {
 };
 
 // Market indices component
-const MarketIndices = ({ data }) => {
+const MarketIndices = ({ data, chartType }) => {
   // Safety check for data structure
-  if (!data?.market?.indices || !Array.isArray(data.market.indices)) {
+  if (!data?.market || !Array.isArray(data.market)) {
     return (
       <Card>
         <CardContent>
@@ -422,13 +508,13 @@ const MarketIndices = ({ data }) => {
         </Typography>
         
         <Grid container spacing={2}>
-          {data.market.indices.map((index) => (
-            <Grid item xs={12} sm={6} key={index.name}>
+          {data.market.map((index) => (
+            <Grid item xs={12} sm={6} key={index.index}>
               <Paper variant="outlined" sx={{ p: 2 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Box>
                     <Typography variant="subtitle1" fontWeight="bold">
-                      {index.name || 'Unknown Index'}
+                      {index.index || 'Unknown Index'}
                     </Typography>
                     <Typography variant="h6">
                       {(index.value || 0).toLocaleString()}
@@ -436,12 +522,12 @@ const MarketIndices = ({ data }) => {
                   </Box>
                   
                   <Box sx={{ textAlign: 'right' }}>
-                    {getTrendIcon(index.trend)}
+                    {getTrendIcon(index.change >= 0 ? 'up' : 'down')}
                     <Typography variant="body2" color={getChangeColor(index.change || 0)}>
-                      {(index.change || 0) >= 0 ? '+' : ''}{(index.change || 0).toFixed(2)}
+                      {(index.change || 0) >= 0 ? '+' : ''}{(index.change || 0).toFixed(2)}%
                     </Typography>
-                    <Typography variant="caption" color={getChangeColor(index.changePercent || 0)}>
-                      {(index.changePercent || 0) >= 0 ? '+' : ''}{(index.changePercent || 0).toFixed(2)}%
+                    <Typography variant="caption" color="text.secondary">
+                      Volume: {(index.volume || 0).toLocaleString()}
                     </Typography>
                   </Box>
                 </Box>
@@ -449,17 +535,66 @@ const MarketIndices = ({ data }) => {
             </Grid>
           ))}
         </Grid>
+
+        {/* Chart Visualization */}
+        <Box sx={{ mt: 3, height: 300 }}>
+          <Typography variant="subtitle1" gutterBottom align="center">
+            Market Indices - {chartType.charAt(0).toUpperCase() + chartType.slice(1)} View
+          </Typography>
+          
+          <ResponsiveContainer width="100%" height="100%">
+            {chartType === 'bar' && (
+              <RechartsBarChart data={CHART_DATA.market}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="index" />
+                <YAxis />
+                <RechartsTooltip />
+                <Bar dataKey="value" fill="#8884d8" />
+              </RechartsBarChart>
+            )}
+            
+            {chartType === 'line' && (
+              <LineChart data={CHART_DATA.market}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="index" />
+                <YAxis />
+                <RechartsTooltip />
+                <Line type="monotone" dataKey="value" stroke="#82ca9d" strokeWidth={2} />
+              </LineChart>
+            )}
+            
+            {chartType === 'pie' && (
+              <PieChart>
+                <RechartsTooltip />
+                {CHART_DATA.market.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={`hsl(${index * 60}, 70%, 60%)`} />
+                ))}
+                <Pie data={CHART_DATA.market} dataKey="value" nameKey="index" />
+              </PieChart>
+            )}
+            
+            {chartType === 'candlestick' && (
+              <RechartsBarChart data={CHART_DATA.market}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="index" />
+                <YAxis />
+                <RechartsTooltip />
+                <Bar dataKey="change" fill="#ffc658" />
+              </RechartsBarChart>
+            )}
+          </ResponsiveContainer>
+        </Box>
       </CardContent>
     </Card>
   );
 };
 
 // Sector performance component
-const SectorPerformance = ({ data }) => {
+const SectorPerformance = ({ data, chartType }) => {
   const [sortBy, setSortBy] = useState('weight');
   
   // Safety check for data structure
-  if (!data?.portfolio?.sectors || !Array.isArray(data.portfolio.sectors)) {
+  if (!data?.sectors || !Array.isArray(data.sectors)) {
     return (
       <Card>
         <CardContent>
@@ -473,7 +608,7 @@ const SectorPerformance = ({ data }) => {
   }
   
   const sortedSectors = useMemo(() => {
-    return [...data.portfolio.sectors].sort((a, b) => {
+    return [...data.sectors].sort((a, b) => {
       switch (sortBy) {
         case 'weight': return b.weight - a.weight;
         case 'performance': return b.performance - a.performance;
@@ -481,7 +616,7 @@ const SectorPerformance = ({ data }) => {
         default: return 0;
       }
     });
-  }, [data.portfolio.sectors, sortBy]);
+  }, [data.sectors, sortBy]);
   
   const getMomentumColor = (momentum) => {
     switch (momentum) {
@@ -550,6 +685,55 @@ const SectorPerformance = ({ data }) => {
             </Grid>
           ))}
         </Grid>
+
+        {/* Chart Visualization */}
+        <Box sx={{ mt: 3, height: 300 }}>
+          <Typography variant="subtitle1" gutterBottom align="center">
+            Sector Performance - {chartType.charAt(0).toUpperCase() + chartType.slice(1)} View
+          </Typography>
+          
+          <ResponsiveContainer width="100%" height="100%">
+            {chartType === 'bar' && (
+              <RechartsBarChart data={CHART_DATA.sectors}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="sector" />
+                <YAxis />
+                <RechartsTooltip />
+                <Bar dataKey="performance" fill="#8884d8" />
+              </RechartsBarChart>
+            )}
+            
+            {chartType === 'line' && (
+              <LineChart data={CHART_DATA.sectors}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="sector" />
+                <YAxis />
+                <RechartsTooltip />
+                <Line type="monotone" dataKey="performance" stroke="#82ca9d" strokeWidth={2} />
+              </LineChart>
+            )}
+            
+            {chartType === 'pie' && (
+              <PieChart>
+                <RechartsTooltip />
+                {CHART_DATA.sectors.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={`hsl(${index * 60}, 70%, 60%)`} />
+                ))}
+                <Pie data={CHART_DATA.sectors} dataKey="performance" nameKey="sector" />
+              </PieChart>
+            )}
+            
+            {chartType === 'candlestick' && (
+              <RechartsBarChart data={CHART_DATA.sectors}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="sector" />
+                <YAxis />
+                <RechartsTooltip />
+                <Bar dataKey="momentum" fill="#ffc658" />
+              </RechartsBarChart>
+            )}
+          </ResponsiveContainer>
+        </Box>
       </CardContent>
     </Card>
   );
@@ -596,10 +780,10 @@ export default function AdvancedAnalytics({ data = MOCK_DATA }) {
   };
   
   const tabs = [
-    { label: 'Performance', icon: <TrendingUp />, component: <PerformanceMetrics data={data} /> },
-    { label: 'Allocation', icon: <PieChartIcon />, component: <PortfolioAllocation data={data} /> },
-    { label: 'Market', icon: <BarChart />, component: <MarketIndices data={data} /> },
-    { label: 'Sectors', icon: <ShowChart />, component: <SectorPerformance data={data} /> }
+    { label: 'Performance', icon: <TrendingUp />, component: <PerformanceMetrics data={{ ...data, ...CHART_DATA }} chartType={chartType} /> },
+    { label: 'Allocation', icon: <PieChartIcon />, component: <PortfolioAllocation data={{ ...data, ...CHART_DATA }} chartType={chartType} /> },
+    { label: 'Market', icon: <BarChart />, component: <MarketIndices data={{ ...data, ...CHART_DATA }} chartType={chartType} /> },
+    { label: 'Sectors', icon: <ShowChart />, component: <SectorPerformance data={{ ...data, ...CHART_DATA }} chartType={chartType} /> }
   ];
   
   return (

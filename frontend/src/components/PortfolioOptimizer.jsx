@@ -28,7 +28,12 @@ import {
   Dialog,
   DialogTitle,
   DialogContent,
-  DialogActions
+  DialogActions,
+  TextField,
+  Autocomplete,
+  InputAdornment,
+  Switch,
+  FormControlLabel
 } from '@mui/material';
 import {
   TrendingUp,
@@ -48,9 +53,15 @@ import {
   AutoFixHigh,
   Psychology,
   AccountBalance,
-  ShowChart as ShowChartIcon
+  ShowChart as ShowChartIcon,
+  Add,
+  Search,
+  Edit,
+  Delete,
+  AttachMoney,
+  Percent
 } from '@mui/icons-material';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, PieChart as RechartsPieChart, Cell, BarChart as RechartsBarChart, Bar } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, PieChart as RechartsPieChart, Pie, Cell, BarChart as RechartsBarChart, Bar } from 'recharts';
 
 const PortfolioOptimizer = ({ data }) => {
   const [riskTolerance, setRiskTolerance] = useState(5);
@@ -62,20 +73,46 @@ const PortfolioOptimizer = ({ data }) => {
   const [showOptimizationDialog, setShowOptimizationDialog] = useState(false);
   const [optimizationInProgress, setOptimizationInProgress] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  
+  // New state for enhanced features
+  const [showAddStockDialog, setShowAddStockDialog] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [allocationMode, setAllocationMode] = useState('percentage'); // 'percentage' or 'dollar'
+  const [totalPortfolioValue, setTotalPortfolioValue] = useState(1250000);
+  const [editingAllocation, setEditingAllocation] = useState(null);
+  
+  // View mode functionality
+  const [viewMode, setViewMode] = useState('table'); // 'table', 'charts', 'summary'
+
+  // Available stocks for search (in real app, this would come from API)
+  const availableStocks = [
+    { symbol: 'NVDA', name: 'NVIDIA Corporation', sector: 'Technology', currentPrice: 450.50, change: '+5.80%' },
+    { symbol: 'AMZN', name: 'Amazon.com Inc.', sector: 'Consumer Discretionary', currentPrice: 145.20, change: '+3.20%' },
+    { symbol: 'AAPL', name: 'Apple Inc.', sector: 'Technology', currentPrice: 175.80, change: '+2.50%' },
+    { symbol: 'MSFT', name: 'Microsoft Corporation', sector: 'Technology', currentPrice: 380.45, change: '+1.80%' },
+    { symbol: 'GOOGL', name: 'Alphabet Inc.', sector: 'Technology', currentPrice: 142.30, change: '+2.10%' },
+    { symbol: 'TSLA', name: 'Tesla Inc.', sector: 'Consumer Discretionary', currentPrice: 245.60, change: '+4.20%' },
+    { symbol: 'META', name: 'Meta Platforms Inc.', sector: 'Technology', currentPrice: 320.75, change: '+3.50%' },
+    { symbol: 'JPM', name: 'JPMorgan Chase & Co.', sector: 'Financial', currentPrice: 165.40, change: '+1.20%' },
+    { symbol: 'JNJ', name: 'Johnson & Johnson', sector: 'Healthcare', currentPrice: 158.90, change: '+0.80%' },
+    { symbol: 'VTI', name: 'Vanguard Total Stock Market ETF', sector: 'Diversified', currentPrice: 245.30, change: '+1.60%' },
+    { symbol: 'SPY', name: 'SPDR S&P 500 ETF Trust', sector: 'Diversified', currentPrice: 485.20, change: '+1.40%' },
+    { symbol: 'QQQ', name: 'Invesco QQQ Trust', sector: 'Technology', currentPrice: 420.15, change: '+2.80%' }
+  ];
 
   // Sample portfolio data for demonstration
   const samplePortfolio = [
-    { symbol: 'AAPL', name: 'Apple Inc.', allocation: 25, sector: 'Technology', risk: 'Medium', return: 8.5 },
-    { symbol: 'MSFT', name: 'Microsoft Corp.', allocation: 20, sector: 'Technology', risk: 'Medium', return: 7.2 },
-    { symbol: 'JPM', name: 'JPMorgan Chase', allocation: 15, sector: 'Financial', risk: 'Medium', return: 6.8 },
-    { symbol: 'JNJ', name: 'Johnson & Johnson', allocation: 12, sector: 'Healthcare', risk: 'Low', return: 5.4 },
-    { symbol: 'XOM', name: 'Exxon Mobil', allocation: 10, sector: 'Energy', risk: 'High', return: 9.1 },
-    { symbol: 'VTI', name: 'Vanguard Total Stock Market ETF', allocation: 18, sector: 'Diversified', risk: 'Medium', return: 7.8 }
+    { symbol: 'NVDA', name: 'NVIDIA Corporation', allocation: 25, sector: 'Technology', risk: 'High', return: 8.5, shares: 555, value: 250000 },
+    { symbol: 'AMZN', name: 'Amazon.com Inc.', allocation: 20, sector: 'Consumer Discretionary', risk: 'Medium', return: 7.2, shares: 1722, value: 200000 },
+    { symbol: 'AAPL', name: 'Apple Inc.', allocation: 15, sector: 'Technology', risk: 'Medium', return: 6.8, shares: 1136, value: 150000 },
+    { symbol: 'MSFT', name: 'Microsoft Corporation', allocation: 12, sector: 'Technology', risk: 'Medium', return: 5.4, shares: 394, value: 120000 },
+    { symbol: 'GOOGL', name: 'Alphabet Inc.', allocation: 10, sector: 'Technology', risk: 'Medium', return: 9.1, shares: 703, value: 100000 },
+    { symbol: 'VTI', name: 'Vanguard Total Stock Market ETF', allocation: 18, sector: 'Diversified', risk: 'Low', return: 7.8, shares: 408, value: 180000 }
   ];
 
   // Sample risk metrics
   const sampleRiskMetrics = {
-    totalValue: 100000,
+    totalValue: 1250000,
     volatility: 12.5,
     sharpeRatio: 1.2,
     maxDrawdown: -8.3,
@@ -98,7 +135,7 @@ const PortfolioOptimizer = ({ data }) => {
     
     // Simulate optimization process
     setTimeout(() => {
-      const optimized = samplePortfolio.map(item => {
+      const optimized = currentPortfolio.map(item => {
         const riskAdjustment = riskTolerance / 10;
         const goalMultiplier = investmentGoal === 'growth' ? 1.2 : 0.8;
         const timeMultiplier = timeHorizon === '5-10' ? 1.1 : 0.9;
@@ -115,6 +152,9 @@ const PortfolioOptimizer = ({ data }) => {
       const totalAllocation = optimized.reduce((sum, item) => sum + item.allocation, 0);
       optimized.forEach(item => {
         item.allocation = Math.round((item.allocation / totalAllocation) * 100);
+        // Update value and shares based on new allocation
+        item.value = Math.round((item.allocation / 100) * totalPortfolioValue);
+        item.shares = Math.round(item.value / (availableStocks.find(s => s.symbol === item.symbol)?.currentPrice || 100));
       });
       
       setOptimizedPortfolio(optimized);
@@ -143,9 +183,59 @@ const PortfolioOptimizer = ({ data }) => {
       'Financial': '#4CAF50',
       'Healthcare': '#FF9800',
       'Energy': '#F44336',
-      'Diversified': '#9C27B0'
+      'Diversified': '#9C27B0',
+      'Consumer Discretionary': '#E91E63'
     };
     return colors[sector] || '#757575';
+  };
+
+  // Add new stock to portfolio
+  const addStockToPortfolio = (stock, allocation, allocationType) => {
+    const newStock = {
+      symbol: stock.symbol,
+      name: stock.name,
+      sector: stock.sector,
+      risk: 'Medium',
+      return: 6.5,
+      shares: 0,
+      value: 0
+    };
+
+    if (allocationType === 'percentage') {
+      newStock.allocation = allocation;
+      newStock.value = Math.round((allocation / 100) * totalPortfolioValue);
+    } else {
+      newStock.value = allocation;
+      newStock.allocation = Math.round((allocation / totalPortfolioValue) * 100);
+    }
+
+    newStock.shares = Math.round(newStock.value / stock.currentPrice);
+    
+    setCurrentPortfolio(prev => [...prev, newStock]);
+    setShowAddStockDialog(false);
+    setSearchQuery('');
+  };
+
+  // Remove stock from portfolio
+  const removeStockFromPortfolio = (symbol) => {
+    setCurrentPortfolio(prev => prev.filter(item => item.symbol !== symbol));
+  };
+
+  // Update allocation manually
+  const updateAllocation = (symbol, newAllocation, allocationType) => {
+    setCurrentPortfolio(prev => prev.map(item => {
+      if (item.symbol === symbol) {
+        if (allocationType === 'percentage') {
+          item.allocation = newAllocation;
+          item.value = Math.round((newAllocation / 100) * totalPortfolioValue);
+        } else {
+          item.value = newAllocation;
+          item.allocation = Math.round((newAllocation / totalPortfolioValue) * 100);
+        }
+        item.shares = Math.round(item.value / (availableStocks.find(s => s.symbol === symbol)?.currentPrice || 100));
+      }
+      return item;
+    }));
   };
 
   // Chart data for portfolio visualization
@@ -179,9 +269,82 @@ const PortfolioOptimizer = ({ data }) => {
       </Typography>
       
       <Alert severity="info" sx={{ mb: 3 }}>
-        This portfolio optimizer uses advanced algorithms to suggest optimal asset allocation based on your risk tolerance, 
-        investment goals, and time horizon. All calculations are for demonstration purposes.
+        This portfolio optimizer allows you to customize your portfolio by adding/removing stocks, setting specific allocations, 
+        and using AI-powered optimization. All calculations are for demonstration purposes.
       </Alert>
+
+      {/* Portfolio Summary Header */}
+      <Paper sx={{ p: 3, mb: 3, bgcolor: 'primary.main', color: 'white' }}>
+        <Grid container spacing={3} alignItems="center">
+          <Grid item xs={12} md={6}>
+            <Typography variant="h5" gutterBottom>Portfolio Summary</Typography>
+            <Typography variant="h3" sx={{ fontWeight: 'bold' }}>
+              ${totalPortfolioValue.toLocaleString()}
+            </Typography>
+            <Typography variant="h6" color="success.light">
+              +0.00% • {currentPortfolio.length} holdings
+            </Typography>
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <Box sx={{ textAlign: 'right' }}>
+              <Button
+                variant="contained"
+                startIcon={<Add />}
+                onClick={() => setShowAddStockDialog(true)}
+                sx={{ bgcolor: 'white', color: 'primary.main', mb: 2 }}
+                size="large"
+              >
+                Add New Stock
+              </Button>
+              <Box>
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={allocationMode === 'dollar'}
+                      onChange={(e) => setAllocationMode(e.target.checked ? 'dollar' : 'percentage')}
+                    />
+                  }
+                  label="Dollar Amount Mode"
+                  sx={{ color: 'white' }}
+                />
+              </Box>
+            </Box>
+          </Grid>
+        </Grid>
+      </Paper>
+
+      {/* View Mode Selector */}
+      <Paper sx={{ p: 2, mb: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
+            View Mode:
+          </Typography>
+          <Button
+            variant={viewMode === 'table' ? 'contained' : 'outlined'}
+            startIcon={<ShowChartIcon />}
+            onClick={() => setViewMode('table')}
+            size="small"
+          >
+            Table View
+          </Button>
+          <Button
+            variant={viewMode === 'charts' ? 'contained' : 'outlined'}
+            startIcon={<PieChart />}
+            onClick={() => setViewMode('charts')}
+            size="small"
+          >
+            Charts View
+          </Button>
+          <Button
+            variant={viewMode === 'summary' ? 'contained' : 'outlined'}
+            startIcon={<Assessment />}
+            onClick={() => setViewMode('summary')}
+            size="small"
+          >
+            Summary View
+          </Button>
+        </Box>
+      </Paper>
 
       {/* Portfolio Configuration */}
       <Paper sx={{ p: 3, mb: 3 }}>
@@ -190,21 +353,46 @@ const PortfolioOptimizer = ({ data }) => {
           Portfolio Configuration
         </Typography>
         
-        <Grid container spacing={3}>
+        <Grid container spacing={4}>
           <Grid item xs={12} md={4}>
             <Typography gutterBottom>Risk Tolerance (1-10)</Typography>
-            <Slider
-              value={riskTolerance}
-              onChange={(e, value) => setRiskTolerance(value)}
-              min={1}
-              max={10}
-              marks={[
-                { value: 1, label: 'Conservative' },
-                { value: 5, label: 'Balanced' },
-                { value: 10, label: 'Aggressive' }
-              ]}
-              valueLabelDisplay="auto"
-            />
+            <Box sx={{ 
+              px: 1, 
+              py: 2, 
+              overflow: 'visible',
+              '& .MuiSlider-root': {
+                overflow: 'visible'
+              }
+            }}>
+              <Slider
+                value={riskTolerance}
+                onChange={(e, value) => setRiskTolerance(value)}
+                min={1}
+                max={10}
+                marks={[
+                  { value: 1, label: 'Conservative' },
+                  { value: 5, label: 'Balanced' },
+                  { value: 10, label: 'Aggressive' }
+                ]}
+                valueLabelDisplay="auto"
+                sx={{
+                  '& .MuiSlider-markLabel': {
+                    fontSize: '0.75rem',
+                    whiteSpace: 'nowrap',
+                    overflow: 'visible'
+                  },
+                  '& .MuiSlider-mark': {
+                    backgroundColor: 'primary.main'
+                  },
+                  '& .MuiSlider-rail': {
+                    backgroundColor: 'grey.300'
+                  },
+                  '& .MuiSlider-track': {
+                    backgroundColor: 'primary.main'
+                  }
+                }}
+              />
+            </Box>
             <Typography variant="caption" color="text.secondary">
               Current: {riskTolerance === 1 ? 'Conservative' : riskTolerance === 10 ? 'Aggressive' : 'Balanced'}
             </Typography>
@@ -250,87 +438,204 @@ const PortfolioOptimizer = ({ data }) => {
             onClick={generateOptimizedPortfolio}
             disabled={optimizationInProgress}
             size="large"
+            sx={{ mr: 2 }}
           >
             {optimizationInProgress ? 'Optimizing...' : 'Optimize Portfolio'}
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<Refresh />}
+            onClick={generateOptimizedPortfolio}
+            disabled={optimizationInProgress}
+            size="large"
+          >
+            Re-optimize
           </Button>
         </Box>
       </Paper>
 
-      {/* Current Portfolio */}
+      {/* Current Portfolio - Conditional Rendering Based on View Mode */}
       <Paper sx={{ p: 3, mb: 3 }}>
         <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <AccountBalance color="primary" />
           Current Portfolio Allocation
         </Typography>
         
-        <Grid container spacing={3}>
-          <Grid item xs={12} md={6}>
-            <ResponsiveContainer width="100%" height={300}>
-              <RechartsPieChart>
-                <RechartsTooltip />
-                {pieChartData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
-                <PieChart data={pieChartData} dataKey="value" nameKey="name" />
-              </RechartsPieChart>
-            </ResponsiveContainer>
-          </Grid>
-          
-          <Grid item xs={12} md={6}>
-            <TableContainer>
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Symbol</TableCell>
-                    <TableCell>Allocation</TableCell>
-                    <TableCell>Sector</TableCell>
-                    <TableCell>Risk</TableCell>
-                    <TableCell>Return %</TableCell>
+        {/* Table View */}
+        {viewMode === 'table' && (
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Symbol</TableCell>
+                  <TableCell>Allocation</TableCell>
+                  <TableCell>Value</TableCell>
+                  <TableCell>Shares</TableCell>
+                  <TableCell>Sector</TableCell>
+                  <TableCell>Actions</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {currentPortfolio.map((item) => (
+                  <TableRow key={item.symbol}>
+                    <TableCell>
+                      <Typography variant="subtitle2" fontWeight="bold">
+                        {item.symbol}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {item.name}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <TextField
+                          size="small"
+                          value={allocationMode === 'percentage' ? item.allocation : item.value}
+                          onChange={(e) => {
+                            const newValue = parseFloat(e.target.value) || 0;
+                            updateAllocation(item.symbol, newValue, allocationMode);
+                          }}
+                          InputProps={{
+                            endAdornment: (
+                              <InputAdornment position="end">
+                                {allocationMode === 'percentage' ? '%' : '$'}
+                              </InputAdornment>
+                            ),
+                          }}
+                          sx={{ width: 80 }}
+                        />
+                        {allocationMode === 'percentage' && (
+                          <Typography variant="caption" color="text.secondary">
+                            ${item.value?.toLocaleString()}
+                          </Typography>
+                        )}
+                      </Box>
+                    </TableCell>
+                    <TableCell>
+                      <Typography variant="body2">
+                        ${item.value?.toLocaleString()}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Typography variant="body2">
+                        {item.shares?.toLocaleString()}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Chip 
+                        label={item.sector} 
+                        size="small" 
+                        sx={{ bgcolor: getSectorColor(item.sector), color: 'white' }}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <IconButton
+                        size="small"
+                        color="error"
+                        onClick={() => removeStockFromPortfolio(item.symbol)}
+                      >
+                        <Delete />
+                      </IconButton>
+                    </TableCell>
                   </TableRow>
-                </TableHead>
-                <TableBody>
-                  {currentPortfolio.map((item) => (
-                    <TableRow key={item.symbol}>
-                      <TableCell>
-                        <Typography variant="subtitle2" fontWeight="bold">
-                          {item.symbol}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {item.name}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Chip label={`${item.allocation}%`} size="small" />
-                      </TableCell>
-                      <TableCell>
-                        <Chip 
-                          label={item.sector} 
-                          size="small" 
-                          sx={{ bgcolor: getSectorColor(item.sector), color: 'white' }}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Chip 
-                          label={item.risk} 
-                          size="small" 
-                          color={getRiskColor(item.risk)}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Typography 
-                          variant="body2" 
-                          color={item.return >= 0 ? 'success.main' : 'error.main'}
-                        >
-                          {item.return > 0 ? '+' : ''}{item.return}%
-                        </Typography>
-                      </TableCell>
-                    </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
+
+        {/* Charts View */}
+        {viewMode === 'charts' && (
+          <Grid container spacing={3}>
+            <Grid item xs={12} md={6}>
+              <Typography variant="subtitle1" gutterBottom align="center">
+                Portfolio Allocation (Pie Chart)
+              </Typography>
+              <ResponsiveContainer width="100%" height={300}>
+                <RechartsPieChart>
+                  <RechartsTooltip />
+                  {pieChartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
+                  <Pie data={pieChartData} dataKey="value" nameKey="name" />
+                </RechartsPieChart>
+              </ResponsiveContainer>
+            </Grid>
+            
+            <Grid item xs={12} md={6}>
+              <Typography variant="subtitle1" gutterBottom align="center">
+                Sector Distribution (Bar Chart)
+              </Typography>
+              <ResponsiveContainer width="100%" height={300}>
+                <RechartsBarChart data={currentPortfolio}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="sector" />
+                  <YAxis />
+                  <RechartsTooltip />
+                  <Bar dataKey="allocation" fill="#8884d8" />
+                </RechartsBarChart>
+              </ResponsiveContainer>
+            </Grid>
           </Grid>
-        </Grid>
+        )}
+
+        {/* Summary View */}
+        {viewMode === 'summary' && (
+          <Grid container spacing={3}>
+            <Grid item xs={12} md={4}>
+              <Card>
+                <CardContent>
+                  <Typography variant="h6" gutterBottom>Portfolio Overview</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Total Holdings: {currentPortfolio.length}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Total Value: ${totalPortfolioValue.toLocaleString()}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Average Allocation: {Math.round(100 / currentPortfolio.length)}%
+                  </Typography>
+                </CardContent>
+              </Card>
+            </Grid>
+            
+            <Grid item xs={12} md={4}>
+              <Card>
+                <CardContent>
+                  <Typography variant="h6" gutterBottom>Sector Breakdown</Typography>
+                  {Object.entries(
+                    currentPortfolio.reduce((acc, item) => {
+                      acc[item.sector] = (acc[item.sector] || 0) + item.allocation;
+                      return acc;
+                    }, {})
+                  ).map(([sector, allocation]) => (
+                    <Box key={sector} sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                      <Typography variant="body2">{sector}</Typography>
+                      <Typography variant="body2" fontWeight="bold">{allocation.toFixed(1)}%</Typography>
+                    </Box>
+                  ))}
+                </CardContent>
+              </Card>
+            </Grid>
+            
+            <Grid item xs={12} md={4}>
+              <Card>
+                <CardContent>
+                  <Typography variant="h6" gutterBottom>Top Holdings</Typography>
+                  {currentPortfolio
+                    .sort((a, b) => b.allocation - a.allocation)
+                    .slice(0, 3)
+                    .map((item, index) => (
+                      <Box key={item.symbol} sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                        <Typography variant="body2">{item.symbol}</Typography>
+                        <Typography variant="body2" fontWeight="bold">{item.allocation.toFixed(1)}%</Typography>
+                      </Box>
+                    ))}
+                </CardContent>
+              </Card>
+            </Grid>
+          </Grid>
+        )}
       </Paper>
 
       {/* Risk Metrics */}
@@ -399,9 +704,9 @@ const PortfolioOptimizer = ({ data }) => {
                   {riskMetrics.diversificationScore}/100
                 </Typography>
                 {isLoaded && (
-                  <LinearProgress 
-                    variant="determinate" 
-                    value={Math.max(0, Math.min(100, riskMetrics.diversificationScore || 0))} 
+                  <LinearProgress
+                    variant="determinate"
+                    value={Math.max(0, Math.min(100, riskMetrics.diversificationScore || 0))}
                     sx={{ mt: 1 }}
                   />
                 )}
@@ -567,6 +872,115 @@ const PortfolioOptimizer = ({ data }) => {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setShowOptimizationDialog(false)}>Close</Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Add Stock Dialog */}
+      <Dialog 
+        open={showAddStockDialog} 
+        onClose={() => setShowAddStockDialog(false)}
+        maxWidth="md"
+        fullWidth
+      >
+        <DialogTitle>Add New Stock to Portfolio</DialogTitle>
+        <DialogContent>
+          <Grid container spacing={3}>
+            <Grid item xs={12}>
+              <Autocomplete
+                options={availableStocks}
+                getOptionLabel={(option) => `${option.symbol} - ${option.name}`}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Search Stocks"
+                    placeholder="Type to search (e.g., NVDA, AAPL, MSFT)"
+                    fullWidth
+                  />
+                )}
+                onChange={(event, newValue) => setSearchQuery(newValue?.symbol || '')}
+                renderOption={(props, option) => (
+                  <Box component="li" {...props}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
+                      <Box>
+                        <Typography variant="subtitle1" fontWeight="bold">
+                          {option.symbol}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          {option.name}
+                        </Typography>
+                      </Box>
+                      <Box sx={{ textAlign: 'right' }}>
+                        <Typography variant="subtitle2">
+                          ${option.currentPrice}
+                        </Typography>
+                        <Typography variant="body2" color="success.main">
+                          {option.change}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </Box>
+                )}
+              />
+            </Grid>
+            
+            {searchQuery && (
+              <>
+                <Grid item xs={12} md={6}>
+                  <TextField
+                    fullWidth
+                    label={allocationMode === 'percentage' ? 'Allocation (%)' : 'Dollar Amount ($)'}
+                    type="number"
+                    placeholder={allocationMode === 'percentage' ? '25' : '250000'}
+                    InputProps={{
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          {allocationMode === 'percentage' ? '%' : '$'}
+                        </InputAdornment>
+                      ),
+                    }}
+                  />
+                </Grid>
+                
+                <Grid item xs={12} md={6}>
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={allocationMode === 'dollar'}
+                        onChange={(e) => setAllocationMode(e.target.checked ? 'dollar' : 'percentage')}
+                      />
+                    }
+                    label="Dollar Amount Mode"
+                  />
+                </Grid>
+                
+                <Grid item xs={12}>
+                  <Alert severity="info">
+                    <Typography variant="body2">
+                      <strong>Available Stocks:</strong> {availableStocks.map(s => s.symbol).join(', ')}
+                    </Typography>
+                    <Typography variant="body2">
+                      <strong>Current Portfolio:</strong> {currentPortfolio.map(s => s.symbol).join(', ')}
+                    </Typography>
+                  </Alert>
+                </Grid>
+              </>
+            )}
+          </Grid>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setShowAddStockDialog(false)}>Cancel</Button>
+          <Button 
+            variant="contained" 
+            onClick={() => {
+              const stock = availableStocks.find(s => s.symbol === searchQuery);
+              if (stock) {
+                addStockToPortfolio(stock, 10, allocationMode); // Default 10% or $100k
+              }
+            }}
+            disabled={!searchQuery}
+          >
+            Add to Portfolio
+          </Button>
         </DialogActions>
       </Dialog>
     </Box>

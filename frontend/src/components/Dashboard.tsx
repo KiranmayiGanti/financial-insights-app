@@ -19,6 +19,8 @@ import {
   RealTimeData
 } from './index';
 import HelpGuide from './HelpGuide.jsx';
+import usePerformanceMonitor from '../hooks/usePerformanceMonitor';
+import useOptimizedScroll from '../hooks/useOptimizedScroll';
 
   // Lazy load heavy components for better performance
   const LazyAdvancedAnalytics = lazy(() => import('./AdvancedAnalytics.jsx'));
@@ -50,7 +52,8 @@ declare module '@mui/material/styles' {
 }
 
   // Tab configuration for better maintainability
-  const isDevelopment = process.env.NODE_ENV === 'development' || window.location.hostname === 'localhost';
+  // Check if we're in development mode
+  const isDevelopment = (import.meta as any)?.env?.MODE === 'development' || window.location.hostname === 'localhost';
   
   // Production tabs (always visible)
   const PRODUCTION_TABS = [
@@ -86,6 +89,15 @@ export default function Dashboard() {
     type: 'success' | 'error' | 'info' | 'warning';
     open: boolean;
   }>({ message: '', type: 'info', open: false });
+
+  // Performance monitoring to detect infinite loops and performance issues
+  const performanceStats = usePerformanceMonitor('Dashboard', 100, 3000);
+
+  // Optimized scroll hook to prevent anchoring issues
+  const { scrollToTop } = useOptimizedScroll(
+    { threshold: 50, debounceMs: 200, maxCallsPerSecond: 2 },
+    { behavior: 'instant' }
+  );
 
   // Memoize theme creation to prevent infinite re-renders
   const theme = useMemo(() => createTheme({
@@ -140,23 +152,18 @@ export default function Dashboard() {
 
   const handleTabChange = useCallback((_event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
-    // Smooth scroll to top when changing tabs
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+    // Only scroll to top when changing tabs, not on every render
+    if (newValue !== activeTab) {
+      // Use optimized scroll to prevent anchoring issues
+      scrollToTop();
+    }
+  }, [activeTab, scrollToTop]);
 
   const handleNotificationClose = useCallback(() => {
     setNotification(prev => ({ ...prev, open: false }));
   }, []);
 
-  // Loading component for lazy-loaded components
-  const LoadingFallback = () => (
-    <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 400 }}>
-      <CircularProgress size={60} />
-      <Typography variant="h6" sx={{ ml: 2 }}>
-        Loading...
-      </Typography>
-    </Box>
-  );
+  // Loading component for lazy-loaded components - enhanced version below
 
   return (
     <ThemeProvider theme={theme}>
@@ -180,6 +187,12 @@ export default function Dashboard() {
             {isDevelopment && (
               <Typography variant="caption" color="warning.main" sx={{ display: 'block', mt: 1 }}>
                 🧪 Development Mode - All features available
+              </Typography>
+            )}
+            {/* Performance Monitor Display */}
+            {isDevelopment && performanceStats.hasWarning && (
+              <Typography variant="caption" color="error" sx={{ display: 'block', mt: 1 }}>
+                ⚠️ Performance Warning: {performanceStats.renderCount} renders detected
               </Typography>
             )}
           </Box>
@@ -223,68 +236,90 @@ export default function Dashboard() {
           <Box>
             {/* Dashboard Tab */}
             {activeTab === 0 && (
-              <Grid container spacing={3} sx={{ 
-                minHeight: 'auto',
-                '& .MuiGrid-item': {
-                  display: 'flex',
-                  flexDirection: 'column'
-                }
-              }}>
-                {/* Risk Profile */}
-                <Grid item xs={12} md={6} lg={4}>
-                  <ErrorBoundary fallback={<ErrorFallback component="Risk Profile" />}>
-                    <Paper elevation={3} sx={{ p: 2, minHeight: 300, height: 'fit-content' }}>
-                      <RiskProfileCard 
-                        riskLevel="balanced"
-                        alignment={75}
-                      />
-                    </Paper>
-                  </ErrorBoundary>
-                </Grid>
+              <Grow in={true} timeout={400}>
+                <Grid container spacing={3} sx={{ 
+                  minHeight: 'auto',
+                  '& .MuiGrid-item': {
+                    display: 'flex',
+                    flexDirection: 'column'
+                  }
+                }}>
+                  {/* Risk Profile */}
+                  <Grid item xs={12} md={6} lg={4}>
+                    <ErrorBoundary fallback={<ErrorFallback component="Risk Profile" />}>
+                      <Paper elevation={3} sx={{ p: 2, minHeight: 300, height: 'fit-content' }}>
+                        <RiskProfileCard 
+                          riskLevel="balanced"
+                          alignment={75}
+                        />
+                      </Paper>
+                    </ErrorBoundary>
+                  </Grid>
 
-                {/* Portfolio Allocation */}
-                <Grid item xs={12} md={6} lg={8}>
-                  <ErrorBoundary fallback={<ErrorFallback component="Portfolio" />}>
-                    <Paper elevation={3} sx={{ p: 1, minHeight: 400, height: 'fit-content' }}>
-                      <PortfolioChart />
-                    </Paper>
-                  </ErrorBoundary>
-                </Grid>
+                  {/* Portfolio Allocation */}
+                  <Grid item xs={12} md={6} lg={8}>
+                    <ErrorBoundary fallback={<ErrorFallback component="Portfolio" />}>
+                      <Paper elevation={3} sx={{ 
+                        p: 1, 
+                        minHeight: 400, 
+                        maxHeight: 600,
+                        height: 'fit-content',
+                        overflow: 'hidden',
+                        display: 'flex',
+                        flexDirection: 'column'
+                      }}>
+                        <Suspense fallback={<LoadingFallback />}>
+                          <PortfolioChart />
+                        </Suspense>
+                      </Paper>
+                    </ErrorBoundary>
+                  </Grid>
 
-                {/* News Sentiment */}
-                <Grid item xs={12} lg={6}>
-                  <ErrorBoundary fallback={<ErrorFallback component="News" />}>
-                    <Paper elevation={3} sx={{ p: 1, minHeight: 400, height: 'fit-content' }}>
-                      <NewsSentimentFeed />
-                    </Paper>
-                  </ErrorBoundary>
-                </Grid>
+                  {/* News Sentiment */}
+                  <Grid item xs={12} lg={6}>
+                    <ErrorBoundary fallback={<ErrorFallback component="News" />}>
+                      <Paper elevation={3} sx={{ p: 1, minHeight: 400, height: 'fit-content' }}>
+                        <Suspense fallback={<LoadingFallback />}>
+                          <NewsSentimentFeed />
+                        </Suspense>
+                      </Paper>
+                    </ErrorBoundary>
+                  </Grid>
 
-                {/* AI Financial Chat Interface */}
-                <Grid item xs={12} lg={6}>
-                  <ErrorBoundary fallback={<ErrorFallback component="AI Chat" />}>
-                    <Paper elevation={3} sx={{ p: 1, minHeight: 400, height: 'fit-content' }}>
-                      <Suspense fallback={<LoadingFallback />}>
-                        <LazyLangChainChat />
-                      </Suspense>
-                    </Paper>
-                  </ErrorBoundary>
-                </Grid>
+                  {/* AI Financial Chat Interface */}
+                  <Grid item xs={12} lg={6}>
+                    <ErrorBoundary fallback={<ErrorFallback component="AI Chat" />}>
+                      <Paper elevation={3} sx={{ p: 1, minHeight: 400, height: 'fit-content' }}>
+                        <Suspense fallback={<LoadingFallback />}>
+                          <LazyLangChainChat />
+                        </Suspense>
+                      </Paper>
+                    </ErrorBoundary>
+                  </Grid>
 
-                {/* API Status Card */}
-                <Grid item xs={12} lg={6}>
-                  <ErrorBoundary fallback={<ErrorFallback component="API Status" />}>
-                    <APIStatusCard />
-                  </ErrorBoundary>
-                </Grid>
+                  {/* API Status Card */}
+                  <Grid item xs={12} lg={6}>
+                    <ErrorBoundary fallback={<ErrorFallback component="API Status" />}>
+                      <Paper elevation={3} sx={{ p: 1, minHeight: 300, height: 'fit-content' }}>
+                        <Suspense fallback={<LoadingFallback />}>
+                          <APIStatusCard />
+                        </Suspense>
+                      </Paper>
+                    </ErrorBoundary>
+                  </Grid>
 
-                {/* API Test Panel */}
-                <Grid item xs={12} lg={6}>
-                  <ErrorBoundary fallback={<ErrorFallback component="API Test Panel" />}>
-                    <APITestPanel />
-                  </ErrorBoundary>
+                  {/* API Test Panel */}
+                  <Grid item xs={12} lg={6}>
+                    <ErrorBoundary fallback={<ErrorFallback component="API Test Panel" />}>
+                      <Paper elevation={3} sx={{ p: 1, minHeight: 300, height: 'fit-content' }}>
+                        <Suspense fallback={<LoadingFallback />}>
+                          <APITestPanel />
+                        </Suspense>
+                      </Paper>
+                    </ErrorBoundary>
+                  </Grid>
                 </Grid>
-              </Grid>
+              </Grow>
             )}
 
             {/* API Testing Tab - Development Only */}
@@ -503,7 +538,9 @@ function ErrorFallback({ component }: { component: string }) {
       textAlign: 'center',
       borderRadius: 2,
       bgcolor: 'error.light',
-      color: 'error.contrastText'
+      color: 'error.contrastText',
+      border: '1px solid',
+      borderColor: 'error.main'
     }}>
       <Typography variant="h6" gutterBottom>
         ⚠️ {component} Component Error
@@ -511,8 +548,38 @@ function ErrorFallback({ component }: { component: string }) {
       <Typography variant="body2" sx={{ mb: 2 }}>
         Something went wrong with the {component.toLowerCase()} component.
       </Typography>
-      <Typography variant="caption" sx={{ opacity: 0.8 }}>
+      <Typography variant="caption" sx={{ opacity: 0.8, display: 'block', mb: 2 }}>
         The error has been logged and our team has been notified.
+      </Typography>
+      <Box sx={{ mt: 2 }}>
+        <Typography variant="caption" sx={{ display: 'block', mb: 1 }}>
+          💡 Try refreshing the page or switching to a different tab.
+        </Typography>
+        <Typography variant="caption" sx={{ opacity: 0.7 }}>
+          If the problem persists, please contact support.
+        </Typography>
+      </Box>
+    </Box>
+  );
+}
+
+// Enhanced loading fallback component
+function LoadingFallback() {
+  return (
+    <Box sx={{ 
+      display: 'flex', 
+      flexDirection: 'column',
+      justifyContent: 'center', 
+      alignItems: 'center', 
+      height: 400,
+      gap: 2
+    }}>
+      <CircularProgress size={60} />
+      <Typography variant="h6" sx={{ color: 'text.secondary' }}>
+        Loading Component...
+      </Typography>
+      <Typography variant="body2" sx={{ color: 'text.secondary', opacity: 0.7 }}>
+        Please wait while we prepare your data
       </Typography>
     </Box>
   );

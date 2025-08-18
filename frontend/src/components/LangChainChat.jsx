@@ -503,7 +503,7 @@ Ask me specific questions about stocks, portfolios, or market trends. I'll use m
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Psychology />
-            <Typography variant="h6">LangChain Financial AI</Typography>
+            <Typography variant="h6">Financial AI Chat</Typography>
             {chatStatus && (
               <Chip 
                 label={chatStatus.agent_status === 'operational' ? 'AI Active' : 'AI Limited'}
@@ -559,7 +559,7 @@ Ask me specific questions about stocks, portfolios, or market trends. I'll use m
           <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
             <Psychology sx={{ fontSize: 48, mb: 2, opacity: 0.5 }} />
             <Typography variant="h6" gutterBottom>
-              Welcome to LangChain Financial AI
+              Welcome to Financial AI Chat
             </Typography>
             <Typography variant="body2" sx={{ mb: 3 }}>
               I'm your intelligent financial advisor powered by LangChain. Ask me about:
@@ -640,7 +640,7 @@ Ask me specific questions about stocks, portfolios, or market trends. I'll use m
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <CircularProgress size={20} />
                 <Typography variant="body2" color="text.secondary">
-                  LangChain AI is thinking...
+                  Financial AI is thinking...
                 </Typography>
               </Box>
             </Paper>
@@ -709,7 +709,7 @@ Ask me specific questions about stocks, portfolios, or market trends. I'll use m
             </Typography>
             <Speed fontSize="small" color="action" />
             <Typography variant="caption" color="text.secondary">
-              LangChain AI
+              Financial AI
             </Typography>
           </Box>
         </Box>
