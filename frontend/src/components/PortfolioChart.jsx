@@ -427,6 +427,73 @@ export const PortfolioChart = ({
     finalPortfolio: !!finalPortfolio
   });
 
+  // Simplified chart rendering
+  const renderChart = () => {
+    const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D', '#FFC658', '#FF6B6B'];
+    const chartHeight = currentChartType === 'pie' || currentChartType === 'donut' ? 300 : 400;
+    
+    console.log('📊 renderChart called with:', {
+      currentChartType,
+      chartHeight,
+      chartData,
+      chartDataLength: chartData.length
+    });
+    
+    switch (currentChartType) {
+      case 'bar':
+        return (
+          <ResponsiveContainer width="100%" height={chartHeight}>
+            <RechartsBarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="id" />
+              <YAxis />
+              <Tooltip />
+              <Legend />
+              <Bar dataKey="value" fill="#8884d8" />
+            </RechartsBarChart>
+          </ResponsiveContainer>
+        );
+        
+      case 'line':
+        return (
+          <ResponsiveContainer width="100%" height={chartHeight}>
+            <LineChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="id" />
+              <YAxis />
+              <Tooltip />
+              <Legend />
+              <Line type="monotone" dataKey="value" stroke="#8884d8" strokeWidth={2} />
+            </LineChart>
+          </ResponsiveContainer>
+        );
+        
+      default: // pie and donut
+        return (
+          <ResponsiveContainer width="100%" height={chartHeight}>
+            <RechartsPieChart>
+              <Pie
+                data={chartData}
+                cx="50%"
+                cy="50%"
+                labelLine={false}
+                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                outerRadius={currentChartType === 'donut' ? 80 : 100}
+                innerRadius={currentChartType === 'donut' ? 40 : 0}
+                fill="#8884d8"
+                dataKey="value"
+              >
+                {chartData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip />
+            </RechartsPieChart>
+          </ResponsiveContainer>
+        );
+    }
+  };
+
   return (
     <div style={{ 
       border: '3px solid red', 
@@ -453,6 +520,68 @@ export const PortfolioChart = ({
       <Typography variant="body1" gutterBottom>
         Allocations: {finalPortfolio?.allocations?.length || 0} items
       </Typography>
+      
+      {/* Chart Type Selector */}
+      <Box sx={{ mb: 2, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+        {['pie', 'donut', 'bar', 'line'].map((type) => (
+          <Button
+            key={type}
+            variant={currentChartType === type ? 'contained' : 'outlined'}
+            size="small"
+            onClick={() => setCurrentChartType(type)}
+          >
+            {type.toUpperCase()}
+          </Button>
+        ))}
+      </Box>
+      
+      {/* Chart Display */}
+      <Box sx={{ 
+        width: '100%', 
+        height: 400, 
+        border: '2px solid blue', 
+        borderRadius: 2,
+        p: 2,
+        bgcolor: 'white'
+      }}>
+        <Typography variant="h6" color="primary" gutterBottom>
+          Chart: {currentChartType.toUpperCase()}
+        </Typography>
+        
+        {(() => {
+          try {
+            return renderChart();
+          } catch (chartError) {
+            console.error('❌ Chart rendering error:', chartError);
+            return (
+              <Box sx={{ 
+                display: 'flex', 
+                flexDirection: 'column', 
+                alignItems: 'center', 
+                justifyContent: 'center',
+                height: '100%',
+                p: 2,
+                border: '1px solid red',
+                borderRadius: 1
+              }}>
+                <Typography variant="h6" color="error" gutterBottom>
+                  ❌ Chart Error
+                </Typography>
+                <Typography variant="body2" color="text.secondary" textAlign="center">
+                  {chartError.message}
+                </Typography>
+                <Button 
+                  variant="outlined" 
+                  onClick={handleRefresh}
+                  sx={{ mt: 2 }}
+                >
+                  Retry Chart
+                </Button>
+              </Box>
+            );
+          }
+        })()}
+      </Box>
       
       <Button 
         variant="contained" 
