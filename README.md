@@ -135,13 +135,6 @@ For detailed system design and architecture diagrams, see [`SYSTEM_DESIGN_DIAGRA
 3. **Pro Tips**: Expert advice and best practices
 4. **User Onboarding**: Step-by-step feature explanations
 
-## 📊 **Performance Metrics**
 
-- **Average Response Time**: 2.3 seconds
-- **Uptime**: 99.9%
-- **Error Rate**: < 0.1%
-- **Concurrent Users**: 100+
-- **Total Embeddings**: 1000+ ✅
-- **RAG Test Queries**: 6/6 PASSING ✅
 
 
