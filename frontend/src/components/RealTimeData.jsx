@@ -134,6 +134,8 @@ const RealTimeData = () => {
   const [error, setError] = useState(null);
   const [subscriptions, setSubscriptions] = useState(new Set());
   const [showMockData, setShowMockData] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshMessage, setRefreshMessage] = useState('');
   
   const wsRef = useRef(null);
   const reconnectTimeoutRef = useRef(null);
@@ -308,6 +310,67 @@ const RealTimeData = () => {
     disconnectWebSocket();
   }, [disconnectWebSocket]);
 
+  // Refresh data function
+  const refreshData = useCallback(() => {
+    setIsRefreshing(true);
+    
+    if (showMockData) {
+      // Demo mode: update mock data with new timestamps
+      const now = new Date();
+      const updatedStockPrices = MOCK_STOCK_PRICES.map(stock => ({
+        ...stock,
+        timestamp: new Date(now.getTime() - Math.random() * 60000).toISOString()
+      }));
+      const updatedPortfolioData = {
+        ...MOCK_PORTFOLIO_DATA,
+        timestamp: new Date(now.getTime() - Math.random() * 300000).toISOString()
+      };
+      const updatedNewsData = MOCK_NEWS_DATA.map(news => ({
+        ...news,
+        published: new Date(now.getTime() - Math.random() * 3600000).toISOString()
+      }));
+      
+      // Simulate network delay for demo mode
+      setTimeout(() => {
+        setStockPrices(updatedStockPrices);
+        setPortfolioData(updatedPortfolioData);
+        setNewsData(updatedNewsData);
+        setIsRefreshing(false);
+        setRefreshMessage('Demo data refreshed successfully!');
+        setTimeout(() => setRefreshMessage(''), 3000);
+      }, 500);
+      
+    } else if (isConnected && wsRef.current?.readyState === WebSocket.OPEN) {
+      // Live mode: request fresh data from WebSocket
+      console.log('Requesting fresh data from WebSocket...');
+      
+      // Send refresh request to WebSocket
+      const refreshMessage = {
+        type: 'refresh_data',
+        streams: ['stock_prices', 'portfolio_updates', 'market_news']
+      };
+      wsRef.current.send(JSON.stringify(refreshMessage));
+      
+      // Also trigger a manual refresh by re-subscribing
+      setTimeout(() => {
+        if (isStreaming) {
+          subscribeToStream('stock_prices');
+          subscribeToStream('portfolio_updates');
+          subscribeToStream('market_news');
+        }
+        setIsRefreshing(false);
+        setRefreshMessage('Live data refreshed successfully!');
+        setTimeout(() => setRefreshMessage(''), 3000);
+      }, 2000);
+      
+    } else {
+      // Not connected: show error message
+      setError('Cannot refresh: WebSocket not connected. Please start streaming first.');
+      setTimeout(() => setError(null), 3000);
+      setIsRefreshing(false);
+    }
+  }, [showMockData, isConnected, isStreaming, subscribeToStream]);
+
   // Send heartbeat
   useEffect(() => {
     const heartbeatInterval = setInterval(() => {
@@ -412,6 +475,12 @@ const RealTimeData = () => {
             </Alert>
           )}
           
+          {refreshMessage && (
+            <Alert severity="success" sx={{ mt: 2 }}>
+              {refreshMessage}
+            </Alert>
+          )}
+          
           {showMockData && (
             <Alert severity="info" sx={{ mt: 2 }}>
               📊 Displaying sample data for demonstration. Connect to WebSocket for live updates.
@@ -463,31 +532,11 @@ const RealTimeData = () => {
                   📈 Live Stock Prices
                 </Typography>
                 <IconButton 
-                  onClick={() => {
-                    if (showMockData) {
-                      const now = new Date();
-                      const updatedStockPrices = MOCK_STOCK_PRICES.map(stock => ({
-                        ...stock,
-                        timestamp: new Date(now.getTime() - Math.random() * 60000).toISOString()
-                      }));
-                      const updatedPortfolioData = {
-                        ...MOCK_PORTFOLIO_DATA,
-                        timestamp: new Date(now.getTime() - Math.random() * 300000).toISOString()
-                      };
-                      const updatedNewsData = MOCK_NEWS_DATA.map(news => ({
-                        ...news,
-                        published: new Date(now.getTime() - Math.random() * 3600000).toISOString()
-                      }));
-                      setStockPrices(updatedStockPrices);
-                      setPortfolioData(updatedPortfolioData);
-                      setNewsData(updatedNewsData);
-                    } else {
-                      setStockPrices([]);
-                    }
-                  }} 
+                  onClick={refreshData} 
                   size="small"
+                  disabled={isRefreshing}
                 >
-                  <Refresh />
+                  {isRefreshing ? <CircularProgress size={20} /> : <Refresh />}
                 </IconButton>
               </Box>
               
@@ -541,19 +590,11 @@ const RealTimeData = () => {
                   💼 Portfolio Performance
                 </Typography>
                 <IconButton 
-                  onClick={() => {
-                    if (showMockData) {
-                      const now = new Date();
-                      const updatedPortfolioData = {
-                        ...MOCK_PORTFOLIO_DATA,
-                        timestamp: new Date(now.getTime() - Math.random() * 300000).toISOString()
-                      };
-                      setPortfolioData(updatedPortfolioData);
-                    }
-                  }} 
+                  onClick={refreshData} 
                   size="small"
+                  disabled={isRefreshing}
                 >
-                  <Refresh />
+                  {isRefreshing ? <CircularProgress size={20} /> : <Refresh />}
                 </IconButton>
               </Box>
               
@@ -628,19 +669,11 @@ const RealTimeData = () => {
                   📰 Live Market News
                 </Typography>
                 <IconButton 
-                  onClick={() => {
-                    if (showMockData) {
-                      const now = new Date();
-                      const updatedNewsData = MOCK_NEWS_DATA.map(news => ({
-                        ...news,
-                        published: new Date(now.getTime() - Math.random() * 3600000).toISOString()
-                      }));
-                      setNewsData(updatedNewsData);
-                    }
-                  }} 
+                  onClick={refreshData} 
                   size="small"
+                  disabled={isRefreshing}
                 >
-                  <Refresh />
+                  {isRefreshing ? <CircularProgress size={20} /> : <Refresh />}
                 </IconButton>
               </Box>
               
