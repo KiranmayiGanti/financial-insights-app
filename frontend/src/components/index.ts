@@ -1,12 +1,13 @@
 export { default as RiskProfileCard } from './RiskProfileCard.jsx';
 export { default as PortfolioChart } from './PortfolioChart.jsx';
-export { default as NewsSentimentFeed } from './NewsSentimentFeed.jsx';
+export { default as NewsSentimentFeed } from './NewsSentimentFeed.tsx';
 export { default as NewsCard } from './NewsCard.jsx';
 
 export { default as ThemeToggle } from './ThemeToggle.tsx';
 export { default as PriceCard } from './PriceCard.jsx';
 export { default as MarketDataGrid } from './MarketDataDemo.jsx';
 export { default as MarketDataDemo } from './MarketDataDemo.jsx';
+export { default as RealTimeData } from './RealTimeData.jsx';
 export { default as CircuitBreakerIcon } from './CircuitBreakerIcon.jsx';
 export { default as Toast } from './Toast.jsx';
 export { default as ErrorBoundary } from './ErrorBoundary.jsx';
@@ -41,4 +42,3 @@ export { default as IntegrationChecklistDemo } from './IntegrationChecklistDemo.
 export { default as SystemTest } from './SystemTest.jsx';
 export { default as APIStatusCard } from './APIStatusCard.jsx';
 export { default as APITestPanel } from './APITestPanel.jsx';
-export { default as RealTimeData } from './RealTimeData.jsx';
