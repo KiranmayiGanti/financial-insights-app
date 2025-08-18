@@ -58,6 +58,14 @@ const PerformanceDashboard = () => {
   });
 
   useEffect(() => {
+    console.log('🔍 PerformanceDashboard useEffect running...');
+    console.log('🔍 performanceMonitor import check:', {
+      exists: !!performanceMonitor,
+      type: typeof performanceMonitor,
+      hasStart: performanceMonitor?.start,
+      hasStop: performanceMonitor?.stop
+    });
+    
     // Start monitoring on mount
     startMonitoring();
 
@@ -80,20 +88,41 @@ const PerformanceDashboard = () => {
     return () => {
       performanceMonitor.stop();
     };
-  }, []);
+  }, []); // Remove startMonitoring from dependencies to avoid infinite loop
 
   const startMonitoring = useCallback(() => {
+    console.log('🔍 Button clicked! startMonitoring function called');
+    console.log('🔍 Current state - isMonitoring:', isMonitoring);
+    console.log('🔍 performanceMonitor object:', performanceMonitor);
+    console.log('🔍 performanceMonitor type:', typeof performanceMonitor);
+    console.log('🔍 performanceMonitor methods:', Object.getOwnPropertyNames(Object.getPrototypeOf(performanceMonitor)));
+    
     try {
       console.log('🔍 Attempting to start performance monitoring...');
-      console.log('🔍 PerformanceMonitor available:', !!performanceMonitor);
-      console.log('🔍 PerformanceMonitor methods:', Object.getOwnPropertyNames(Object.getPrototypeOf(performanceMonitor)));
       
+      if (!performanceMonitor) {
+        throw new Error('performanceMonitor is not available');
+      }
+      
+      if (typeof performanceMonitor.start !== 'function') {
+        throw new Error('performanceMonitor.start is not a function');
+      }
+      
+      console.log('🔍 Calling performanceMonitor.start()...');
       performanceMonitor.start();
+      
+      console.log('🔍 Setting thresholds...');
       performanceMonitor.setThresholds(thresholds);
       
       console.log('✅ Performance monitoring started successfully');
+      
+      // Force update the state to show monitoring is active
+      setIsMonitoring(true);
+      
     } catch (error) {
       console.error('❌ Failed to start performance monitoring:', error);
+      console.error('❌ Error stack:', error.stack);
+      
       // Show user-friendly error
       setWarnings(prev => [...prev, {
         type: 'error',
@@ -101,7 +130,7 @@ const PerformanceDashboard = () => {
         timestamp: Date.now()
       }]);
     }
-  }, [thresholds]);
+  }, [thresholds, isMonitoring]);
 
   const stopMonitoring = useCallback(() => {
     performanceMonitor.stop();
@@ -184,7 +213,16 @@ const PerformanceDashboard = () => {
             variant={isMonitoring ? 'outlined' : 'contained'}
             color={isMonitoring ? 'error' : 'primary'}
             startIcon={isMonitoring ? <Stop /> : <PlayArrow />}
-            onClick={isMonitoring ? stopMonitoring : startMonitoring}
+            onClick={(e) => {
+              console.log('🔍 Button clicked! Event:', e);
+              console.log('🔍 Button text:', e.target.textContent);
+              console.log('🔍 isMonitoring state:', isMonitoring);
+              if (isMonitoring) {
+                stopMonitoring();
+              } else {
+                startMonitoring();
+              }
+            }}
           >
             {isMonitoring ? 'Stop Monitoring' : 'Start Monitoring'}
           </Button>
