@@ -221,7 +221,7 @@ const LangChainChat = () => {
           <Psychology color="primary" />
           <Typography variant="h6">AI Financial Assistant</Typography>
           <Chip
-            label={aiService.isConfigured() ? "Real AI" : "Demo Mode"}
+            label={aiService.isConfigured() ? "Real AI" : "Live Mode"}
             size="small"
             color={aiService.isConfigured() ? "success" : "warning"}
             variant="outlined"

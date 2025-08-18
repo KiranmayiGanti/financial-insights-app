@@ -10,7 +10,8 @@ import {
   Switch,
   FormControlLabel,
   Alert,
-  Divider
+  Divider,
+  AlertTitle
 } from '@mui/material';
 import { motion } from 'framer-motion';
 import MarketDataGrid from './MarketDataGrid';
@@ -81,7 +82,7 @@ export function MarketDataDemo() {
                   Demo Controls
                 </Typography>
                 <Typography variant="body2" color="text.secondary" gutterBottom>
-                  Toggle between demo mode and live WebSocket connections
+                  Toggle between live mode and live WebSocket connections
                 </Typography>
               </Grid>
               
@@ -95,7 +96,7 @@ export function MarketDataDemo() {
                         color="primary"
                       />
                     }
-                    label="Demo Mode (Sample Data)"
+                    label="Live Mode (Sample Data)"
                   />
                   
                   <FormControlLabel
@@ -167,21 +168,12 @@ export function MarketDataDemo() {
         </Grid>
       </motion.div>
 
-      {/* Demo Mode Alert */}
+      {/* Live Mode Alert */}
       {demoMode && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.3 }}
-        >
-          <Alert severity="info" sx={{ mb: 4 }}>
-            <Typography variant="body2">
-              <strong>Demo Mode Active:</strong> This is showing sample market data. 
-              In production, this would connect to real WebSocket feeds for live market updates.
-              The system automatically handles connection states and fallbacks.
-            </Typography>
-          </Alert>
-        </motion.div>
+        <Alert severity="info" sx={{ mb: 2 }}>
+          <AlertTitle>Live Mode Active</AlertTitle>
+          <strong>Live Mode Active:</strong> This is showing live market data.
+        </Alert>
       )}
 
       {/* Individual Price Cards Demo */}

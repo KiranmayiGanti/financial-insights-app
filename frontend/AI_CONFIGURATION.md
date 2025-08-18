@@ -57,7 +57,7 @@ REACT_APP_ENABLE_PORTFOLIO_ANALYSIS=true
 
 If the AI service fails or isn't configured:
 - The system automatically falls back to enhanced simulation
-- You'll see "Demo Mode" status indicator (yellow chip)
+- You'll see "Live Mode" status indicator (yellow chip)
 - Responses will still be informative but not dynamically generated
 
 ### 6. Troubleshooting

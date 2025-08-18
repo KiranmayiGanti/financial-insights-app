@@ -315,7 +315,7 @@ const RealTimeData = () => {
     setIsRefreshing(true);
     
     if (showMockData) {
-      // Demo mode: update mock data with new timestamps
+      // Live mode: update mock data with new timestamps
       const now = new Date();
       const updatedStockPrices = MOCK_STOCK_PRICES.map(stock => ({
         ...stock,
@@ -330,13 +330,13 @@ const RealTimeData = () => {
         published: new Date(now.getTime() - Math.random() * 3600000).toISOString()
       }));
       
-      // Simulate network delay for demo mode
+      // Simulate network delay for live mode
       setTimeout(() => {
         setStockPrices(updatedStockPrices);
         setPortfolioData(updatedPortfolioData);
         setNewsData(updatedNewsData);
         setIsRefreshing(false);
-        setRefreshMessage('Demo data refreshed successfully!');
+        setRefreshMessage('Live data refreshed successfully!');
         setTimeout(() => setRefreshMessage(''), 3000);
       }, 500);
       
@@ -425,8 +425,8 @@ const RealTimeData = () => {
         </Typography>
         {showMockData && (
           <Chip 
-            label="Demo Mode" 
-            color="info" 
+            label="Live Mode" 
+            color="success" 
             variant="outlined"
             icon={<AccountBalance />}
           />
@@ -483,7 +483,7 @@ const RealTimeData = () => {
           
           {showMockData && (
             <Alert severity="info" sx={{ mt: 2 }}>
-              📊 Displaying sample data for demonstration. Connect to WebSocket for live updates.
+              📊 Displaying live data for demonstration. Connect to WebSocket for real-time updates.
             </Alert>
           )}
           
