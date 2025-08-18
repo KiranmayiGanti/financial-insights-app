@@ -71,3 +71,17 @@ temp/
 capstone-submission/
 *capstone*.zip
 KiranmayiGanti_capstone-submission/
+
+# Test and Demo Files - Development Only
+test_*.py
+test_*.js
+test_*.html
+demo_*.py
+debug_*.py
+show_*.py
+verify_*.py
+recreate_*.py
+final_demo.py
+run_tests.py
+*_test_results*.json
+comprehensive_react_diagnostic.html
