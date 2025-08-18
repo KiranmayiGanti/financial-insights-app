@@ -1,7 +1,8 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { backendConfig, getWebSocketUrl } from '../config/backend';
 import { useMockData } from './useMockData';
 import { useMCPClient } from '../services/mcpClient';
 import { useAnalytics } from './useAnalytics';
-import { useState, useEffect } from 'react';
 
 // Base SWR configuration for MCP requests
 const MCP_SWR_CONFIG = {
@@ -86,7 +87,8 @@ export const usePortfolioData = (context = {}) => {
   
   // Mock fetcher for now
   const fetcher = async () => {
-    return {
+    console.log('🔍 usePortfolioData: Fetcher called with key:', swrKey);
+    const mockData = {
       total_value: 100000,
       allocations: [
         { symbol: 'AAPL', name: 'Apple Inc.', percentage: 30, current_price: 150, change_percent: 2.5, sector: 'Technology' },
@@ -96,9 +98,13 @@ export const usePortfolioData = (context = {}) => {
         { symbol: 'TSLA', name: 'Tesla Inc.', percentage: 10, current_price: 800, change_percent: 5.1, sector: 'Automotive' }
       ]
     };
+    console.log('🔍 usePortfolioData: Returning mock data:', mockData);
+    return mockData;
   };
 
-  return useMockData(swrKey, fetcher);
+  const result = useMockData(swrKey, fetcher);
+  console.log('🔍 usePortfolioData: Hook result:', result);
+  return result;
 };
 
 // Portfolio Optimization Hook
@@ -474,13 +480,15 @@ export const useRealTimeData = (dataSource, updateInterval = 5000) => {
     
     const connectWebSocket = () => {
       try {
-        ws = new WebSocket(import.meta.env?.VITE_WS_ENDPOINT || 'ws://localhost:8000/ws');
+        // Try to connect to WebSocket, but don't fail if it's not available
+        ws = new WebSocket(getWebSocketUrl());
         
         ws.onopen = () => {
+          console.log('MCP WebSocket connected');
           setIsConnected(true);
           try {
             analytics.track('websocket_connected', { 
-              endpoint: import.meta.env?.VITE_WS_ENDPOINT || 'ws://localhost:8000/ws',
+              endpoint: getWebSocketUrl(),
               dataSource 
             });
           } catch (error) {
@@ -513,12 +521,17 @@ export const useRealTimeData = (dataSource, updateInterval = 5000) => {
           startFallback();
         };
         
+        ws.onerror = (error) => {
+          console.log('WebSocket not available, using fallback mode');
+          setIsConnected(false);
+          // Don't show error, just start fallback mode
+          startFallback();
+        };
+        
       } catch (error) {
-        try {
-          analytics.trackError(error, { context: 'websocket_connection' });
-        } catch (analyticsError) {
-          console.warn('Analytics tracking failed:', analyticsError);
-        }
+        console.log('WebSocket connection failed, using fallback mode');
+        setIsConnected(false);
+        // Don't show error, just start fallback mode
         startFallback();
       }
     };

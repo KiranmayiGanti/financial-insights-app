@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 // Temporary replacement for SWR while we resolve package issues
 export const useMockData = (key, fetcher, options = {}) => {
@@ -6,13 +6,16 @@ export const useMockData = (key, fetcher, options = {}) => {
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Memoize the fetcher to prevent infinite re-renders
+  const memoizedFetcher = useCallback(fetcher, []);
+
   useEffect(() => {
     let isMounted = true;
     
     const fetchData = async () => {
       try {
         setIsLoading(true);
-        const result = await fetcher(key);
+        const result = await memoizedFetcher(key);
         if (isMounted) {
           setData(result);
           setError(null);
@@ -33,7 +36,7 @@ export const useMockData = (key, fetcher, options = {}) => {
     return () => {
       isMounted = false;
     };
-  }, [key, fetcher]);
+  }, [key, memoizedFetcher]);
 
   return {
     data,
