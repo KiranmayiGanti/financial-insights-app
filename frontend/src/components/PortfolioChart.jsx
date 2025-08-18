@@ -177,8 +177,8 @@ const PortfolioSummary = ({ portfolio, streamData }) => {
     
     const totalValue = portfolio.total_value;
     const totalChange = portfolio.allocations.reduce((sum, item) => {
-      const realTimeData = streamData?.[item.symbol];
-      const change = realTimeData?.change || item.change_percent;
+      // Use item.change_percent if streamData is null
+      const change = streamData?.[item.symbol]?.change || item.change_percent || 0;
       return sum + (change * item.percentage / 100);
     }, 0);
     
@@ -194,7 +194,7 @@ const PortfolioSummary = ({ portfolio, streamData }) => {
       topPerformers: portfolio.allocations
         .map(item => ({
           ...item,
-          change: streamData?.[item.symbol]?.change || item.change_percent
+          change: streamData?.[item.symbol]?.change || item.change_percent || 0
         }))
         .sort((a, b) => b.change - a.change)
         .slice(0, 3)
@@ -554,6 +554,24 @@ export const PortfolioChart = ({
             {/* Portfolio Summary */}
             {showSummary && !compact && (
               <Box sx={{ flexShrink: 0 }}>
+                {/* Debug PortfolioSummary props */}
+                <Box sx={{ 
+                  mb: 1, 
+                  p: 1, 
+                  bgcolor: 'blue.50', 
+                  borderRadius: 1, 
+                  border: '1px solid',
+                  borderColor: 'info.main',
+                  fontSize: '12px'
+                }}>
+                  <Typography variant="caption" color="info.dark">
+                    🔍 PortfolioSummary Debug: showSummary={String(showSummary)}, compact={String(compact)}
+                  </Typography>
+                  <Typography variant="caption" color="info.dark" display="block">
+                    Portfolio: {finalPortfolio ? '✅' : '❌'}, Allocations: {finalPortfolio?.allocations?.length || 0}
+                  </Typography>
+                </Box>
+                
                 <PortfolioSummary 
                   portfolio={finalPortfolio} 
                   streamData={null} // No stream data for fallback
