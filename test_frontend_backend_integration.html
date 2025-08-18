@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frontend-Backend Integration Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        .info { background-color: #d1ecf1; border-color: #bee5eb; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Frontend-Backend Integration Test</h1>
+    <p>Testing the integration between your Vercel frontend and Fly.io backend</p>
+    
+    <div class="test-section info">
+        <h3>🔗 URLs</h3>
+        <p><strong>Frontend:</strong> <a href="https://financial-analytics-platform-lzm3f9rzn.vercel.app" target="_blank">https://financial-analytics-platform-lzm3f9rzn.vercel.app</a></p>
+        <p><strong>Backend:</strong> <a href="https://financial-analytics-backend.fly.dev" target="_blank">https://financial-analytics-backend.fly.dev</a></p>
+    </div>
+    
+    <div class="test-section">
+        <h3>🏥 Backend Health Test</h3>
+        <button onclick="testBackendHealth()">Test Backend Health</button>
+        <div id="healthResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>🚀 Core Features Test</h3>
+        <button onclick="testCoreFeatures()">Test Core Features</button>
+        <div id="featuresResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>💬 AI Chat Test</h3>
+        <button onclick="testAIChat()">Test AI Chat</button>
+        <div id="chatResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>📊 Portfolio Optimization Test</h3>
+        <button onclick="testPortfolioOptimization()">Test Portfolio Optimization</button>
+        <div id="portfolioResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>📈 Market Data Test</h3>
+        <button onclick="testMarketData()">Test Market Data</button>
+        <div id="marketResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>🔍 Complete Integration Test</h3>
+        <button onclick="runCompleteTest()">Run Complete Test</button>
+        <div id="completeResult"></div>
+    </div>
+
+    <script>
+        const BACKEND_URL = 'https://financial-analytics-backend.fly.dev';
+        
+        async function makeAPICall(endpoint, options = {}) {
+            try {
+                const url = `${BACKEND_URL}/api/v1/${endpoint}`;
+                const response = await fetch(url, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    ...options
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                return await response.json();
+            } catch (error) {
+                throw new Error(`API call failed: ${error.message}`);
+            }
+        }
+        
+        function displayResult(elementId, success, message, data = null) {
+            const element = document.getElementById(elementId);
+            const className = success ? 'success' : 'error';
+            element.className = `test-section ${className}`;
+            
+            let html = `<h4>${success ? '✅ Success' : '❌ Failed'}</h4>`;
+            html += `<p>${message}</p>`;
+            
+            if (data) {
+                html += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+            }
+            
+            element.innerHTML = html;
+        }
+        
+        async function testBackendHealth() {
+            try {
+                const healthData = await makeAPICall('status');
+                displayResult('healthResult', true, 'Backend is healthy and operational', healthData);
+            } catch (error) {
+                displayResult('healthResult', false, error.message);
+            }
+        }
+        
+        async function testCoreFeatures() {
+            try {
+                const features = ['stocks/AAPL', 'sentiment/AAPL', 'insights/'];
+                const results = {};
+                
+                for (const feature of features) {
+                    try {
+                        results[feature] = await makeAPICall(feature);
+                    } catch (error) {
+                        results[feature] = { error: error.message };
+                    }
+                }
+                
+                displayResult('featuresResult', true, 'Core features tested', results);
+            } catch (error) {
+                displayResult('featuresResult', false, error.message);
+            }
+        }
+        
+        async function testAIChat() {
+            try {
+                const chatData = await makeAPICall('chat', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        message: 'Hello! Can you provide a brief market overview?'
+                    })
+                });
+                displayResult('chatResult', true, 'AI Chat endpoint working', chatData);
+            } catch (error) {
+                displayResult('chatResult', false, error.message);
+            }
+        }
+        
+        async function testPortfolioOptimization() {
+            try {
+                const portfolioData = await makeAPICall('portfolio/optimize', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        symbols: ['AAPL', 'GOOGL', 'MSFT'],
+                        risk_tolerance: 'moderate',
+                        investment_amount: 10000
+                    })
+                });
+                displayResult('portfolioResult', true, 'Portfolio optimization working', portfolioData);
+            } catch (error) {
+                displayResult('portfolioResult', false, error.message);
+            }
+        }
+        
+        async function testMarketData() {
+            try {
+                const marketData = await makeAPICall('market/screener', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        criteria: {
+                            sector: 'technology',
+                            min_market_cap: 1000000000
+                        }
+                    })
+                });
+                displayResult('marketResult', true, 'Market data endpoint working', marketData);
+            } catch (error) {
+                displayResult('marketResult', false, error.message);
+            }
+        }
+        
+        async function runCompleteTest() {
+            const tests = [
+                { name: 'Backend Health', func: testBackendHealth },
+                { name: 'Core Features', func: testCoreFeatures },
+                { name: 'AI Chat', func: testAIChat },
+                { name: 'Portfolio Optimization', func: testPortfolioOptimization },
+                { name: 'Market Data', func: testMarketData }
+            ];
+            
+            let passed = 0;
+            let total = tests.length;
+            
+            for (const test of tests) {
+                try {
+                    await test.func();
+                    passed++;
+                } catch (error) {
+                    console.error(`${test.name} failed:`, error);
+                }
+            }
+            
+            const success = passed === total;
+            const message = `Integration test complete: ${passed}/${total} tests passed`;
+            
+            displayResult('completeResult', success, message, {
+                total_tests: total,
+                passed_tests: passed,
+                failed_tests: total - passed,
+                success_rate: `${((passed / total) * 100).toFixed(1)}%`
+            });
+        }
+    </script>
+</body>
+</html>

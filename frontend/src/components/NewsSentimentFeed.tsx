@@ -4,24 +4,12 @@ import {
   CardContent,
   Typography,
   Box,
-  Chip,
-  List,
-  ListItem,
-  ListItemText,
-  ListItemAvatar,
-  Avatar,
-  Tabs,
-  Tab,
-  IconButton,
-  Collapse
+  Chip
 } from '@mui/material';
 import {
   TrendingUp,
   TrendingDown,
-  Remove,
-  ExpandMore,
-  ExpandLess,
-  Article
+  Remove
 } from '@mui/icons-material';
 
 interface NewsItem {
@@ -66,147 +54,127 @@ const NewsSentimentFeed: React.FC<NewsSentimentFeedProps> = ({
     }
   ]
 }) => {
-  const [selectedTab, setSelectedTab] = useState(0);
-  const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
+  // Add error boundary and debugging
+  try {
+    const [selectedTab, setSelectedTab] = useState(0);
 
-  const getSentimentColor = (score: number) => {
-    if (score > 0.3) return 'success';
-    if (score < -0.3) return 'error';
-    return 'warning';
-  };
+    const getSentimentColor = (score: number) => {
+      if (score > 0.3) return 'success';
+      if (score < -0.3) return 'error';
+      return 'warning';
+    };
 
-  const getSentimentIcon = (score: number) => {
-    if (score > 0.3) return <TrendingUp />;
-    if (score < -0.3) return <TrendingDown />;
-    return <Remove />;
-  };
+    const getSentimentIcon = (score: number) => {
+      if (score > 0.3) return <TrendingUp />;
+      if (score < -0.3) return <TrendingDown />;
+      return <Remove />;
+    };
 
-  const getSentimentLabel = (score: number) => {
-    if (score > 0.3) return 'Positive';
-    if (score < -0.3) return 'Negative';
-    return 'Neutral';
-  };
+    const getSentimentLabel = (score: number) => {
+      if (score > 0.3) return 'Positive';
+      if (score < -0.3) return 'Negative';
+      return 'Neutral';
+    };
 
-  const filteredItems = items.filter(item => {
-    if (selectedTab === 0) return true; // All news
-    if (selectedTab === 1) return item.sentimentScore > 0.3; // Positive
-    if (selectedTab === 2) return item.sentimentScore < -0.3; // Negative
-    return Math.abs(item.sentimentScore) <= 0.3; // Neutral
-  });
+    const filteredItems = items.filter(item => {
+      if (selectedTab === 0) return true; // All news
+      if (selectedTab === 1) return item.sentimentScore > 0.3; // Positive
+      if (selectedTab === 2) return item.sentimentScore < -0.3; // Negative
+      return Math.abs(item.sentimentScore) <= 0.3; // Neutral
+    });
 
-  const toggleExpanded = (itemId: string) => {
-    const newExpanded = new Set(expandedItems);
-    if (newExpanded.has(itemId)) {
-      newExpanded.delete(itemId);
-    } else {
-      newExpanded.add(itemId);
-    }
-    setExpandedItems(newExpanded);
-  };
+    // Simplified version for testing
+    return (
+      <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+        <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+          <Typography variant="h6" gutterBottom>
+            News Sentiment Feed
+          </Typography>
+          
+          {/* Simplified tabs */}
+          <Box sx={{ mb: 2, display: 'flex', gap: 1 }}>
+            {['All', 'Positive', 'Negative', 'Neutral'].map((label, index) => (
+              <Chip
+                key={label}
+                label={label}
+                color={selectedTab === index ? 'primary' : 'default'}
+                onClick={() => setSelectedTab(index)}
+                clickable
+              />
+            ))}
+          </Box>
 
-  return (
-    <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <Typography variant="h6" gutterBottom>
-          News Sentiment Feed
-        </Typography>
-
-        <Tabs 
-          value={selectedTab} 
-          onChange={(_, newValue) => setSelectedTab(newValue)}
-          sx={{ mb: 2 }}
-        >
-          <Tab label="All" />
-          <Tab label="Positive" />
-          <Tab label="Negative" />
-          <Tab label="Neutral" />
-        </Tabs>
-
-        <List sx={{ flex: 1, overflow: 'auto' }}>
-          {filteredItems.map((item) => (
-            <ListItem 
-              key={item.id} 
-              sx={{ 
-                border: '1px solid', 
-                borderColor: 'divider', 
-                borderRadius: 1, 
-                mb: 1,
-                flexDirection: 'column',
-                alignItems: 'stretch'
-              }}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'flex-start', width: '100%' }}>
-                <ListItemAvatar>
-                  <Avatar sx={{ bgcolor: 'primary.main' }}>
-                    <Article />
-                  </Avatar>
-                </ListItemAvatar>
+          {/* Simplified news list */}
+          <Box sx={{ flex: 1, overflow: 'auto' }}>
+            {filteredItems.slice(0, 3).map((item) => (
+              <Box 
+                key={item.id} 
+                sx={{ 
+                  border: '1px solid', 
+                  borderColor: 'divider', 
+                  borderRadius: 1, 
+                  mb: 1,
+                  p: 2
+                }}
+              >
+                <Typography variant="subtitle2" gutterBottom>
+                  {item.title}
+                </Typography>
                 
-                <ListItemText
-                  primary={
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                      <Typography variant="subtitle2" sx={{ flex: 1 }}>
-                        {item.title}
-                      </Typography>
-                      <IconButton 
-                        size="small" 
-                        onClick={() => toggleExpanded(item.id)}
-                      >
-                        {expandedItems.has(item.id) ? <ExpandLess /> : <ExpandMore />}
-                      </IconButton>
-                    </Box>
-                  }
-                  secondary={
-                    <Box>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                        <Typography variant="caption" color="text.secondary">
-                          {item.source}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {new Date(item.publishedDate).toLocaleDateString()}
-                        </Typography>
-                      </Box>
-                      
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                        <Chip
-                          icon={getSentimentIcon(item.sentimentScore)}
-                          label={getSentimentLabel(item.sentimentScore)}
-                          color={getSentimentColor(item.sentimentScore)}
-                          size="small"
-                        />
-                        <Typography variant="caption" color="text.secondary">
-                          Score: {item.sentimentScore.toFixed(2)}
-                        </Typography>
-                      </Box>
-                      
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                        {item.sectors.map((sector, index) => (
-                          <Chip
-                            key={index}
-                            label={sector}
-                            size="small"
-                            variant="outlined"
-                          />
-                        ))}
-                      </Box>
-                    </Box>
-                  }
-                />
-              </Box>
-              
-              <Collapse in={expandedItems.has(item.id)}>
-                <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-                  <Typography variant="body2" color="text.secondary">
-                    {item.summary || 'No summary available for this news item.'}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    {item.source}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {new Date(item.publishedDate).toLocaleDateString()}
                   </Typography>
                 </Box>
-              </Collapse>
-            </ListItem>
-          ))}
-        </List>
-      </CardContent>
-    </Card>
-  );
+                
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                  <Chip
+                    icon={getSentimentIcon(item.sentimentScore)}
+                    label={getSentimentLabel(item.sentimentScore)}
+                    color={getSentimentColor(item.sentimentScore)}
+                    size="small"
+                  />
+                  <Typography variant="caption" color="text.secondary">
+                    Score: {item.sentimentScore.toFixed(2)}
+                  </Typography>
+                </Box>
+                
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                  {item.sectors.map((sector, sectorIndex) => (
+                    <Chip
+                      key={sectorIndex}
+                      label={sector}
+                      size="small"
+                      variant="outlined"
+                    />
+                  ))}
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        </CardContent>
+      </Card>
+    );
+  } catch (error) {
+    console.error('NewsSentimentFeed Error:', error);
+    return (
+      <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+        <CardContent sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Box sx={{ textAlign: 'center' }}>
+            <Typography variant="h6" color="error" gutterBottom>
+              News Component Error
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {error instanceof Error ? error.message : 'Unknown error occurred'}
+            </Typography>
+          </Box>
+        </CardContent>
+      </Card>
+    );
+  }
 };
 
 export default NewsSentimentFeed;

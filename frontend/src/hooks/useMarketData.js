@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useMCPContext } from '../contexts/MCPContext';
-import { useMockData } from './useMockData';
+import { useState, useEffect, useMemo } from 'react';
+import useWebSocket from 'react-use-websocket';
+import useSWR from 'swr';
 
 const fetcher = (url) => fetch(url).then(res => res.json());
 
@@ -8,9 +8,14 @@ export function useMarketData(ticker) {
   const [lastUpdate, setLastUpdate] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
   
+  const wsUrl = useMemo(() => {
+    if (!ticker) return null;
+    return `wss://financial-analytics-backend.fly.dev/ws/live/${ticker}`;
+  }, [ticker]);
+
   // WebSocket connection for real-time data
   const { lastMessage, readyState } = useWebSocket(
-    `wss://mcp.yourdomain.com/live/${ticker}`,
+    wsUrl,
     {
       shouldReconnect: () => true,
       reconnectInterval: 5000,

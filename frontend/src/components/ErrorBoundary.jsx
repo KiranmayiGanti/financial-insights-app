@@ -58,12 +58,8 @@ class ErrorBoundary extends React.Component {
     }
 
     // Log to console in development
-    if (process.env.NODE_ENV === 'development') {
-      console.group('Error Details');
-      console.error('Error:', error);
-      console.error('Error Info:', errorInfo);
-      console.error('Error ID:', errorId);
-      console.groupEnd();
+    if (import.meta?.env?.MODE === 'development') {
+      console.error('Error caught by boundary:', error, errorInfo);
     }
   }
 
@@ -167,7 +163,7 @@ class ErrorBoundary extends React.Component {
                   </Typography>
                 </Box>
 
-                {process.env.NODE_ENV === 'development' && error?.stack && (
+                {import.meta?.env?.MODE === 'development' && error?.stack && (
                   <Box sx={{ mb: 2 }}>
                     <Typography variant="subtitle2" gutterBottom>
                       Stack Trace
@@ -188,7 +184,7 @@ class ErrorBoundary extends React.Component {
                   </Box>
                 )}
 
-                {process.env.NODE_ENV === 'development' && errorInfo?.componentStack && (
+                {import.meta?.env?.MODE === 'development' && errorInfo?.componentStack && (
                   <Box sx={{ mb: 2 }}>
                     <Typography variant="subtitle2" gutterBottom>
                       Component Stack

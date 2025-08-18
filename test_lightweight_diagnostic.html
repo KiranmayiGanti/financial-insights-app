@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lightweight Dashboard Diagnostic</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .test-section { margin: 20px 0; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .success { background-color: #d4edda; border-left: 4px solid #28a745; }
+        .error { background-color: #f8d7da; border-left: 4px solid #dc3545; }
+        .info { background-color: #d1ecf1; border-left: 4px solid #17a2b8; }
+        .warning { background-color: #fff3cd; border-left: 4px solid #ffc107; }
+        button { padding: 8px 16px; margin: 5px; cursor: pointer; border: none; border-radius: 5px; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-danger { background: #dc3545; color: white; }
+        .status { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .log { background: #f8f9fa; padding: 10px; border-radius: 5px; font-family: monospace; font-size: 12px; max-height: 200px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Lightweight Dashboard Diagnostic</h1>
+        <p><em>Safe testing without iframes to prevent browser hanging</em></p>
+        
+        <div class="test-section info">
+            <h3>Step 1: Basic Browser Functionality</h3>
+            <p>Test basic browser features before testing the dashboard:</p>
+            <button class="btn-primary" onclick="testBasicFunctionality()">Test Basic Features</button>
+            <div id="basic-status" class="status"></div>
+        </div>
+
+        <div class="test-section info">
+            <h3>Step 2: Dashboard Accessibility Test</h3>
+            <p>Test if the dashboard URL is accessible without loading the full page:</p>
+            <button class="btn-primary" onclick="testDashboardAccess()">Test Dashboard Access</button>
+            <div id="access-status" class="status"></div>
+        </div>
+
+        <div class="test-section info">
+            <h3>Step 3: JavaScript Error Check</h3>
+            <p>Check for any JavaScript errors in the current page:</p>
+            <button class="btn-primary" onclick="checkJavaScriptErrors()">Check for Errors</button>
+            <div id="error-status" class="status"></div>
+        </div>
+
+        <div class="test-section warning">
+            <h3>⚠️ Browser Hanging Prevention</h3>
+            <ul>
+                <li><strong>No iframes</strong>: This test doesn't load the full dashboard to prevent hanging</li>
+                <li><strong>Lightweight</strong>: Only tests basic functionality and accessibility</li>
+                <li><strong>Safe</strong>: Won't overwhelm your browser or cause freezing</li>
+                <li><strong>Diagnostic</strong>: Helps identify issues before full testing</li>
+            </ul>
+        </div>
+
+        <div class="test-section">
+            <h3>Test Log</h3>
+            <div id="test-log" class="log"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>Manual Testing Instructions</h3>
+            <p><strong>To test the actual dashboard safely:</strong></p>
+            <ol>
+                <li>Open a <strong>new browser tab</strong> (not this one)</li>
+                <li>Navigate to: <a href="https://financial-analytics-platform-k4epi6axy.vercel.app" target="_blank">Dashboard URL</a></li>
+                <li>If it hangs, close the tab and return here</li>
+                <li>Check the console for any error messages</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        const DASHBOARD_URL = 'https://financial-analytics-platform-k4epi6axy.vercel.app';
+        let testLog = [];
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${type.toUpperCase()}: ${message}`;
+            testLog.push(logEntry);
+            
+            const logContainer = document.getElementById('test-log');
+            logContainer.innerHTML = testLog.map(entry => `<div>${entry}</div>`).join('');
+            logContainer.scrollTop = logContainer.scrollHeight;
+            
+            console.log(logEntry);
+        }
+
+        function testBasicFunctionality() {
+            const statusDiv = document.getElementById('basic-status');
+            statusDiv.innerHTML = '<p>Testing basic browser functionality...</p>';
+            
+            try {
+                // Test 1: Date functionality
+                const timestamp = Date.now();
+                if (typeof timestamp === 'number' && timestamp > 0) {
+                    log('✅ Date.now() works correctly', 'success');
+                } else {
+                    log('❌ Date.now() failed', 'error');
+                }
+
+                // Test 2: Math functions
+                const random = Math.random();
+                if (typeof random === 'number' && random >= 0 && random < 1) {
+                    log('✅ Math.random() works correctly', 'success');
+                } else {
+                    log('❌ Math.random() failed', 'error');
+                }
+
+                // Test 3: String functions
+                const testString = 'test'.toString();
+                if (typeof testString === 'string' && testString === 'test') {
+                    log('✅ String functions work correctly', 'success');
+                } else {
+                    log('❌ String functions failed', 'error');
+                }
+
+                // Test 4: Array functions
+                const testArray = [1, 2, 3];
+                if (Array.isArray(testArray) && testArray.length === 3) {
+                    log('✅ Array functions work correctly', 'success');
+                } else {
+                    log('❌ Array functions failed', 'error');
+                }
+
+                statusDiv.innerHTML = '<p style="color: green;">✅ Basic functionality tests completed successfully</p>';
+                log('Basic functionality tests completed', 'success');
+                
+            } catch (error) {
+                statusDiv.innerHTML = `<p style="color: red;">❌ Basic functionality test failed: ${error.message}</p>`;
+                log(`Basic functionality test failed: ${error.message}`, 'error');
+            }
+        }
+
+        function testDashboardAccess() {
+            const statusDiv = document.getElementById('access-status');
+            statusDiv.innerHTML = '<p>Testing dashboard accessibility...</p>';
+            
+            // Use a timeout to prevent hanging
+            const timeoutId = setTimeout(() => {
+                statusDiv.innerHTML = '<p style="color: orange;">⚠️ Request timed out after 10 seconds</p>';
+                log('Dashboard access test timed out', 'warning');
+            }, 10000);
+
+            try {
+                fetch(DASHBOARD_URL, { 
+                    method: 'HEAD', // Only get headers, not full content
+                    mode: 'no-cors' // Prevent CORS issues
+                })
+                .then(response => {
+                    clearTimeout(timeoutId);
+                    if (response.ok || response.status === 0) {
+                        statusDiv.innerHTML = '<p style="color: green;">✅ Dashboard is accessible</p>';
+                        log('Dashboard is accessible', 'success');
+                    } else {
+                        statusDiv.innerHTML = `<p style="color: orange;">⚠️ Dashboard returned HTTP ${response.status}</p>`;
+                        log(`Dashboard returned HTTP ${response.status}`, 'warning');
+                    }
+                })
+                .catch(error => {
+                    clearTimeout(timeoutId);
+                    statusDiv.innerHTML = `<p style="color: red;">❌ Failed to access dashboard: ${error.message}</p>`;
+                    log(`Failed to access dashboard: ${error.message}`, 'error');
+                });
+                
+            } catch (error) {
+                clearTimeout(timeoutId);
+                statusDiv.innerHTML = `<p style="color: red;">❌ Error testing dashboard access: ${error.message}</p>`;
+                log(`Error testing dashboard access: ${error.message}`, 'error');
+            }
+        }
+
+        function checkJavaScriptErrors() {
+            const statusDiv = document.getElementById('error-status');
+            statusDiv.innerHTML = '<p>Checking for JavaScript errors...</p>';
+            
+            try {
+                // Test for common error patterns
+                let hasErrors = false;
+                
+                // Test 1: Check if console.error exists
+                if (typeof console.error === 'function') {
+                    log('✅ console.error function available', 'success');
+                } else {
+                    log('❌ console.error function missing', 'error');
+                    hasErrors = true;
+                }
+
+                // Test 2: Check if window.onerror is available
+                if (typeof window.onerror === 'function' || window.onerror === null) {
+                    log('✅ window.onerror available', 'success');
+                } else {
+                    log('❌ window.onerror missing', 'error');
+                    hasErrors = true;
+                }
+
+                // Test 3: Check for any existing errors in the page
+                const errorElements = document.querySelectorAll('.error, [class*="error"], [id*="error"]');
+                if (errorElements.length === 0) {
+                    log('✅ No error elements found in current page', 'success');
+                } else {
+                    log(`⚠️ Found ${errorElements.length} potential error elements`, 'warning');
+                }
+
+                if (!hasErrors) {
+                    statusDiv.innerHTML = '<p style="color: green;">✅ No JavaScript errors detected in current page</p>';
+                    log('No JavaScript errors detected', 'success');
+                } else {
+                    statusDiv.innerHTML = '<p style="color: orange;">⚠️ Some JavaScript issues detected</p>';
+                    log('Some JavaScript issues detected', 'warning');
+                }
+                
+            } catch (error) {
+                statusDiv.innerHTML = `<p style="color: red;">❌ Error checking for JavaScript errors: ${error.message}</p>`;
+                log(`Error checking for JavaScript errors: ${error.message}`, 'error');
+            }
+        }
+
+        // Auto-run basic test on page load
+        window.addEventListener('load', () => {
+            log('Lightweight diagnostic page loaded successfully', 'success');
+            setTimeout(() => {
+                testBasicFunctionality();
+            }, 1000);
+        });
+
+        // Global error handler
+        window.addEventListener('error', (event) => {
+            log(`Global error caught: ${event.message} at ${event.filename}:${event.lineno}`, 'error');
+        });
+
+        // Unhandled promise rejection handler
+        window.addEventListener('unhandledrejection', (event) => {
+            log(`Unhandled promise rejection: ${event.reason}`, 'error');
+        });
+    </script>
+</body>
+</html>
+

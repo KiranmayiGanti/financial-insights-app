@@ -27,7 +27,7 @@ import {
   Info,
   ThumbUp
 } from '@mui/icons-material';
-import { motion, AnimatePresence } from 'framer-motion';
+
 
 // Types
 interface SymbolAnalysis {
@@ -174,11 +174,7 @@ const SymbolTag: React.FC<SymbolTagProps> = ({ symbol, analysis, onValidate }) =
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-    >
+            <div>
       <Card sx={{ mb: 2, border: '1px solid', borderColor: 'divider' }}>
         <CardContent>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
@@ -361,7 +357,7 @@ const SymbolTag: React.FC<SymbolTagProps> = ({ symbol, analysis, onValidate }) =
           </Button>
         </DialogActions>
       </Dialog>
-    </motion.div>
+    </div>
   );
 };
 
@@ -455,11 +451,7 @@ const StockAnalysis: React.FC = () => {
       
       {/* Feedback Stats Banner */}
       {feedbackStats && (
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
+        <div>
           <Alert 
             severity="info" 
             sx={{ mb: 3 }}
@@ -483,7 +475,7 @@ const StockAnalysis: React.FC = () => {
               </Box>
             </Box>
           </Alert>
-        </motion.div>
+        </div>
       )}
       
       {/* Analysis Input */}
@@ -517,24 +509,16 @@ const StockAnalysis: React.FC = () => {
       
       {/* Error Display */}
       {error && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-        >
+        <div>
           <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError(null)}>
             {error}
           </Alert>
-        </motion.div>
+        </div>
       )}
       
       {/* Analysis Results */}
       {analysis && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5 }}
-        >
+        <div>
           <Card sx={{ mb: 3 }}>
             <CardContent>
               <Typography variant="h6" gutterBottom>
@@ -577,17 +561,15 @@ const StockAnalysis: React.FC = () => {
               Symbol Analysis
             </Typography>
             
-            <AnimatePresence>
-              {analysis.symbols_analyzed.map((symbol) => (
-                <SymbolTag
-                  key={symbol}
-                  symbol={symbol}
-                  analysis={analysis.analysis[symbol]}
-                  onValidate={handleUserCorrection}
-                  onFeedback={handleFeedback}
-                />
-              ))}
-            </AnimatePresence>
+            {analysis.symbols_analyzed.map((symbol) => (
+              <SymbolTag
+                key={symbol}
+                symbol={symbol}
+                analysis={analysis.analysis[symbol]}
+                onValidate={handleUserCorrection}
+                onFeedback={handleFeedback}
+              />
+            ))}
           </Box>
           
           {/* User Corrections Summary */}
@@ -614,7 +596,7 @@ const StockAnalysis: React.FC = () => {
               </CardContent>
             </Card>
           )}
-        </motion.div>
+        </div>
       )}
       
       {/* Empty State */}

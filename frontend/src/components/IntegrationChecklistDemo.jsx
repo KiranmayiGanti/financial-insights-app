@@ -325,7 +325,7 @@ const ContextValidationDemo = () => {
         )}
         
         {/* Debug Information */}
-        <Collapse in={process.env.NODE_ENV === 'development'}>
+        <Collapse in={import.meta?.env?.MODE === 'development'}>
           <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
             <Typography variant="subtitle2" gutterBottom>
               Debug Information

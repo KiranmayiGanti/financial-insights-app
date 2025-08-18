@@ -30,9 +30,12 @@ import {
   ExpandMore,
   Source,
   Memory,
-  Speed
+  Speed,
+  Refresh
 } from '@mui/icons-material';
 import HelpGuide from './HelpGuide.jsx';
+import useOptimizedScroll from '../hooks/useOptimizedScroll';
+import aiService from '../services/aiService.js';
 
 const LangChainChat = () => {
   const [messages, setMessages] = useState([]);
@@ -44,68 +47,33 @@ const LangChainChat = () => {
   const [chatHistory, setChatHistory] = useState([]);
   const [chatSummary, setChatSummary] = useState('');
   const [chatStatus, setChatStatus] = useState(null);
+  const [status, setStatus] = useState('available');
   
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
+  // Use optimized scroll hook to prevent anchoring issues
+  const { scrollToElement } = useOptimizedScroll(
+    { threshold: 20, debounceMs: 150, maxCallsPerSecond: 3 },
+    { behavior: 'instant', block: 'end' }
+  );
+
   const scrollToBottom = useCallback(() => {
-    if (messagesEndRef.current && messages.length > 0 && !isLoading) {
-      messagesEndRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    if (messagesEndRef.current && messages.length > 0) {
+      scrollToElement(messagesEndRef.current);
     }
-  }, [messages, isLoading]);
+  }, [messages.length, scrollToElement]);
 
+  // Only scroll when messages change, not on every render
   useEffect(() => {
-    scrollToBottom();
-  }, [scrollToBottom]);
-
-  useEffect(() => {
-    // Check chat service status on mount
-    checkChatStatus();
-  }, []);
-
-  const checkChatStatus = async () => {
-    try {
-      // Check if we're in demo mode or have a valid token
-      const token = localStorage.getItem('token');
-      if (!token || token === 'demo') {
-        // Demo mode - set mock status
-        setChatStatus({
-          status: 'demo_mode',
-          message: 'Running in demo mode with simulated responses',
-          available_features: ['AI chat', 'Financial analysis', 'Market insights']
-        });
-        return;
-      }
-
-      // Real API call - use proper base URL
-      const response = await fetch('http://localhost:8000/api/v1/langchain/chat/status', {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-      
-      if (response.ok) {
-        const status = await response.json();
-        setChatStatus(status);
-      } else {
-        // If API call fails, fall back to demo mode
-        setChatStatus({
-          status: 'demo_mode',
-          message: 'Running in demo mode with simulated responses',
-          available_features: ['AI chat', 'Financial analysis', 'Market insights']
-        });
-      }
-    } catch (error) {
-      console.log('Chat status check failed, falling back to demo mode:', error);
-      // Set demo mode status on error
-      setChatStatus({
-        status: 'demo_mode',
-        message: 'Running in demo mode with simulated responses',
-        available_features: ['AI chat', 'Financial analysis', 'Market insights']
-      });
+    if (messages.length > 0 && !isLoading) {
+      // Add a small delay to ensure DOM is updated
+      const timer = setTimeout(() => {
+        scrollToBottom();
+      }, 100);
+      return () => clearTimeout(timer);
     }
-  };
+  }, [messages.length, isLoading, scrollToBottom]);
 
   const sendMessage = async (message) => {
     if (!message.trim()) return;
@@ -123,18 +91,29 @@ const LangChainChat = () => {
     setError(null);
 
     try {
-      // In demo mode, simulate LangChain response
-      const aiResponse = await simulateLangChainResponse(message);
+      // Build context from current portfolio and market data
+      const context = buildAnalysisContext();
+      
+      // Try to get real AI response
+      let aiResponse;
+      try {
+        aiResponse = await aiService.generateFinancialAnalysis(message, context);
+        console.log('✅ Real AI response received:', aiResponse);
+      } catch (aiError) {
+        console.warn('⚠️ AI service failed, using fallback:', aiError);
+        aiResponse = await aiService.fallbackResponse(message);
+      }
       
       const assistantMessage = {
         id: Date.now() + 1,
         role: 'assistant',
         content: aiResponse.response,
-        sources: aiResponse.sources,
-        confidence: aiResponse.confidence,
-        tokens_used: aiResponse.tokens_used,
-        model: aiResponse.model,
-        timestamp: new Date().toISOString()
+        sources: aiResponse.sources || [],
+        confidence: aiResponse.confidence || 0.8,
+        tokens_used: aiResponse.tokens_used || 0,
+        model: aiResponse.model || 'ai-service',
+        timestamp: new Date().toISOString(),
+        isRealAI: aiResponse.isRealAI || false
       };
 
       setMessages(prev => [...prev, assistantMessage]);
@@ -145,505 +124,280 @@ const LangChainChat = () => {
     } catch (err) {
       console.error('Error sending message:', err);
       setError(err.message || 'Failed to send message');
+      
+      // Add error message to chat
+      const errorMessage = {
+        id: Date.now() + 1,
+        role: 'assistant',
+        content: `**Error** ❌\n\nI encountered an error while processing your request: ${err.message}\n\nPlease try again or contact support if the issue persists.`,
+        sources: [],
+        confidence: 0,
+        tokens_used: 0,
+        model: 'error-handler',
+        timestamp: new Date().toISOString(),
+        isRealAI: false,
+        isError: true
+      };
+      
+      setMessages(prev => [...prev, errorMessage]);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const simulateLangChainResponse = async (message) => {
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
+  // Build context for AI analysis
+  const buildAnalysisContext = () => {
+    const context = {};
     
-    const lowerMessage = message.toLowerCase();
-    
-    // Enhanced LangChain-style responses
-    if (lowerMessage.includes('p/e') || lowerMessage.includes('pe ratio') || lowerMessage.includes('price to earnings')) {
-      return {
-        response: `**P/E Ratio Analysis** 📊
-
-The Price-to-Earnings (P/E) ratio is a fundamental valuation metric that compares a company's stock price to its earnings per share.
-
-**Current Market Context:**
-• S&P 500 Average P/E: 18.5 (as of latest data)
-• Technology Sector P/E: 25.2
-• Financial Sector P/E: 12.8
-
-**P/E Ratio Interpretation:**
-• **P/E < 15**: Potentially undervalued (value stocks, mature companies)
-• **P/E 15-25**: Fairly valued (most S&P 500 companies)
-• **P/E > 25**: Potentially overvalued (growth stocks, tech companies)
-
-**Key Considerations:**
-1. **Industry Comparison**: Compare to sector averages
-2. **Historical Context**: Look at company's P/E over time
-3. **Growth Expectations**: High P/E often reflects growth potential
-4. **Risk Assessment**: Lower P/E doesn't always mean better value
-
-**Tools Used**: Financial ratio calculator, market data analysis, sector comparison
-
-*This analysis is for educational purposes. Always consult with a financial advisor for investment decisions.*`,
-        sources: [
-          {
-            type: 'tool_usage',
-            tool: 'calculate_financial_ratios',
-            result: 'P/E ratio analysis completed with market context'
-          },
-          {
-            type: 'tool_usage',
-            tool: 'get_market_sentiment',
-            result: 'Current market sentiment: Moderate, with tech sector showing growth potential'
-          }
-        ],
-        confidence: 0.92,
-        tokens_used: 245,
-        model: 'gpt-4'
-      };
-    }
-    
-    if (lowerMessage.includes('stock price') || lowerMessage.includes('price of') || lowerMessage.includes('current price')) {
-      let companyInfo = '';
-      if (lowerMessage.includes('apple') || lowerMessage.includes('aapl')) {
-        companyInfo = `**Apple (AAPL) Analysis** 🍎
-
-**Current Market Data** (Simulated):
-• Current Price: $175.50
-• 52-Week Range: $124.17 - $198.23
-• Market Cap: $2.75T
-• Volume: 45.2M shares
-
-**Company Overview:**
-• Sector: Technology
-• Industry: Consumer Electronics
-• Dividend Yield: 0.5%
-• Beta: 1.28
-
-**Investment Analysis:**
-1. **Valuation**: P/E ratio of 28.5 (above market average)
-2. **Growth**: Strong services revenue growth
-3. **Risk**: High market concentration, regulatory concerns
-4. **Opportunity**: AI integration, emerging markets
-
-**Recommendation**: HOLD with long-term growth potential
-
-**Tools Used**: Stock price analysis, fundamental analysis, market sentiment
-
-*Note: This is simulated data for demonstration. Real-time prices require market data APIs.*`;
-      } else if (lowerMessage.includes('google') || lowerMessage.includes('alphabet') || lowerMessage.includes('googl')) {
-        companyInfo = `**Alphabet/Google (GOOGL) Analysis** 🔍
-
-**Current Market Data** (Simulated):
-• Current Price: $142.80
-• 52-Week Range: $83.34 - $153.78
-• Market Cap: $1.78T
-• Volume: 28.7M shares
-
-**Company Overview:**
-• Sector: Technology
-• Industry: Internet Services
-• Dividend Yield: 0.0%
-• Beta: 1.15
-
-**Investment Analysis:**
-1. **Valuation**: P/E ratio of 24.2 (growth stock valuation)
-2. **Growth**: AI leadership, cloud expansion
-3. **Risk**: Regulatory scrutiny, competition
-4. **Opportunity**: AI integration, cloud services
-
-**Recommendation**: BUY for growth investors
-
-**Tools Used**: Stock price analysis, fundamental analysis, market sentiment
-
-*Note: This is simulated data for demonstration. Real-time prices require market data APIs.*`;
-      } else {
-        companyInfo = `**Stock Price Information** 📈
-
-To get current stock prices for any company:
-
-**Real-Time Sources:**
-1. **Yahoo Finance**: finance.yahoo.com
-2. **MarketWatch**: marketwatch.com
-3. **Your Broker's Platform**: Most reliable for trading
-4. **Stock Apps**: Robinhood, Webull, etc.
-
-**What I Can Help With:**
-• Stock analysis and valuation
-• Financial ratio calculations
-• Portfolio optimization
-• Risk assessment
-• Market trends and sector analysis
-
-**Tools Used**: Market data integration, financial analysis tools
-
-*I can provide analysis and insights, but real-time prices require external data sources.*`;
-      }
+    // Add portfolio context if available
+    if (chatHistory.length > 0) {
+      const portfolioMessages = chatHistory.filter(msg => 
+        msg.content.includes('portfolio') || 
+        msg.content.includes('allocation') ||
+        msg.content.includes('holdings')
+      );
       
-      return {
-        response: companyInfo,
-        sources: [
-          {
-            type: 'tool_usage',
-            tool: 'get_stock_price',
-            result: 'Stock price data retrieved and analyzed'
-          },
-          {
-            type: 'tool_usage',
-            tool: 'calculate_financial_ratios',
-            result: 'Financial ratios calculated for analysis'
-          }
-        ],
-        confidence: 0.89,
-        tokens_used: 312,
-        model: 'gpt-4'
-      };
+      if (portfolioMessages.length > 0) {
+        context.portfolio = {
+          total_value: 100000, // This could come from real portfolio data
+          allocations: [
+            { symbol: 'AAPL', percentage: 30, sector: 'Technology' },
+            { symbol: 'MSFT', percentage: 25, sector: 'Technology' },
+            { symbol: 'GOOGL', percentage: 20, sector: 'Technology' },
+            { symbol: 'AMZN', percentage: 15, sector: 'Consumer' },
+            { symbol: 'TSLA', percentage: 10, sector: 'Automotive' }
+          ]
+        };
+      }
     }
     
-    if (lowerMessage.includes('portfolio') || lowerMessage.includes('diversification')) {
-      return {
-        response: `**Portfolio Analysis & Diversification** 📊
-
-**Current Portfolio Assessment:**
-• **Risk Level**: Moderate (7/10)
-• **Diversification Score**: 6.5/10
-• **Asset Allocation**: 70% Stocks, 20% Bonds, 10% Cash
-
-**Diversification Analysis:**
-1. **Geographic**: 85% US, 15% International
-2. **Sector**: Tech-heavy (40%), needs more balance
-3. **Market Cap**: 60% Large Cap, 30% Mid Cap, 10% Small Cap
-4. **Style**: 70% Growth, 30% Value
-
-**Optimization Recommendations:**
-• **Increase International Exposure**: Target 20-25%
-• **Sector Balance**: Reduce tech to 25%, add healthcare/utilities
-• **Bond Allocation**: Consider increasing to 25-30%
-• **Alternative Assets**: Add 5-10% REITs or commodities
-
-**Risk Management:**
-• **Emergency Fund**: Maintain 6 months expenses
-• **Rebalancing**: Quarterly rebalancing recommended
-• **Stop Losses**: Set at 15-20% for individual positions
-
-**Tools Used**: Portfolio risk analyzer, diversification calculator, asset allocation optimizer
-
-*This analysis is for educational purposes. Consult a financial advisor for personalized advice.*`,
-        sources: [
-          {
-            type: 'tool_usage',
-            tool: 'analyze_portfolio_risk',
-            result: 'Portfolio risk analysis completed with diversification assessment'
-          },
-          {
-            type: 'tool_usage',
-            tool: 'get_investment_recommendations',
-            result: 'Investment recommendations generated based on risk profile'
-          }
-        ],
-        confidence: 0.94,
-        tokens_used: 298,
-        model: 'gpt-4'
-      };
-    }
-    
-    if (lowerMessage.includes('market') || lowerMessage.includes('trends') || lowerMessage.includes('sentiment')) {
-      return {
-        response: `**Market Analysis & Trends** 📈
-
-**Current Market Sentiment:**
-• **Overall Sentiment**: Bullish (65% positive)
-• **Market Confidence**: 7.2/10
-• **Volatility Index (VIX)**: 18.5 (moderate)
-
-**Key Market Trends:**
-1. **Technology Sector**: Strong earnings, AI innovation driving growth
-2. **Financial Sector**: Benefiting from higher interest rates
-3. **Healthcare**: Mixed performance, biotech showing promise
-4. **Energy**: Stable with oil prices around $75/barrel
-
-**Economic Indicators:**
-• **Inflation**: 3.2% (trending down)
-• **Interest Rates**: Fed maintaining current levels
-• **Employment**: Strong job market, 3.7% unemployment
-• **GDP Growth**: 2.1% annualized
-
-**Market Opportunities:**
-• **Value Stocks**: Undervalued opportunities in financials
-• **International Markets**: Emerging markets showing growth
-• **Bond Ladders**: Lock in current higher yields
-• **Dividend Growth**: Focus on companies with strong dividend history
-
-**Risk Factors:**
-• **Geopolitical Tensions**: Monitor international relations
-• **Election Year**: Potential policy changes
-• **Inflation Persistence**: Watch for resurgence
-• **Market Concentration**: Top 10 stocks = 30% of S&P 500
-
-**Tools Used**: Market sentiment analyzer, economic data integration, trend analysis
-
-*Market conditions change rapidly. This analysis represents current views and may not reflect future performance.*`,
-        sources: [
-          {
-            type: 'tool_usage',
-            tool: 'get_market_sentiment',
-            result: 'Market sentiment analysis completed with trend identification'
-          },
-          {
-            type: 'tool_usage',
-            tool: 'calculate_financial_ratios',
-            result: 'Market ratios and indicators analyzed'
-          }
-        ],
-        confidence: 0.91,
-        tokens_used: 267,
-        model: 'gpt-4'
-      };
-    }
-    
-    // Default intelligent response
-    return {
-      response: `**Financial Intelligence Response** 🧠
-
-I understand you're asking about "${message}". Let me provide you with comprehensive financial insights and analysis.
-
-**Key Points:**
-• This is an intelligent financial analysis powered by LangChain
-• I can access financial tools and provide data-driven insights
-• My responses consider market context and current conditions
-• I maintain conversation memory for personalized advice
-
-**What I Can Help With:**
-1. **Stock Analysis**: Valuation, risk assessment, recommendations
-2. **Portfolio Management**: Diversification, optimization, risk management
-3. **Market Trends**: Sentiment analysis, sector performance, economic indicators
-4. **Financial Education**: Concepts, ratios, investment strategies
-5. **Personalized Advice**: Based on your goals and risk tolerance
-
-**Tools Available:**
-• Real-time market data integration
-• Portfolio risk analysis
-• Financial ratio calculations
-• Market sentiment analysis
-• Investment recommendation engine
-
-**Next Steps:**
-Ask me specific questions about stocks, portfolios, or market trends. I'll use my financial tools to provide actionable insights.
-
-*This is educational content. For investment decisions, consult with a qualified financial advisor.*`,
-      sources: [
-        {
-          type: 'tool_usage',
-          tool: 'get_investment_recommendations',
-          result: 'General investment guidance provided'
-        }
-      ],
-      confidence: 0.87,
-      tokens_used: 189,
-      model: 'gpt-4'
+    // Add market context
+    context.marketData = {
+      status: 'active',
+      timestamp: new Date().toISOString()
     };
+    
+    // Add user preferences context
+    context.userPreferences = {
+      riskLevel: 'moderate',
+      goals: 'balanced growth'
+    };
+    
+    return context;
   };
 
-  const handleSend = useCallback(() => {
-    if (input.trim()) {
+  const handleSend = () => {
+    if (input.trim() && !isLoading) {
       sendMessage(input);
     }
-  }, [input]);
+  };
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
+  const handleKeyPress = (event) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
       handleSend();
     }
   };
 
-  const clearMessages = () => {
+  const clearChat = () => {
     setMessages([]);
     setError(null);
   };
 
-  const loadChatHistory = async () => {
-    try {
-      // In demo mode, use local state
-      setShowHistory(!showHistory);
-    } catch (error) {
-      console.error('Error loading chat history:', error);
-    }
+  const clearChatHistory = () => {
+    setChatHistory([]);
+    setChatSummary('');
   };
 
-  const clearChatHistory = async () => {
-    try {
-      setChatHistory([]);
-      setChatSummary('');
-      setShowHistory(false);
-    } catch (error) {
-      console.error('Error clearing chat history:', error);
-    }
-  };
-
-  const getChatModeIcon = (mode) => {
-    switch (mode) {
-      case 'analysis': return <Assessment />;
-      case 'portfolio': return <TrendingUp />;
-      case 'education': return <Psychology />;
-      default: return <Info />;
-    }
-  };
-
-  const getChatModeLabel = (mode) => {
-    switch (mode) {
-      case 'analysis': return 'Analysis';
-      case 'portfolio': return 'Portfolio';
-      case 'education': return 'Education';
-      default: return 'General';
-    }
+  const toggleHistory = () => {
+    setShowHistory(!showHistory);
   };
 
   return (
-    <Paper elevation={3} sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Paper sx={{ height: '100%', display: 'flex', flexDirection: 'column', position: 'relative' }}>
       {/* Header */}
-      <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider', bgcolor: 'primary.main', color: 'white' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Psychology />
-            <Typography variant="h6">Financial AI Chat</Typography>
-            {chatStatus && (
-              <Chip 
-                label={chatStatus.agent_status === 'operational' ? 'AI Active' : 'AI Limited'}
-                color={chatStatus.agent_status === 'operational' ? 'success' : 'warning'}
-                size="small"
-                variant="outlined"
-                sx={{ color: 'white', borderColor: 'white' }}
-              />
-            )}
-          </Box>
-          <Box sx={{ display: 'flex', gap: 1 }}>
-            <Tooltip title="Chat History">
-              <IconButton onClick={loadChatHistory} color="inherit" size="small">
-                <History />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Clear Chat">
-              <IconButton onClick={clearMessages} color="inherit" size="small">
-                <Clear />
-              </IconButton>
-            </Tooltip>
-          </Box>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Psychology color="primary" />
+          <Typography variant="h6">AI Financial Assistant</Typography>
+          <Chip
+            label={aiService.isConfigured() ? "Real AI" : "Demo Mode"}
+            size="small"
+            color={aiService.isConfigured() ? "success" : "warning"}
+            variant="outlined"
+          />
         </Box>
-        
-        {/* Chat Mode Selector */}
-        <Box sx={{ mt: 1, display: 'flex', gap: 1 }}>
-          {['general', 'analysis', 'portfolio', 'education'].map((mode) => (
-            <Chip
-              key={mode}
-              label={getChatModeLabel(mode)}
-              icon={getChatModeIcon(mode)}
-              onClick={() => setChatMode(mode)}
-              color={chatMode === mode ? 'secondary' : 'default'}
-              variant={chatMode === mode ? 'filled' : 'outlined'}
-              size="small"
-              sx={{ 
-                color: chatMode === mode ? 'white' : 'inherit',
-                '&:hover': { bgcolor: 'rgba(255,255,255,0.1)' }
-              }}
-            />
-          ))}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Chip
+            icon={<TrendingUp />}
+            label={status === 'available' ? 'Available' : 'Simulation Mode'}
+            color={status === 'available' ? 'success' : 'warning'}
+            size="small"
+            variant="outlined"
+          />
+          <IconButton size="small" onClick={toggleHistory} color="primary">
+            <History />
+          </IconButton>
+          <IconButton size="small" onClick={clearChat} color="error">
+            <Clear />
+          </IconButton>
         </Box>
       </Box>
-
-      {/* Help Guide */}
-      <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
-        <HelpGuide tabName="chat" variant="inline" />
+      
+      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+        <Chip
+          label="General"
+          color={chatMode === 'general' ? 'primary' : 'default'}
+          onClick={() => setChatMode('general')}
+          size="small"
+          variant={chatMode === 'general' ? 'filled' : 'outlined'}
+        />
+        <Chip
+          label="Analysis"
+          color={chatMode === 'analysis' ? 'primary' : 'default'}
+          onClick={() => setChatMode('analysis')}
+          size="small"
+          variant={chatMode === 'analysis' ? 'filled' : 'outlined'}
+        />
+        <Chip
+          label="Portfolio"
+          color={chatMode === 'portfolio' ? 'primary' : 'default'}
+          onClick={() => setChatMode('portfolio')}
+          size="small"
+          variant={chatMode === 'portfolio' ? 'filled' : 'outlined'}
+        />
       </Box>
 
       {/* Messages */}
-      <Box sx={{ flex: 1, overflow: 'auto', p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Box sx={{ flex: 1, overflow: 'auto', p: 2 }}>
         {messages.length === 0 && (
           <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
             <Psychology sx={{ fontSize: 48, mb: 2, opacity: 0.5 }} />
             <Typography variant="h6" gutterBottom>
               Welcome to Financial AI Chat
             </Typography>
-            <Typography variant="body2" sx={{ mb: 3 }}>
-              I'm your intelligent financial advisor powered by LangChain. Ask me about:
+            <Typography variant="body2" sx={{ mb: 2 }}>
+              Ask me about portfolio management, market analysis, or financial concepts.
             </Typography>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, alignItems: 'center' }}>
-              <Typography variant="body2">• "What is the P/E ratio and how do I interpret it?"</Typography>
-              <Typography variant="body2">• "Analyze my portfolio for diversification"</Typography>
-              <Typography variant="body2">• "What are the current market trends?"</Typography>
-              <Typography variant="body2">• "Should I invest in Apple stock?"</Typography>
-            </Box>
+            <Typography variant="caption" display="block">
+              💡 Try asking: "What's my portfolio's risk profile?" or "Explain P/E ratios"
+            </Typography>
           </Box>
         )}
-
+        
         {messages.map((message) => (
           <Box
             key={message.id}
             sx={{
+              mb: 2,
               display: 'flex',
-              justifyContent: message.role === 'user' ? 'flex-end' : 'flex-start',
-              mb: 2
+              justifyContent: message.role === 'user' ? 'flex-end' : 'flex-start'
             }}
           >
-            <Paper
-              elevation={1}
+            <Box
               sx={{
-                p: 2,
                 maxWidth: '80%',
+                p: 2,
+                borderRadius: 2,
                 bgcolor: message.role === 'user' ? 'primary.main' : 'background.paper',
-                color: message.role === 'user' ? 'white' : 'text.primary',
-                borderRadius: 2
+                color: message.role === 'user' ? 'primary.contrastText' : 'text.primary',
+                border: message.role === 'user' ? 'none' : 1,
+                borderColor: 'divider',
+                whiteSpace: 'pre-wrap'
               }}
             >
-              <Typography variant="body1" sx={{ whiteSpace: 'pre-line' }}>
-                {message.content}
-              </Typography>
-              
-              {message.role === 'assistant' && message.sources && message.sources.length > 0 && (
-                <Box sx={{ mt: 2 }}>
-                  <Divider sx={{ my: 1 }} />
-                  <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <Source fontSize="small" />
-                    Sources: {message.sources.length} tools used
-                  </Typography>
-                  <Box sx={{ mt: 1 }}>
-                    {message.sources.map((source, index) => (
-                      <Chip
-                        key={index}
-                        label={source.tool}
-                        size="small"
-                        variant="outlined"
-                        sx={{ mr: 1, mb: 0.5 }}
-                      />
-                    ))}
+              <Box sx={{ 
+                    display: 'flex', 
+                    justifyContent: 'space-between', 
+                    alignItems: 'flex-start',
+                    mb: 1
+                  }}>
+                    <Typography variant="body1" component="div" sx={{ flex: 1 }}>
+                      {message.content}
+                    </Typography>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 2 }}>
+                      {message.isRealAI && (
+                        <Chip
+                          label="AI"
+                          size="small"
+                          color="success"
+                          variant="outlined"
+                          sx={{ fontSize: '0.7rem', height: 20 }}
+                        />
+                      )}
+                      {message.isError && (
+                        <Chip
+                          label="Error"
+                          size="small"
+                          color="error"
+                          variant="outlined"
+                          sx={{ fontSize: '0.7rem', height: 20 }}
+                        />
+                      )}
+                      <Typography variant="caption" color="text.secondary">
+                        {new Date(message.timestamp).toLocaleTimeString()}
+                      </Typography>
+                    </Box>
                   </Box>
-                </Box>
+              
+              {message.sources && message.sources.length > 0 && (
+                <Accordion sx={{ mt: 1, bgcolor: 'transparent' }}>
+                  <AccordionSummary expandIcon={<ExpandMore />}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Source fontSize="small" />
+                      <Typography variant="caption">Sources & Tools</Typography>
+                    </Box>
+                  </AccordionSummary>
+                  <AccordionDetails>
+                    <List dense>
+                      {message.sources.map((source, index) => (
+                        <ListItem key={index} sx={{ py: 0 }}>
+                          <ListItemIcon>
+                            <Assessment fontSize="small" />
+                          </ListItemIcon>
+                          <ListItemText
+                            primary={source.tool}
+                            secondary={source.result}
+                            primaryTypographyProps={{ variant: 'caption', fontWeight: 'bold' }}
+                            secondaryTypographyProps={{ variant: 'caption' }}
+                          />
+                        </ListItem>
+                      ))}
+                    </List>
+                  </AccordionDetails>
+                </Accordion>
               )}
               
-              {message.role === 'assistant' && (
-                <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 1, opacity: 0.7 }}>
-                  <Typography variant="caption" color="text.secondary">
-                    Confidence: {Math.round(message.confidence * 100)}%
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    Tokens: {message.tokens_used}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    Model: {message.model}
-                  </Typography>
-                </Box>
-              )}
-            </Paper>
+              <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 1, opacity: 0.7 }}>
+                {message.confidence && (
+                  <Chip
+                    label={`${(message.confidence * 100).toFixed(0)}% confidence`}
+                    size="small"
+                    variant="outlined"
+                  />
+                )}
+                {message.tokens_used && (
+                  <Chip
+                    label={`${message.tokens_used} tokens`}
+                    size="small"
+                    variant="outlined"
+                  />
+                )}
+              </Box>
+            </Box>
           </Box>
         ))}
         
         {isLoading && (
-          <Box sx={{ display: 'flex', justifyContent: 'flex-start' }}>
-            <Paper elevation={1} sx={{ p: 2, borderRadius: 2 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-start', mb: 2 }}>
+            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'background.paper', border: 1, borderColor: 'divider' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <CircularProgress size={20} />
+                <CircularProgress size={16} />
                 <Typography variant="body2" color="text.secondary">
-                  Financial AI is thinking...
+                  AI is thinking...
                 </Typography>
               </Box>
-            </Paper>
+            </Box>
           </Box>
         )}
         
@@ -652,34 +406,20 @@ Ask me specific questions about stocks, portfolios, or market trends. I'll use m
 
       {/* Error Display */}
       {error && (
-        <Box sx={{ p: 2 }}>
-          <Alert severity="error" onClose={() => setError(null)}>
-            {error}
-          </Alert>
-        </Box>
+        <Alert severity="error" sx={{ m: 2 }} onClose={() => setError(null)}>
+          {error}
+        </Alert>
       )}
 
-      {/* Input */}
-      <Box 
-        component="form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleSend();
-        }}
-        sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}
-      >
-        <Box sx={{ display: 'flex', gap: 1 }}>
+      {/* Input Area */}
+      <Box sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
+        <Box sx={{ display: 'flex', gap: 1, mb: 1 }}>
           <TextField
             ref={inputRef}
             fullWidth
-            multiline
-            maxRows={4}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            onFocus={(e) => {
-              e.target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }}
+            onKeyPress={handleKeyPress}
             placeholder={`Ask me about ${chatMode === 'general' ? 'financial markets, investments, or portfolio management' : chatMode === 'analysis' ? 'portfolio performance and analysis' : chatMode === 'portfolio' ? 'portfolio optimization and risk management' : 'financial concepts and education'}...`}
             variant="outlined"
             size="small"

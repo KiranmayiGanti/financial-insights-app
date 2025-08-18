@@ -147,18 +147,18 @@ const CHART_DATA = {
     { name: 'Consumer', value: 10, color: '#ff7300' }
   ],
   market: [
-    { index: 'S&P 500', value: 4850, change: 2.1, volume: 2500000 },
-    { index: 'NASDAQ', value: 15200, change: 3.2, volume: 1800000 },
-    { index: 'DOW', value: 38500, change: 1.8, volume: 3200000 },
-    { index: 'Russell', value: 2100, change: 2.5, volume: 900000 }
+    { index: 'S&P 500', value: 4850, change: 2.1, volume: 2500000, color: '#8884d8' },
+    { index: 'NASDAQ', value: 15200, change: 3.2, volume: 1800000, color: '#82ca9d' },
+    { index: 'DOW', value: 38500, change: 1.8, volume: 3200000, color: '#ffc658' },
+    { index: 'Russell', value: 2100, change: 2.5, volume: 900000, color: '#ff7300' }
   ],
   sectors: [
-    { sector: 'Technology', performance: 8.5, weight: 25, momentum: 0.8 },
-    { sector: 'Healthcare', performance: 4.2, weight: 15, momentum: 0.6 },
-    { sector: 'Financial', performance: 2.8, weight: 20, momentum: 0.4 },
-    { sector: 'Consumer', performance: 6.1, weight: 18, momentum: 0.7 },
-    { sector: 'Energy', performance: -1.2, weight: 12, momentum: -0.3 },
-    { sector: 'Materials', performance: 3.4, weight: 10, momentum: 0.5 }
+    { sector: 'Technology', performance: 8.5, weight: 25, momentum: 0.8, color: '#8884d8' },
+    { sector: 'Healthcare', performance: 4.2, weight: 15, momentum: 0.6, color: '#82ca9d' },
+    { sector: 'Financial', performance: 2.8, weight: 20, momentum: 0.4, color: '#ffc658' },
+    { sector: 'Consumer', performance: 6.1, weight: 18, momentum: 0.7, color: '#ff7300' },
+    { sector: 'Energy', performance: -1.2, weight: 12, momentum: -0.3, color: '#ff6b6b' },
+    { sector: 'Materials', performance: 3.4, weight: 10, momentum: 0.5, color: '#4ecdc4' }
   ]
 };
 
@@ -331,10 +331,20 @@ const PerformanceMetrics = ({ data, chartType }) => {
             {chartType === 'pie' && (
               <PieChart>
                 <RechartsTooltip />
-                {CHART_DATA.allocation.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
-                <Pie data={CHART_DATA.allocation} dataKey="value" nameKey="name" />
+                <Pie 
+                  data={CHART_DATA.allocation} 
+                  dataKey="value" 
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={80}
+                  fill="#8884d8"
+                  label
+                >
+                  {CHART_DATA.allocation.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
               </PieChart>
             )}
           </ResponsiveContainer>
@@ -379,15 +389,25 @@ const PortfolioAllocation = ({ data, chartType }) => {
               </Typography>
               
               <ResponsiveContainer width="100%" height="100%">
-                            {chartType === 'pie' && (
-              <PieChart>
-                <RechartsTooltip />
-                {data.portfolio.allocation.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
-                <Pie data={data.portfolio.allocation} dataKey="value" nameKey="name" />
-              </PieChart>
-            )}
+                {chartType === 'pie' && (
+                  <PieChart>
+                    <RechartsTooltip />
+                    <Pie 
+                      data={data.portfolio.allocation} 
+                      dataKey="value" 
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={80}
+                      fill="#8884d8"
+                      label
+                    >
+                      {data.portfolio.allocation.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                )}
                 
                 {chartType === 'bar' && (
                   <RechartsBarChart data={data.portfolio.allocation}>
@@ -566,10 +586,20 @@ const MarketIndices = ({ data, chartType }) => {
             {chartType === 'pie' && (
               <PieChart>
                 <RechartsTooltip />
-                {CHART_DATA.market.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={`hsl(${index * 60}, 70%, 60%)`} />
-                ))}
-                <Pie data={CHART_DATA.market} dataKey="value" nameKey="index" />
+                <Pie 
+                  data={CHART_DATA.market} 
+                  dataKey="value" 
+                  nameKey="index"
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={80}
+                  fill="#8884d8"
+                  label
+                >
+                  {CHART_DATA.market.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
               </PieChart>
             )}
             
@@ -716,10 +746,20 @@ const SectorPerformance = ({ data, chartType }) => {
             {chartType === 'pie' && (
               <PieChart>
                 <RechartsTooltip />
-                {CHART_DATA.sectors.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={`hsl(${index * 60}, 70%, 60%)`} />
-                ))}
-                <Pie data={CHART_DATA.sectors} dataKey="performance" nameKey="sector" />
+                <Pie 
+                  data={CHART_DATA.sectors} 
+                  dataKey="performance" 
+                  nameKey="sector"
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={80}
+                  fill="#8884d8"
+                  label
+                >
+                  {CHART_DATA.sectors.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
               </PieChart>
             )}
             

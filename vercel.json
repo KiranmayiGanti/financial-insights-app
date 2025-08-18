@@ -2,13 +2,6 @@
   "version": 2,
   "builds": [
     {
-      "src": "app/main.py",
-      "use": "@vercel/python",
-      "config": {
-        "runtime": "python3.12"
-      }
-    },
-    {
       "src": "frontend/package.json",
       "use": "@vercel/static-build",
       "config": {
@@ -18,15 +11,12 @@
   ],
   "routes": [
     {
-      "src": "/api/(.*)",
-      "dest": "/app/main.py"
-    },
-    {
       "src": "/(.*)",
       "dest": "/frontend/$1"
     }
   ],
   "env": {
-    "PROJECT_NAME": "Financial Analytics Platform"
+    "PROJECT_NAME": "Financial Analytics Platform",
+    "BACKEND_URL": "https://financial-analytics-backend.fly.dev"
   }
 }

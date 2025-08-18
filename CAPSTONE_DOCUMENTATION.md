@@ -20,35 +20,179 @@ The **Financial Analytics Platform** is a sophisticated, production-ready financ
 
 ---
 
-## 🏗️ **System Architecture**
+## 🏗️ System Architecture
 
-### **Frontend Architecture**
-```
-React 18 + TypeScript
-├── Material-UI (MUI) Design System
-├── Recharts for Professional Financial Charts
-├── SWR for Data Fetching & Caching
-├── WebSocket for Real-Time Updates
-└── Responsive Design with Dark/Light Themes
-```
+### Frontend Architecture
+- **React 18 with TypeScript**: Modern component-based architecture
+- **Material-UI (MUI)**: Professional design system with responsive components
+- **Recharts**: High-performance financial charting library
+- **State Management**: React hooks with context for global state
+- **Performance**: Lazy loading, memoization, and optimized rendering
 
-### **Backend Architecture**
-```
-FastAPI + Python
-├── OpenAI Integration (Embeddings & LLM)
-├── LangChain AI Framework
-├── Weaviate Vector Database
-├── Neo4j Graph Database
-└── Multiple Financial Data APIs
-```
+### Backend Architecture
+- **FastAPI**: High-performance Python web framework
+- **Serverless Deployment**: Vercel serverless functions for scalability
+- **API Design**: RESTful endpoints with OpenAPI documentation
+- **Error Handling**: Comprehensive error handling and graceful degradation
 
-### **Data Flow Architecture**
-```
-User Input → AI Processing → Database Query → Real-Time Update → UI Rendering
-    ↓           ↓            ↓              ↓              ↓
-Portfolio    LangChain    Hybrid Search   WebSocket     Interactive
-Parameters   Optimization  (Vector+Graph)  Streaming     Charts
-```
+### Data Flow Architecture
+- **Real-Time Updates**: Polling-based data refresh with fallback mechanisms
+- **Caching Strategy**: Client-side caching with SWR for optimal performance
+- **API Integration**: Mock data endpoints with production-ready structure
+
+## ⚠️ Project Limitations & Current Constraints
+
+### Vercel Deployment Limitations
+- **WebSocket Constraints**: Vercel's serverless functions have limited WebSocket support, affecting real-time data streaming
+- **Data Source Challenges**: Simplified backend with mock data due to Vercel's serverless architecture constraints
+- **Function Timeout**: 10-second execution limit for serverless functions
+- **Cold Start Latency**: Initial API response delays due to serverless function initialization
+
+### Backend Simplifications
+- **Mock Data**: Currently using simulated financial data instead of live market feeds
+- **Limited AI Processing**: Basic chat responses due to simplified backend architecture
+- **No Persistent Storage**: Stateless design without database persistence
+- **Reduced Complexity**: Streamlined for deployment reliability over feature richness
+
+### Frontend Constraints
+- **Offline Limitations**: No offline data caching or progressive web app features
+- **Real-Time Updates**: Limited to polling-based updates instead of true WebSocket streaming
+- **Data Persistence**: User preferences and portfolio data not saved between sessions
+
+## 🔮 Future Scope & Development Roadmap
+
+### Phase 1: Enhanced Backend Infrastructure
+- **PostgreSQL Integration**: Implement user management and data persistence
+  - User authentication and authorization
+  - Portfolio data storage and retrieval
+  - Historical data tracking and analytics
+  - User preferences and settings management
+- **Real Data Sources**: Integrate live financial APIs
+  - Polygon.io for real-time market data
+  - Financial Modeling Prep for fundamental data
+  - NewsAPI for financial news and sentiment
+  - Alpha Vantage for technical indicators
+
+### Phase 2: Advanced AI & Analytics
+- **Enhanced LangChain Integration**: 
+  - Multi-agent financial analysis system
+  - Personalized investment recommendations
+  - Risk assessment algorithms
+  - Portfolio rebalancing suggestions
+- **Machine Learning Models**:
+  - Stock price prediction models
+  - Risk scoring algorithms
+  - Portfolio optimization using modern portfolio theory
+  - Sentiment analysis for market timing
+
+### Phase 3: Enterprise Features
+- **User Management System**:
+  - Role-based access control (Individual, Professional, Enterprise)
+  - Team collaboration features
+  - Portfolio sharing and benchmarking
+  - Advanced reporting and compliance tools
+- **Data Management**:
+  - Custom data import/export
+  - Historical data analysis
+  - Performance benchmarking
+  - Regulatory compliance reporting
+
+### Phase 4: Advanced Real-Time Features
+- **WebSocket Infrastructure**: 
+  - Dedicated WebSocket server for real-time updates
+  - Push notifications for market events
+  - Live portfolio tracking
+  - Real-time risk alerts
+- **Mobile Applications**:
+  - Native iOS and Android apps
+  - Push notifications
+  - Offline data synchronization
+  - Biometric authentication
+
+### Phase 5: Platform Expansion
+- **Multi-Asset Support**:
+  - Cryptocurrency trading
+  - Forex markets
+  - Commodities and futures
+  - Alternative investments
+- **Global Markets**:
+  - International stock exchanges
+  - Multi-currency support
+  - Regional market analysis
+  - Global economic indicators
+
+## 🛠️ Technical Improvements Planned
+
+### Backend Architecture
+- **Microservices**: Break down monolithic backend into specialized services
+- **Message Queues**: Implement Redis/RabbitMQ for asynchronous processing
+- **Caching Layer**: Redis for performance optimization
+- **Load Balancing**: Horizontal scaling for high availability
+
+### Database Design
+- **PostgreSQL Schema**:
+  ```sql
+  -- User Management
+  users (id, email, password_hash, role, created_at)
+  user_profiles (user_id, first_name, last_name, risk_tolerance, investment_goals)
+  
+  -- Portfolio Management
+  portfolios (id, user_id, name, description, created_at)
+  portfolio_holdings (portfolio_id, symbol, shares, avg_price, purchase_date)
+  
+  -- Market Data
+  stock_prices (symbol, price, volume, timestamp)
+  market_indicators (indicator_name, value, timestamp)
+  
+  -- Analytics
+  user_analytics (user_id, action_type, metadata, timestamp)
+  portfolio_performance (portfolio_id, date, value, return_pct)
+  ```
+
+### Security Enhancements
+- **JWT Authentication**: Secure token-based authentication
+- **Rate Limiting**: API usage throttling and abuse prevention
+- **Data Encryption**: Sensitive data encryption at rest and in transit
+- **Audit Logging**: Comprehensive activity tracking and compliance
+
+### Performance Optimization
+- **CDN Integration**: Global content delivery for faster loading
+- **Database Indexing**: Optimized queries for large datasets
+- **Background Jobs**: Asynchronous processing for heavy computations
+- **Horizontal Scaling**: Load balancing across multiple instances
+
+## 📊 Success Metrics & KPIs
+
+### User Engagement
+- **Daily Active Users**: Target 1,000+ active users
+- **Session Duration**: Average 15+ minutes per session
+- **Feature Adoption**: 80%+ users using portfolio optimization
+
+### Technical Performance
+- **API Response Time**: <200ms for 95% of requests
+- **Uptime**: 99.9% availability target
+- **Error Rate**: <0.1% error rate for critical endpoints
+
+### Business Impact
+- **User Retention**: 70%+ monthly retention rate
+- **Portfolio Performance**: Track user portfolio returns vs benchmarks
+- **User Satisfaction**: 4.5+ star rating target
+
+## 🔄 Development Methodology
+
+### Agile Development
+- **Sprint Planning**: 2-week development cycles
+- **User Stories**: Feature-driven development with user feedback
+- **Continuous Integration**: Automated testing and deployment
+- **Regular Releases**: Monthly feature updates
+
+### Quality Assurance
+- **Automated Testing**: Unit, integration, and end-to-end tests
+- **Code Review**: Peer review process for all changes
+- **Performance Testing**: Load testing and optimization
+- **Security Audits**: Regular security assessments
+
+This roadmap provides a clear path from the current simplified deployment to a full-featured, enterprise-ready financial analytics platform.
 
 ---
 

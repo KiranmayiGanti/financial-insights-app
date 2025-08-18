@@ -17,7 +17,7 @@ import {
   CheckCircle,
   Refresh
 } from '@mui/icons-material';
-import { motion, AnimatePresence } from 'framer-motion';
+
 
 export function Toast({ error, onClose, autoDismiss = true, dismissTime = 5000 }) {
   const [isVisible, setIsVisible] = useState(true);
@@ -266,7 +266,7 @@ export function Toast({ error, onClose, autoDismiss = true, dismissTime = 5000 }
             )}
 
             {/* Stack trace for development */}
-            {process.env.NODE_ENV === 'development' && error.stack && (
+            {import.meta?.env?.MODE === 'development' && error.stack && (
               <Box sx={{ mt: 1, p: 1, bgcolor: 'rgba(0,0,0,0.05)', borderRadius: 1 }}>
                 <Typography variant="caption" color="text.secondary">
                   <strong>Stack:</strong>

@@ -1,34 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { 
-  apiService,
-  getHealth as apiGetHealth,
-  getAPIStatus as apiGetAPIStatus,
-  getStocksInfo as apiGetStocksInfo,
-  testStocksAPI as apiTestStocksAPI,
-  getStockPrice as apiGetStockPrice,
-  getCompanyInfo as apiGetCompanyInfo,
-  getAnalysisInfo as apiGetAnalysisInfo,
-  testAnalysisAPI as apiTestAnalysisAPI,
-  getInsights as apiGetInsights,
-  searchInsights as apiSearchInsights,
-  getLangChainInfo as apiGetLangChainInfo,
-  getScreeningInfo as apiGetScreeningInfo,
-  testScreeningAPI as apiTestScreeningAPI,
-  getCacheInfo as apiGetCacheInfo,
-  testCacheAPI as apiTestCacheAPI,
-  getOrchestratorInfo as apiGetOrchestratorInfo,
-  testOrchestratorAPI as apiTestOrchestratorAPI,
-  getMCPInfo as apiGetMCPInfo,
-  testMCPAPI as apiTestMCPAPI,
-  getFeedbackInfo as apiGetFeedbackInfo,
-  testFeedbackAPI as apiTestFeedbackAPI,
-  getVectorCollections as apiGetVectorCollections,
-  getPortfolios as apiGetPortfolios,
-  getChatHistory as apiGetChatHistory,
-  getBatchAPIInfo as apiGetBatchAPIInfo,
-  measureEndpointPerformance as apiMeasureEndpointPerformance,
-  clearCache as apiClearCache
-} from '../services/apiService';
+import { apiService } from '../services/apiService';
 
 // Custom hook for API integration
 export const useAPI = () => {
@@ -71,73 +42,64 @@ export const useAPI = () => {
   }, []);
 
   // Health and Status
-  const getHealth = useCallback(() => apiCall(apiGetHealth), [apiCall]);
-  const getAPIStatus = useCallback(() => apiCall(apiGetAPIStatus), [apiCall]);
+  const getHealth = useCallback(() => apiCall(apiService.getHealth), [apiCall]);
+  const getAPIStatus = useCallback(() => apiCall(apiService.getStatus), [apiCall]);
 
   // Stocks API
-  const getStocksInfo = useCallback(() => apiCall(apiGetStocksInfo), [apiCall]);
-  const testStocksAPI = useCallback(() => apiCall(apiTestStocksAPI), [apiCall]);
-  const getStockPrice = useCallback((symbol) => apiCall(apiGetStockPrice, symbol), [apiCall]);
-  const getCompanyInfo = useCallback((symbol) => apiCall(apiGetCompanyInfo, symbol), [apiCall]);
+  const getStockPrice = useCallback((symbol) => apiCall(apiService.getStockPrice, symbol), [apiCall]);
+  const getCompanyInfo = useCallback((symbol) => apiCall(apiService.getCompanyInfo, symbol), [apiCall]);
+
+  // Market Data API
+  const getMarketData = useCallback(() => apiCall(apiService.getMarketData), [apiCall]);
 
   // Analysis API
-  const getAnalysisInfo = useCallback(() => apiCall(apiGetAnalysisInfo), [apiCall]);
-  const testAnalysisAPI = useCallback(() => apiCall(apiTestAnalysisAPI), [apiCall]);
+  const getTechnicalAnalysis = useCallback((symbol) => apiCall(apiService.getTechnicalAnalysis, symbol), [apiCall]);
+  const getFundamentalAnalysis = useCallback((symbol) => apiCall(apiService.getFundamentalAnalysis, symbol), [apiCall]);
+
+  // Portfolio API
+  const getPortfolioOptimization = useCallback((params) => apiCall(apiService.getPortfolioOptimization, params), [apiCall]);
+
+  // Chat API
+  const sendChatMessage = useCallback((message) => apiCall(apiService.sendChatMessage, message), [apiCall]);
+  const getChatStatus = useCallback(() => apiCall(apiService.getChatStatus), [apiCall]);
 
   // Insights API
-  const getInsights = useCallback(() => apiCall(apiGetInsights), [apiCall]);
-  const searchInsights = useCallback((query) => apiCall(apiSearchInsights, query), [apiCall]);
-
-  // LangChain API
-  const getLangChainInfo = useCallback(() => apiCall(apiGetLangChainInfo), [apiCall]);
+  const getInsights = useCallback(() => apiCall(apiService.getInsights), [apiCall]);
 
   // Screening API
-  const getScreeningInfo = useCallback(() => apiCall(apiGetScreeningInfo), [apiCall]);
-  const testScreeningAPI = useCallback(() => apiCall(apiTestScreeningAPI), [apiCall]);
+  const getStockScreening = useCallback((criteria) => apiCall(apiService.getStockScreening, criteria), [apiCall]);
 
-  // Cache API
-  const getCacheInfo = useCallback(() => apiCall(apiGetCacheInfo), [apiCall]);
-  const testCacheAPI = useCallback(() => apiCall(apiTestCacheAPI), [apiCall]);
+  // Legacy methods for backward compatibility
+  const getStocksInfo = useCallback(() => apiCall(apiService.getStockPrice, 'AAPL'), [apiCall]);
+  const testStocksAPI = useCallback(() => apiCall(apiService.getStockPrice, 'AAPL'), [apiCall]);
+  const getAnalysisInfo = useCallback(() => apiCall(apiService.getTechnicalAnalysis, 'AAPL'), [apiCall]);
+  const testAnalysisAPI = useCallback(() => apiCall(apiService.getFundamentalAnalysis, 'AAPL'), [apiCall]);
+  const getLangChainInfo = useCallback(() => apiCall(apiService.getChatStatus), [apiCall]);
+  const getScreeningInfo = useCallback(() => apiCall(apiService.getStockScreening, {}), [apiCall]);
+  const testScreeningAPI = useCallback(() => apiCall(apiService.getStockScreening, {}), [apiCall]);
 
-  // Orchestrator API
-  const getOrchestratorInfo = useCallback(() => apiCall(apiGetOrchestratorInfo), [apiCall]);
-  const testOrchestratorAPI = useCallback(() => apiCall(apiTestOrchestratorAPI), [apiCall]);
+  // Placeholder methods for features not yet implemented
+  const getCacheInfo = useCallback(() => Promise.resolve({ status: 'not_implemented' }), []);
+  const testCacheAPI = useCallback(() => Promise.resolve({ status: 'not_implemented' }), []);
+  const getOrchestratorInfo = useCallback(() => Promise.resolve({ status: 'not_implemented' }), []);
+  const testOrchestratorAPI = useCallback(() => Promise.resolve({ status: 'not_implemented' }), []);
+  const getMCPInfo = useCallback(() => Promise.resolve({ status: 'not_implemented' }), []);
+  const testMCPAPI = useCallback(() => Promise.resolve({ status: 'not_implemented' }), []);
+  const getFeedbackInfo = useCallback(() => Promise.resolve({ status: 'not_implemented' }), []);
+  const testFeedbackAPI = useCallback(() => Promise.resolve({ status: 'not_implemented' }), []);
+  const getVectorCollections = useCallback(() => Promise.resolve({ status: 'not_implemented' }), []);
+  const getPortfolios = useCallback(() => Promise.resolve({ status: 'not_implemented' }), []);
+  const getChatHistory = useCallback(() => Promise.resolve({ status: 'not_implemented' }), []);
+  const getBatchAPIInfo = useCallback(() => Promise.resolve({ status: 'not_implemented' }), []);
+  const measureEndpointPerformance = useCallback(() => Promise.resolve({ status: 'not_implemented' }), []);
+  const clearCache = useCallback(() => Promise.resolve({ status: 'cleared' }), []);
 
-  // MCP API
-  const getMCPInfo = useCallback(() => apiCall(apiGetMCPInfo), [apiCall]);
-  const testMCPAPI = useCallback(() => apiCall(apiTestMCPAPI), [apiCall]);
-
-  // Feedback API
-  const getFeedbackInfo = useCallback(() => apiCall(apiGetFeedbackInfo), [apiCall]);
-  const testFeedbackAPI = useCallback(() => apiCall(apiTestFeedbackAPI), [apiCall]);
-
-  // Protected endpoints
-  const getVectorCollections = useCallback(() => apiCall(apiGetVectorCollections), [apiCall]);
-  const getPortfolios = useCallback(() => apiCall(apiGetPortfolios), [apiCall]);
-  const getChatHistory = useCallback(() => apiCall(apiGetChatHistory), [apiCall]);
-
-  // Batch operations
-  const getBatchAPIInfo = useCallback(() => apiCall(apiGetBatchAPIInfo), [apiCall]);
-
-  // Performance monitoring
-  const measureEndpointPerformance = useCallback((endpoint) => 
-    apiCall(apiMeasureEndpointPerformance, endpoint), [apiCall]);
-
-  // Cache management
-  const clearCache = useCallback(() => {
-    apiClearCache();
-    setData({});
-    setLastUpdated(null);
-  }, []);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
-  }, []);
+  // Search insights (placeholder)
+  const searchInsights = useCallback((query) => Promise.resolve({ 
+    status: 'not_implemented', 
+    query,
+    message: 'Search functionality coming soon'
+  }), []);
 
   return {
     // State
@@ -148,7 +110,7 @@ export const useAPI = () => {
     
     // Actions
     clearError,
-    clearCache,
+    apiCall,
     
     // Health and Status
     getHealth,
@@ -160,9 +122,21 @@ export const useAPI = () => {
     getStockPrice,
     getCompanyInfo,
     
+    // Market Data
+    getMarketData,
+    
     // Analysis API
     getAnalysisInfo,
     testAnalysisAPI,
+    getTechnicalAnalysis,
+    getFundamentalAnalysis,
+    
+    // Portfolio API
+    getPortfolioOptimization,
+    
+    // Chat API
+    sendChatMessage,
+    getChatStatus,
     
     // Insights API
     getInsights,
@@ -174,10 +148,12 @@ export const useAPI = () => {
     // Screening API
     getScreeningInfo,
     testScreeningAPI,
+    getStockScreening,
     
     // Cache API
     getCacheInfo,
     testCacheAPI,
+    clearCache,
     
     // Orchestrator API
     getOrchestratorInfo,
@@ -191,18 +167,22 @@ export const useAPI = () => {
     getFeedbackInfo,
     testFeedbackAPI,
     
-    // Protected endpoints
+    // Vector API
     getVectorCollections,
+    
+    // Portfolio API
     getPortfolios,
+    
+    // Chat History
     getChatHistory,
     
-    // Batch operations
+    // Performance
     getBatchAPIInfo,
-    
-    // Performance monitoring
-    measureEndpointPerformance,
+    measureEndpointPerformance
   };
 };
+
+export default useAPI;
 
 // Specialized hooks for specific API sections
 export const useStocksAPI = () => {

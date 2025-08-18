@@ -1,0 +1,258 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+import realTimePortfolioService from '../services/realTimePortfolio';
+import mockRealTimeDataService from '../services/mockRealTimeData';
+
+export const useRealTimePortfolio = (portfolioData = null) => {
+  const [realTimeData, setRealTimeData] = useState({});
+  const [connectionStatus, setConnectionStatus] = useState('disconnected');
+  const [lastUpdate, setLastUpdate] = useState(null);
+  const [isConnected, setIsConnected] = useState(false);
+  const [error, setError] = useState(null);
+  const [isUsingMock, setIsUsingMock] = useState(false);
+  
+  const unsubscribeRef = useRef(null);
+  const portfolioRef = useRef(portfolioData);
+  const serviceRef = useRef(null);
+
+  // Update portfolio ref when portfolioData changes
+  useEffect(() => {
+    portfolioRef.current = portfolioData;
+  }, [portfolioData]);
+
+  // Connect to real-time service with fallback to mock
+  useEffect(() => {
+    let unsubscribe = null;
+    
+    const connectToService = async () => {
+      try {
+        // Try to connect to real WebSocket first
+        console.log('🔌 Attempting to connect to real-time service...');
+        
+        // Check if WebSocket is available and backend is reachable
+        const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
+        const wsUrl = backendUrl.replace('http://', 'ws://').replace('https://', 'wss://');
+        
+        // Test WebSocket connection
+        const testWs = new WebSocket(wsUrl);
+        
+        testWs.onopen = () => {
+          console.log('✅ WebSocket connection successful, using real service');
+          testWs.close();
+          serviceRef.current = realTimePortfolioService;
+          setIsUsingMock(false);
+          startRealTimeService();
+        };
+        
+        testWs.onerror = () => {
+          console.log('⚠️ WebSocket connection failed, falling back to mock service');
+          testWs.close();
+          serviceRef.current = mockRealTimeDataService;
+          setIsUsingMock(true);
+          startMockService();
+        };
+        
+        // Timeout for connection test
+        setTimeout(() => {
+          if (testWs.readyState === WebSocket.CONNECTING) {
+            console.log('⏰ WebSocket connection timeout, using mock service');
+            testWs.close();
+            serviceRef.current = mockRealTimeDataService;
+            setIsUsingMock(true);
+            startMockService();
+          }
+        }, 3000);
+        
+      } catch (error) {
+        console.log('❌ WebSocket test failed, using mock service:', error);
+        serviceRef.current = mockRealTimeDataService;
+        setIsUsingMock(true);
+        startMockService();
+      }
+    };
+    
+    const startRealTimeService = () => {
+      serviceRef.current.connect();
+      unsubscribe = serviceRef.current.subscribe(handleMessage);
+    };
+    
+    const startMockService = () => {
+      serviceRef.current.connect();
+      unsubscribe = serviceRef.current.subscribe(handleMessage);
+    };
+    
+    connectToService();
+    
+    // Cleanup on unmount
+    return () => {
+      if (unsubscribe) {
+        unsubscribe();
+      }
+      if (serviceRef.current) {
+        serviceRef.current.disconnect();
+      }
+    };
+  }, [portfolioData]);
+
+  // Handle incoming messages from either service
+  const handleMessage = (message) => {
+    switch (message.type) {
+      case 'connection':
+        setConnectionStatus(message.status);
+        setIsConnected(message.status === 'connected');
+        if (message.status === 'error') {
+          setError(message.error);
+        } else {
+          setError(null);
+        }
+        break;
+
+      case 'portfolio_update':
+        if (message.data && portfolioRef.current) {
+          // Update portfolio with real-time data
+          const updatedPortfolio = {
+            ...portfolioRef.current,
+            ...message.data,
+            lastUpdated: message.timestamp
+          };
+          
+          // Update real-time data for individual holdings
+          if (message.data.holdings) {
+            const holdingsData = {};
+            message.data.holdings.forEach(holding => {
+              holdingsData[holding.symbol] = {
+                currentPrice: holding.currentPrice,
+                change: holding.change,
+                changePercent: holding.changePercent,
+                volume: holding.volume,
+                lastUpdated: message.timestamp
+              };
+            });
+            setRealTimeData(prev => ({ ...prev, ...holdingsData }));
+          }
+          
+          setLastUpdate(message.timestamp);
+        }
+        break;
+
+      case 'price_update':
+        if (message.data) {
+          // Update individual stock prices
+          const priceData = {};
+          Object.entries(message.data).forEach(([symbol, priceInfo]) => {
+            priceData[symbol] = {
+              price: priceInfo.price,
+              change: priceInfo.change,
+              changePercent: priceInfo.changePercent,
+              volume: priceInfo.volume,
+              lastUpdated: message.timestamp
+            };
+          });
+          
+          setRealTimeData(prev => ({ ...prev, ...priceData }));
+          setLastUpdate(message.timestamp);
+        }
+        break;
+
+      case 'market_update':
+        if (message.data) {
+          // Update market-wide data
+          setRealTimeData(prev => ({
+            ...prev,
+            market: {
+              ...message.data,
+              lastUpdated: message.timestamp
+            }
+          }));
+          setLastUpdate(message.timestamp);
+        }
+        break;
+    }
+  };
+
+  // Manually request updates
+  const refreshData = useCallback(() => {
+    if (serviceRef.current && portfolioData && portfolioData.allocations) {
+      const symbols = portfolioData.allocations.map(item => item.symbol || item.asset);
+      serviceRef.current.requestPortfolioUpdate(symbols);
+      serviceRef.current.requestPriceUpdates(symbols);
+    }
+  }, [portfolioData]);
+
+  // Get real-time data for a specific symbol
+  const getRealTimeData = useCallback((symbol) => {
+    return realTimeData[symbol] || null;
+  }, [realTimeData]);
+
+  // Get market data
+  const getMarketData = useCallback(() => {
+    return realTimeData.market || null;
+  }, [realTimeData]);
+
+  // Calculate portfolio value with real-time updates
+  const getPortfolioValue = useCallback(() => {
+    if (!portfolioData || !portfolioData.allocations) return 0;
+    
+    return portfolioData.allocations.reduce((total, item) => {
+      const symbol = item.symbol || item.asset;
+      const realTimeInfo = realTimeData[symbol];
+      
+      if (realTimeInfo && realTimeInfo.price) {
+        // Use real-time price if available
+        const shares = item.value / (item.currentPrice || 1);
+        return total + (shares * realTimeInfo.price);
+      } else {
+        // Fall back to stored value
+        return total + item.value;
+      }
+    }, 0);
+  }, [portfolioData, realTimeData]);
+
+  // Calculate portfolio change
+  const getPortfolioChange = useCallback(() => {
+    if (!portfolioData || !portfolioData.allocations) return { change: 0, changePercent: 0 };
+    
+    let totalChange = 0;
+    let totalPreviousValue = 0;
+    
+    portfolioData.allocations.forEach(item => {
+      const symbol = item.symbol || item.asset;
+      const realTimeInfo = realTimeData[symbol];
+      
+      if (realTimeInfo && realTimeInfo.change !== undefined) {
+        totalChange += realTimeInfo.change;
+        totalPreviousValue += item.value - realTimeInfo.change;
+      } else {
+        totalPreviousValue += item.value;
+      }
+    });
+    
+    const changePercent = totalPreviousValue > 0 ? (totalChange / totalPreviousValue) * 100 : 0;
+    
+    return {
+      change: totalChange,
+      changePercent: changePercent
+    };
+  }, [portfolioData, realTimeData]);
+
+  return {
+    // Real-time data
+    realTimeData,
+    lastUpdate,
+    
+    // Connection status
+    isConnected,
+    connectionStatus,
+    error,
+    isUsingMock,
+    
+    // Methods
+    refreshData,
+    getRealTimeData,
+    getMarketData,
+    getPortfolioValue,
+    getPortfolioChange,
+    
+    // Service methods
+    service: serviceRef.current
+  };
+};

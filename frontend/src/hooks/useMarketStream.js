@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-// Temporarily disable WebSocket to prevent errors
-// import { useWebSocket } from 'react-use-websocket';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import useWebSocket from 'react-use-websocket';
 import { useMCPError } from '../contexts/MCPErrorContext';
 import { useAnalytics } from './useAnalytics';
 
@@ -191,166 +190,318 @@ const useConnectionQuality = (lastMessage, isConnected, analytics) => {
   return { connectionQuality, messageCount, lastMessageTime };
 };
 
-// Main useMarketStream hook
-export const useMarketStream = (symbols, options = {}) => {
-  const {
-    autoConnect = true,
-    enableHeartbeat = true,
-    reconnectAttempts = 5,
-    heartbeatInterval = 30000,
-    reconnectInterval = 3000
-  } = options;
-
-  // Normalize symbols to ensure it's always an array
-  const normalizedSymbols = useMemo(() => {
-    if (!symbols) return [];
-    if (Array.isArray(symbols)) return symbols;
-    if (typeof symbols === 'string') return symbols.split(',').filter(s => s.trim());
-    if (typeof symbols === 'object' && symbols.symbols) return symbols.symbols;
-    return [];
-  }, [symbols]);
-
-  // State management
-  const [isConnected, setIsConnected] = useState(false);
-  const [isConnecting, setIsConnecting] = useState(false);
-  const [isReconnecting, setIsIsReconnecting] = useState(false);
+export const useMarketStream = (symbols = [], options = {}) => {
+  const analytics = useAnalytics('useMarketStream');
+  const { addError, removeError } = useMCPError();
+  const [subscriptionStatus, setSubscriptionStatus] = useState('idle');
+  const [lastHeartbeat, setLastHeartbeat] = useState(null);
   const [connectionAttempts, setConnectionAttempts] = useState(0);
-  const [lastMessage, setLastMessage] = useState(null);
-  const [error, setError] = useState(null);
-  const [status, setStatus] = useState('disconnected');
-
-  // Mock data for now to prevent crashes
-  const [mockData, setMockData] = useState({});
-
-  // Build socket URL (for future use)
+  const [fallbackMode, setFallbackMode] = useState(false);
+  
+  // Build WebSocket URL with symbols
   const buildSocketUrl = useCallback((symbols) => {
-    if (!symbols || symbols.length === 0) return null;
-    
-    const baseUrl = import.meta.env?.VITE_WEBSOCKET_URL || 'wss://api.example.com/ws';
-    const symbolsParam = symbols.join(',');
-    return `${baseUrl}/market?symbols=${symbolsParam}`;
-  }, []);
-
-  // Mock connection logic
-  const connect = useCallback(() => {
-    if (isConnected || isConnecting) return;
-    
-    setIsConnecting(true);
-    setError(null);
-    
-    // Simulate connection delay
-    setTimeout(() => {
-      setIsConnecting(false);
-      setIsConnected(true);
-      setStatus('connected');
-      setConnectionAttempts(0);
-    }, 1000);
-  }, [isConnected, isConnecting]);
-
-  const disconnect = useCallback(() => {
-    setIsConnected(false);
-    setIsConnecting(false);
-    setIsIsReconnecting(false);
-    setStatus('disconnected');
-  }, []);
-
-  const reconnect = useCallback(() => {
-    if (connectionAttempts >= reconnectAttempts) {
-      setError(new Error('Max reconnection attempts reached'));
-      setStatus('failed');
-      return;
+    if (!symbols || symbols.length === 0) {
+      return null;
     }
     
-    setIsIsReconnecting(true);
-    setConnectionAttempts(prev => prev + 1);
+    const baseUrl = process.env.REACT_APP_WS_ENDPOINT || 'wss://mcp.yourdomain.com/stream';
+    const symbolParam = symbols.join(',');
+    const url = new URL(baseUrl);
+    url.searchParams.set('symbols', symbolParam);
+    url.searchParams.set('client_id', analytics.getSessionId());
+    url.searchParams.set('version', '1.0');
     
-    // Simulate reconnection delay
-    setTimeout(() => {
-      connect();
-      setIsIsReconnecting(false);
-    }, reconnectInterval);
-  }, [connectionAttempts, reconnectAttempts, reconnectInterval, connect]);
-
-  // Mock message sending
-  const sendMessage = useCallback((message) => {
-    if (!isConnected) {
-      console.warn('Cannot send message: not connected');
-      return false;
-    }
-    
-    // Simulate message processing
-    console.log('Mock message sent:', message);
-    return true;
-  }, [isConnected]);
-
-  const sendJsonMessage = useCallback((message) => {
-    return sendMessage(JSON.stringify(message));
-  }, [sendMessage]);
-
-  // Simulate real-time data updates
-  useEffect(() => {
-    if (!isConnected || normalizedSymbols.length === 0) return;
-    
-    const interval = setInterval(() => {
-      // Generate mock market data
-      const mockUpdate = {};
-      normalizedSymbols.forEach(symbol => {
-        mockUpdate[symbol] = {
-          symbol,
-          price: Math.random() * 1000 + 100,
-          change: (Math.random() - 0.5) * 10,
-          volume: Math.floor(Math.random() * 1000000),
-          timestamp: Date.now()
-        };
-      });
-      
-      setMockData(mockUpdate);
-      setLastMessage({
-        data: JSON.stringify(mockUpdate),
+    return url.toString();
+  }, [analytics]);
+  
+  const socketUrl = buildSocketUrl(symbols);
+  
+  // WebSocket configuration
+  const wsConfig = {
+    ...DEFAULT_WS_CONFIG,
+    ...options,
+    onOpen: (event) => {
+      analytics.track('websocket_connected', {
+        url: socketUrl,
+        connectionAttempts,
         timestamp: Date.now()
       });
-    }, 5000); // Update every 5 seconds
+      
+      setSubscriptionStatus('connected');
+      setFallbackMode(false);
+      
+      // Remove connection errors
+      removeError('WS_CONNECTION_FAILED');
+      removeError('WS_RECONNECT_FAILED');
+      
+      // Call custom onOpen if provided
+      if (options.onOpen) {
+        options.onOpen(event);
+      }
+    },
     
-    return () => clearInterval(interval);
-  }, [isConnected, normalizedSymbols]);
-
-  // Auto-connect effect
-  useEffect(() => {
-    if (autoConnect && normalizedSymbols.length > 0) {
-      connect();
+    onClose: (event) => {
+      analytics.track('websocket_disconnected', {
+        code: event.code,
+        reason: event.reason,
+        wasClean: event.wasClean,
+        timestamp: Date.now()
+      });
+      
+      setSubscriptionStatus('disconnected');
+      
+      // Add connection error if not clean close
+      if (!event.wasClean) {
+        addError({
+          agent: 'market-stream',
+          code: 'WS_CONNECTION_LOST',
+          message: `Connection lost: ${event.reason || 'Unknown reason'}`,
+          severity: 'warning'
+        });
+      }
+      
+      // Call custom onClose if provided
+      if (options.onClose) {
+        options.onClose(event);
+      }
+    },
+    
+    onError: (event) => {
+      analytics.track('websocket_error', {
+        error: event.message || 'Unknown WebSocket error',
+        timestamp: Date.now()
+      });
+      
+      addError({
+        agent: 'market-stream',
+        code: 'WS_ERROR',
+        message: event.message || 'WebSocket connection error',
+        severity: 'error'
+      });
+      
+      // Call custom onError if provided
+      if (options.onError) {
+        options.onError(event);
+      }
+    },
+    
+    onReconnectStart: (attemptNumber) => {
+      analytics.track('websocket_reconnect_start', {
+        attemptNumber,
+        timestamp: Date.now()
+      });
+      
+      setSubscriptionStatus('reconnecting');
+      setConnectionAttempts(attemptNumber);
+      
+      addError({
+        agent: 'market-stream',
+        code: 'WS_RECONNECTING',
+        message: `Reconnecting... (Attempt ${attemptNumber})`,
+        severity: 'info'
+      });
+      
+      // Call custom onReconnectStart if provided
+      if (options.onReconnectStart) {
+        options.onReconnectStart(attemptNumber);
+      }
+    },
+    
+    onReconnectStop: (attemptNumber) => {
+      analytics.track('websocket_reconnect_failed', {
+        finalAttempt: attemptNumber,
+        timestamp: Date.now()
+      });
+      
+      setSubscriptionStatus('failed');
+      setFallbackMode(true);
+      
+      addError({
+        agent: 'market-stream',
+        code: 'WS_RECONNECT_FAILED',
+        message: `Failed to reconnect after ${attemptNumber} attempts. Switching to fallback mode.`,
+        severity: 'critical'
+      });
+      
+      // Call custom onReconnectStop if provided
+      if (options.onReconnectStop) {
+        options.onReconnectStop(attemptNumber);
+      }
+    },
+    
+    onReconnectSuccess: (attemptNumber) => {
+      analytics.track('websocket_reconnect_success', {
+        attemptNumber,
+        timestamp: Date.now()
+      });
+      
+      setSubscriptionStatus('connected');
+      setFallbackMode(false);
+      
+      // Remove reconnection errors
+      removeError('WS_RECONNECTING');
+      removeError('WS_RECONNECT_FAILED');
+      
+      // Call custom onReconnectSuccess if provided
+      if (options.onReconnectSuccess) {
+        options.onReconnectSuccess(attemptNumber);
+      }
+    },
+    
+    onMessage: (message) => {
+      // Process heartbeat messages
+      if (message.data.includes('"type":"pong"')) {
+        setLastHeartbeat(Date.now());
+        return;
+      }
+      
+      // Call custom onMessage if provided
+      if (options.onMessage) {
+        options.onMessage(message);
+      }
     }
-  }, [autoConnect, normalizedSymbols, connect]);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      disconnect();
-    };
-  }, [disconnect]);
-
-  // Return stable interface
-  return {
-    // Connection status
+  };
+  
+  // WebSocket connection
+  const {
+    lastMessage,
+    readyState,
+    sendMessage,
+    sendJsonMessage
+  } = useWebSocket(socketUrl, wsConfig);
+  
+  // Heartbeat management
+  useHeartbeat(sendMessage, readyState === WS_STATES.OPEN, options.heartbeatInterval);
+  
+  // Connection quality monitoring
+  const { connectionQuality, messageCount, lastMessageTime } = useConnectionQuality(
+    lastMessage, 
+    readyState === WS_STATES.OPEN, 
+    analytics
+  );
+  
+  // Process incoming messages
+  const processedData = useMemo(() => {
+    if (!lastMessage) return null;
+    return processMessage(lastMessage, analytics);
+  }, [lastMessage, analytics]);
+  
+  // Subscription management
+  const subscribe = useCallback((newSymbols) => {
+    if (readyState === WS_STATES.OPEN && sendJsonMessage) {
+      const subscriptionMessage = {
+        type: 'subscribe',
+        symbols: newSymbols,
+        timestamp: Date.now()
+      };
+      
+      sendJsonMessage(subscriptionMessage);
+      
+      analytics.track('websocket_subscription_request', {
+        symbols: newSymbols,
+        timestamp: Date.now()
+      });
+    }
+  }, [readyState, sendJsonMessage, analytics]);
+  
+  const unsubscribe = useCallback((symbolsToRemove) => {
+    if (readyState === WS_STATES.OPEN && sendJsonMessage) {
+      const unsubscriptionMessage = {
+        type: 'unsubscribe',
+        symbols: symbolsToRemove,
+        timestamp: Date.now()
+      };
+      
+      sendJsonMessage(unsubscriptionMessage);
+      
+      analytics.track('websocket_unsubscription_request', {
+        symbols: symbolsToRemove,
+        timestamp: Date.now()
+      });
+    }
+  }, [readyState, sendJsonMessage, analytics]);
+  
+  // Manual reconnection
+  const reconnect = useCallback(() => {
+    if (readyState === WS_STATES.CLOSED) {
+      setConnectionAttempts(0);
+      setSubscriptionStatus('reconnecting');
+      
+      analytics.track('websocket_manual_reconnect', {
+        timestamp: Date.now()
+      });
+      
+      // The WebSocket hook will handle the actual reconnection
+      window.location.reload(); // Simple approach, could be more sophisticated
+    }
+  }, [readyState, analytics]);
+  
+  // Connection status
+  const isConnected = readyState === WS_STATES.OPEN;
+  const isConnecting = readyState === WS_STATES.CONNECTING;
+  const isReconnecting = subscriptionStatus === 'reconnecting';
+  const isFailed = subscriptionStatus === 'failed';
+  
+  // Status summary
+  const status = {
+    readyState,
+    status: CONNECTION_STATUS[readyState],
+    subscriptionStatus,
+    connectionQuality,
     isConnected,
     isConnecting,
-    isReconnecting: isIsReconnecting,
-    status,
-    error,
-    
+    isReconnecting,
+    isFailed,
+    fallbackMode,
+    connectionAttempts,
+    messageCount,
+    lastMessageTime,
+    lastHeartbeat
+  };
+  
+  // Track connection state changes
+  useEffect(() => {
+    analytics.track('websocket_status_change', {
+      previousStatus: subscriptionStatus,
+      currentStatus: status,
+      symbols,
+      timestamp: Date.now()
+    });
+  }, [subscriptionStatus, status, symbols, analytics]);
+  
+  // Auto-subscribe when connection is established
+  useEffect(() => {
+    if (isConnected && symbols.length > 0) {
+      subscribe(symbols);
+    }
+  }, [isConnected, symbols, subscribe]);
+  
+  return {
     // Data
-    data: mockData,
-    lastMessage,
+    data: processedData,
+    lastMessage: processedData,
+    
+    // Connection status
+    ...status,
     
     // Control functions
-    connect,
-    disconnect,
+    subscribe,
+    unsubscribe,
     reconnect,
     sendMessage,
     sendJsonMessage,
     
-    // Connection info
-    connectionAttempts,
-    maxReconnectAttempts: reconnectAttempts
+    // Raw WebSocket state
+    readyState,
+    lastMessage: lastMessage, // Raw message
+    
+    // Error handling
+    hasError: isFailed || fallbackMode,
+    
+    // Performance metrics
+    connectionQuality,
+    messageCount,
+    latency: processedData?.latency || null
   };
 };
 

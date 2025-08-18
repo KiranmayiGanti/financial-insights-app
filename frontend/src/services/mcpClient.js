@@ -1,11 +1,12 @@
 import { useMCPError } from '../contexts/MCPErrorContext';
 import { useMCPContext } from '../contexts/MCPContext';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { backendConfig } from '../config/backend';
 
-// Base MCP client configuration
+// MCP Client Configuration
 const MCP_CONFIG = {
-  BASE_URL: import.meta.env?.VITE_MCP_ENDPOINT || 'http://localhost:8000/mcp',
-  TIMEOUT: 30000,
+  BASE_URL: import.meta.env?.VITE_MCP_ENDPOINT || `${backendConfig.baseURL}/mcp`,
+  TIMEOUT: 10000,
   RETRY_ATTEMPTS: 3,
   RETRY_DELAY: 1000,
   BATCH_SIZE: 10,

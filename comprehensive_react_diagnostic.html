@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comprehensive React Diagnostic</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .test-section { margin: 20px 0; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .success { background-color: #d4edda; border-left: 4px solid #28a745; }
+        .error { background-color: #f8d7da; border-left: 4px solid #dc3545; }
+        .info { background-color: #d1ecf1; border-left: 4px solid #17a2b8; }
+        .warning { background-color: #fff3cd; border-left: 4px solid #ffc107; }
+        pre { background: #f8f9fa; padding: 15px; border-radius: 5px; overflow-x: auto; border: 1px solid #dee2e6; }
+        .status-indicator { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; }
+        .status-success { background-color: #28a745; }
+        .status-error { background-color: #dc3545; }
+        .status-warning { background-color: #ffc107; }
+        .status-info { background-color: #17a2b8; }
+        button { padding: 10px 20px; margin: 5px; border: none; border-radius: 5px; cursor: pointer; background: #007bff; color: white; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #6c757d; cursor: not-allowed; }
+        .log-entry { margin: 5px 0; padding: 5px; background: #f8f9fa; border-radius: 3px; font-family: monospace; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Comprehensive React Diagnostic</h1>
+        <p>This diagnostic tool will help identify exactly what's preventing the React app from mounting.</p>
+
+        <div class="test-section info">
+            <h3>📊 Diagnostic Status</h3>
+            <div id="overall-status">Initializing...</div>
+        </div>
+
+        <div class="test-section info">
+            <h3>🧪 Test Controls</h3>
+            <button onclick="runAllTests()">Run All Tests</button>
+            <button onclick="clearResults()">Clear Results</button>
+            <button onclick="checkConsoleErrors()">Check Console Errors</button>
+            <button onclick="testReactMounting()">Test React Mounting</button>
+        </div>
+
+        <div class="test-section info">
+            <h3>📋 Test Results</h3>
+            <div id="test-results"></div>
+        </div>
+
+        <div class="test-section info">
+            <h3>📝 Console Log</h3>
+            <div id="console-log"></div>
+        </div>
+
+        <div class="test-section info">
+            <h3>🔧 Manual React Mount Test</h3>
+            <div id="manual-test-area">
+                <p>This area will be used to manually test React mounting:</p>
+                <div id="manual-root"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let testResults = [];
+        let consoleLog = [];
+
+        // Override console methods to capture logs
+        const originalConsole = {
+            log: console.log,
+            error: console.error,
+            warn: console.warn,
+            info: console.info
+        };
+
+        function captureConsole(method, args) {
+            const timestamp = new Date().toLocaleTimeString();
+            const message = args.map(arg => 
+                typeof arg === 'object' ? JSON.stringify(arg, null, 2) : String(arg)
+            ).join(' ');
+            
+            consoleLog.push({ timestamp, method, message });
+            updateConsoleLog();
+            
+            // Call original console method
+            originalConsole[method].apply(console, args);
+        }
+
+        console.log = (...args) => captureConsole('log', args);
+        console.error = (...args) => captureConsole('error', args);
+        console.warn = (...args) => captureConsole('warn', args);
+        console.info = (...args) => captureConsole('info', args);
+
+        function updateConsoleLog() {
+            const logDiv = document.getElementById('console-log');
+            logDiv.innerHTML = consoleLog.map(entry => 
+                `<div class="log-entry ${entry.method}">
+                    <strong>[${entry.timestamp}] ${entry.method.toUpperCase()}:</strong> ${entry.message}
+                </div>`
+            ).join('');
+        }
+
+        function addTestResult(testName, status, message, details = null) {
+            const result = { testName, status, message, details, timestamp: new Date() };
+            testResults.push(result);
+            updateTestResults();
+            updateOverallStatus();
+        }
+
+        function updateTestResults() {
+            const resultsDiv = document.getElementById('test-results');
+            resultsDiv.innerHTML = testResults.map(result => `
+                <div class="test-section ${result.status}">
+                    <h4>
+                        <span class="status-indicator status-${result.status}"></span>
+                        ${result.testName}
+                    </h4>
+                    <p><strong>Status:</strong> ${result.message}</p>
+                    ${result.details ? `<p><strong>Details:</strong> ${result.details}</p>` : ''}
+                    <p><strong>Time:</strong> ${result.timestamp.toLocaleTimeString()}</p>
+                </div>
+            `).join('');
+        }
+
+        function updateOverallStatus() {
+            const statusDiv = document.getElementById('overall-status');
+            const successCount = testResults.filter(r => r.status === 'success').length;
+            const errorCount = testResults.filter(r => r.status === 'error').length;
+            const warningCount = testResults.filter(r => r.status === 'warning').length;
+            const totalCount = testResults.length;
+
+            let overallStatus = 'info';
+            let statusMessage = '';
+
+            if (totalCount === 0) {
+                statusMessage = 'No tests run yet';
+            } else if (errorCount > 0) {
+                overallStatus = 'error';
+                statusMessage = `${errorCount} errors detected`;
+            } else if (warningCount > 0) {
+                overallStatus = 'warning';
+                statusMessage = `${warningCount} warnings, ${successCount} successful`;
+            } else {
+                overallStatus = 'success';
+                statusMessage = `All ${successCount} tests passed`;
+            }
+
+            statusDiv.innerHTML = `
+                <div class="test-section ${overallStatus}">
+                    <h4>
+                        <span class="status-indicator status-${overallStatus}"></span>
+                        Overall Status: ${statusMessage}
+                    </h4>
+                    <p>Tests: ${successCount} ✅ ${warningCount} ⚠️ ${errorCount} ❌</p>
+                </div>
+            `;
+        }
+
+        function testEnvironment() {
+            addTestResult('Environment Check', 'info', 'Checking browser environment...');
+            
+            const tests = [
+                { name: 'Modern Browser', test: () => window.Promise && window.fetch, expected: true },
+                { name: 'ES6 Support', test: () => window.Symbol && window.Map && window.Set, expected: true },
+                { name: 'DOM API', test: () => document.getElementById && document.createElement, expected: true },
+                { name: 'Console Available', test: () => window.console && window.console.log, expected: true }
+            ];
+
+            tests.forEach(test => {
+                try {
+                    const result = test.test();
+                    const status = result === test.expected ? 'success' : 'error';
+                    const message = result === test.expected ? 'Supported' : 'Not supported';
+                    addTestResult(test.name, status, message);
+                } catch (e) {
+                    addTestResult(test.name, 'error', `Error: ${e.message}`);
+                }
+            });
+        }
+
+        function testScriptLoading() {
+            addTestResult('Script Loading', 'info', 'Testing script loading...');
+            
+            return new Promise((resolve) => {
+                const script = document.createElement('script');
+                script.src = 'https://financial-analytics-platform-lzm3f9rzn.vercel.app/js/index-B8Ewd-j8.js';
+                script.onload = () => {
+                    addTestResult('Script Loading', 'success', 'React app script loaded successfully');
+                    resolve(true);
+                };
+                script.onerror = () => {
+                    addTestResult('Script Loading', 'error', 'Failed to load React app script');
+                    resolve(false);
+                };
+                document.head.appendChild(script);
+            });
+        }
+
+        function testReactAvailability() {
+            addTestResult('React Availability', 'info', 'Checking if React is available...');
+            
+            setTimeout(() => {
+                if (window.React) {
+                    addTestResult('React Availability', 'success', 'React library is available');
+                } else {
+                    addTestResult('React Availability', 'error', 'React library is not available');
+                }
+            }, 2000);
+        }
+
+        function testReactMounting() {
+            addTestResult('React Mounting', 'info', 'Testing React mounting...');
+            
+            setTimeout(() => {
+                const rootElement = document.getElementById('root');
+                if (rootElement && rootElement.children.length > 0) {
+                    addTestResult('React Mounting', 'success', 'React mounted successfully to root element');
+                } else {
+                    addTestResult('React Mounting', 'error', 'React failed to mount - root element is empty');
+                    
+                    // Try to manually create a React app
+                    tryManualReactMount();
+                }
+            }, 3000);
+        }
+
+        function tryManualReactMount() {
+            addTestResult('Manual React Mount', 'info', 'Attempting manual React mount...');
+            
+            const manualRoot = document.getElementById('manual-root');
+            if (manualRoot && window.React && window.ReactDOM) {
+                try {
+                    const root = window.ReactDOM.createRoot(manualRoot);
+                    root.render(window.React.createElement('div', null, 'Manual React Test - Success!'));
+                    addTestResult('Manual React Mount', 'success', 'Manual React mount successful');
+                } catch (e) {
+                    addTestResult('Manual React Mount', 'error', `Manual mount failed: ${e.message}`);
+                }
+            } else {
+                addTestResult('Manual React Mount', 'error', 'React or ReactDOM not available for manual mount');
+            }
+        }
+
+        function checkConsoleErrors() {
+            addTestResult('Console Error Check', 'info', 'Checking for console errors...');
+            
+            const errorCount = consoleLog.filter(entry => entry.method === 'error').length;
+            if (errorCount > 0) {
+                addTestResult('Console Error Check', 'error', `${errorCount} console errors detected`);
+            } else {
+                addTestResult('Console Error Check', 'success', 'No console errors detected');
+            }
+        }
+
+        async function runAllTests() {
+            testResults = [];
+            consoleLog = [];
+            updateTestResults();
+            updateOverallStatus();
+            
+            addTestResult('Test Suite', 'info', 'Starting comprehensive React diagnostic...');
+            
+            testEnvironment();
+            await testScriptLoading();
+            testReactAvailability();
+            testReactMounting();
+            
+            setTimeout(() => {
+                checkConsoleErrors();
+                addTestResult('Test Suite', 'success', 'All tests completed');
+            }, 4000);
+        }
+
+        function clearResults() {
+            testResults = [];
+            consoleLog = [];
+            updateTestResults();
+            updateConsoleLog();
+            updateOverallStatus();
+        }
+
+        // Initialize
+        updateOverallStatus();
+        addTestResult('Diagnostic Tool', 'success', 'React diagnostic tool initialized');
+    </script>
+</body>
+</html>

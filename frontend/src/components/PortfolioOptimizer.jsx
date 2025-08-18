@@ -554,10 +554,20 @@ const PortfolioOptimizer = ({ data }) => {
               <ResponsiveContainer width="100%" height={300}>
                 <RechartsPieChart>
                   <RechartsTooltip />
-                  {pieChartData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                  <Pie data={pieChartData} dataKey="value" nameKey="name" />
+                  <Pie 
+                    data={pieChartData} 
+                    dataKey="value" 
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={80}
+                    fill="#8884d8"
+                    label
+                  >
+                    {pieChartData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
                 </RechartsPieChart>
               </ResponsiveContainer>
             </Grid>
@@ -591,8 +601,8 @@ const PortfolioOptimizer = ({ data }) => {
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
                     Total Value: ${totalPortfolioValue.toLocaleString()}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
+      </Typography>
+      <Typography variant="body2" color="text.secondary">
                     Average Allocation: {Math.round(100 / currentPortfolio.length)}%
                   </Typography>
                 </CardContent>
@@ -702,7 +712,7 @@ const PortfolioOptimizer = ({ data }) => {
                 </Typography>
                 <Typography variant="h4" component="div">
                   {riskMetrics.diversificationScore}/100
-                </Typography>
+      </Typography>
                 {isLoaded && (
                   <LinearProgress
                     variant="determinate"

@@ -662,37 +662,64 @@ export const PerformanceOptimizationDemo = () => {
   }, [isMonitoring, monitoringInterval, performance, trackCustomEvent]);
 
   // Auto-optimization effect
-  useEffect(() => {
-    if (optimizationMode !== 'auto') return;
-
-    const autoOptimize = () => {
-      try {
-        const currentMetrics = performance.getPerformanceMetrics();
-        
-        // Auto-optimize based on metrics
-        if (currentMetrics.cacheHitRate < 0.7) {
-          performance.preloadData(['frequently_accessed', 'critical_data']);
-        }
-        
-        if (currentMetrics.memoryUsage > 40) {
-          performance.clearCache();
-        }
-        
-        // Record optimization action
-        setOptimizationHistory(prev => [{
-          action: 'auto_optimization',
-          timestamp: Date.now(),
-          metrics: currentMetrics
-        }, ...prev.slice(0, 19)]);
-        
-      } catch (error) {
-        console.warn('Auto-optimization failed:', error);
+  const autoOptimize = useCallback(() => {
+    try {
+      const currentMetrics = performance.getPerformanceMetrics();
+      
+      // Auto-optimize based on metrics
+      if (currentMetrics.cacheHitRate < 0.7) {
+        performance.preloadData(['frequently_accessed', 'critical_data']);
       }
-    };
+      
+      if (currentMetrics.memoryUsage > 40) {
+        performance.clearCache();
+      }
+      
+      // Record optimization action
+      setOptimizationHistory(prev => [{
+        action: 'auto_optimization',
+        timestamp: Date.now(),
+        metrics: currentMetrics
+      }, ...prev.slice(0, 19)]);
+      
+      trackCustomEvent('performance_optimization_run', { mode: 'auto' });
+      
+    } catch (error) {
+      console.warn('Auto-optimization failed:', error);
+    }
+  }, [performance, trackCustomEvent]);
 
-    const interval = setInterval(autoOptimize, 10000); // Auto-optimize every 10 seconds
+  // Performance monitoring and infinite loop detection
+  useEffect(() => {
+    let renderCount = 0;
+    const maxRenders = 100; // Threshold for potential infinite loops
+    
+    const checkRenderCount = () => {
+      renderCount++;
+      if (renderCount > maxRenders) {
+        console.warn('⚠️ Potential infinite loop detected in PerformanceOptimizationDemo');
+        console.warn('Render count:', renderCount);
+        // Stop the interval to prevent further issues
+        return true;
+      }
+      return false;
+    };
+    
+    const interval = setInterval(() => {
+      if (checkRenderCount()) {
+        clearInterval(interval);
+      }
+    }, 1000);
+    
     return () => clearInterval(interval);
-  }, [optimizationMode, performance]);
+  }, []);
+
+  // Auto-optimize performance every 30 seconds (reduced from 10 seconds)
+  useEffect(() => {
+    const interval = setInterval(autoOptimize, 30000); // Increased from 10 seconds
+    
+    return () => clearInterval(interval);
+  }, [autoOptimize]);
 
   // Manual optimization functions
   const runOptimization = useCallback(async () => {

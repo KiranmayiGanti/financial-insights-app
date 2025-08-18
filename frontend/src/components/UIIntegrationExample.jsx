@@ -394,7 +394,7 @@ export function UIIntegrationExample() {
       </Card>
 
       {/* Analytics Summary (Development Only) */}
-      {process.env.NODE_ENV === 'development' && (
+      {import.meta?.env?.MODE === 'development' && (
         <Box sx={{ mt: 4, p: 2, bgcolor: 'action.hover', borderRadius: 1 }}>
           <Typography variant="h6" gutterBottom>
             Analytics Summary (Dev Only)

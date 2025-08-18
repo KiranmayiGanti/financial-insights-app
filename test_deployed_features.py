@@ -10,7 +10,7 @@ import time
 from datetime import datetime
 
 # Live deployment URL
-BASE_URL = "https://financial-analytics-platform-tau.vercel.app"
+BASE_URL = "https://financial-analytics-platform-5vk6s5f4k.vercel.app"
 
 def test_backend_health():
     """Test if the enhanced backend is responding"""

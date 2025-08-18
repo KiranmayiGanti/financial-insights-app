@@ -27,7 +27,6 @@ export default defineConfig({
           'react-vendor': ['react', 'react-dom'],
           'mui-vendor': ['@mui/material', '@mui/icons-material', '@emotion/react', '@emotion/styled'],
           'charts-vendor': ['recharts', 'framer-motion'],
-          'utils-vendor': ['lodash'],
         },
         // Optimize chunk naming
         chunkFileNames: (chunkInfo) => {

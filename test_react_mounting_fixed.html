@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>React Mounting Test - Fixed</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .test-section { margin: 20px 0; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .success { background-color: #d4edda; border-left: 4px solid #28a745; }
+        .error { background-color: #f8d7da; border-left: 4px solid #dc3545; }
+        .info { background-color: #d1ecf1; border-left: 4px solid #17a2b8; }
+        .warning { background-color: #fff3cd; border-left: 4px solid #ffc107; }
+        pre { background: #f8f9fa; padding: 15px; border-radius: 5px; overflow-x: auto; font-size: 12px; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; border: none; border-radius: 5px; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-warning { background: #ffc107; color: black; }
+        .status-indicator { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; }
+        .status-success { background: #28a745; }
+        .status-error { background: #dc3545; }
+        .status-warning { background: #ffc107; }
+        .status-info { background: #17a2b8; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 React Mounting Test - Fixed Version</h1>
+        
+        <div class="test-section info">
+            <h3>Test 1: Check if React App is Accessible</h3>
+            <p>Testing the deployed React app at the new URL...</p>
+            <button class="btn-primary" onclick="testReactApp()">Test React App</button>
+            <div id="react-app-status"></div>
+        </div>
+
+        <div class="test-section info">
+            <h3>Test 2: Check JavaScript Loading</h3>
+            <p>Verifying that all JavaScript files are loading correctly...</p>
+            <button class="btn-primary" onclick="testJavaScriptLoading()">Test JavaScript Loading</button>
+            <div id="javascript-status"></div>
+        </div>
+
+        <div class="test-section info">
+            <h3>Test 3: Check for Console Errors</h3>
+            <p>Looking for any JavaScript errors that might prevent React from mounting...</p>
+            <button class="btn-primary" onclick="checkConsoleErrors()">Check Console Errors</button>
+            <div id="console-status"></div>
+        </div>
+
+        <div class="test-section info">
+            <h3>Test 4: Test API Endpoints</h3>
+            <p>Verifying that the backend API endpoints are accessible...</p>
+            <button class="btn-primary" onclick="testAPIEndpoints()">Test API Endpoints</button>
+            <div id="api-status"></div>
+        </div>
+
+        <div class="test-section info">
+            <h3>Test 5: Full Integration Test</h3>
+            <p>Running a comprehensive test of the entire system...</p>
+            <button class="btn-success" onclick="runFullTest()">Run Full Test</button>
+            <div id="full-test-status"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>Test Results</h3>
+            <div id="test-results"></div>
+        </div>
+    </div>
+
+    <script>
+        const REACT_APP_URL = 'https://financial-analytics-platform-52z7k9e1i.vercel.app';
+        const BACKEND_URL = 'https://financial-analytics-backend.fly.dev';
+        
+        let testResults = [];
+
+        function addResult(testName, status, message, details = null) {
+            const result = {
+                testName,
+                status,
+                message,
+                details,
+                timestamp: new Date().toLocaleTimeString()
+            };
+            testResults.push(result);
+            updateResultsDisplay();
+        }
+
+        function updateResultsDisplay() {
+            const container = document.getElementById('test-results');
+            container.innerHTML = testResults.map(result => `
+                <div style="margin: 10px 0; padding: 10px; border-radius: 5px; background: ${getStatusColor(result.status)};">
+                    <strong>${result.testName}</strong> - ${result.status.toUpperCase()}
+                    <br>${result.message}
+                    ${result.details ? `<br><small>${result.details}</small>` : ''}
+                    <br><small>Time: ${result.timestamp}</small>
+                </div>
+            `).join('');
+        }
+
+        function getStatusColor(status) {
+            switch(status) {
+                case 'success': return '#d4edda';
+                case 'error': return '#f8d7da';
+                case 'warning': return '#fff3cd';
+                default: return '#d1ecf1';
+            }
+        }
+
+        async function testReactApp() {
+            const statusDiv = document.getElementById('react-app-status');
+            statusDiv.innerHTML = '<p>Testing React app accessibility...</p>';
+            
+            try {
+                const response = await fetch(REACT_APP_URL);
+                if (response.ok) {
+                    const html = await response.text();
+                    
+                    // Check if it's a React app
+                    if (html.includes('<div id="root"></div>') && html.includes('index-') && html.includes('.js')) {
+                        addResult('React App Accessibility', 'success', 'React app is accessible and has correct structure');
+                        statusDiv.innerHTML = '<p style="color: green;">✅ React app is accessible and has correct structure</p>';
+                    } else {
+                        addResult('React App Accessibility', 'warning', 'App is accessible but may not be a React app');
+                        statusDiv.innerHTML = '<p style="color: orange;">⚠️ App is accessible but may not be a React app</p>';
+                    }
+                } else {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+            } catch (error) {
+                addResult('React App Accessibility', 'error', `Failed to access React app: ${error.message}`);
+                statusDiv.innerHTML = `<p style="color: red;">❌ Failed to access React app: ${error.message}</p>`;
+            }
+        }
+
+        async function testJavaScriptLoading() {
+            const statusDiv = document.getElementById('javascript-status');
+            statusDiv.innerHTML = '<p>Testing JavaScript loading...</p>';
+            
+            try {
+                const response = await fetch(REACT_APP_URL);
+                const html = await response.text();
+                
+                // Extract JavaScript file URLs
+                const jsMatches = html.match(/\/js\/[^"]+\.js/g);
+                if (jsMatches && jsMatches.length > 0) {
+                    let loadedCount = 0;
+                    let totalCount = jsMatches.length;
+                    
+                    for (const jsFile of jsMatches) {
+                        try {
+                            const jsResponse = await fetch(REACT_APP_URL + jsFile);
+                            if (jsResponse.ok) {
+                                loadedCount++;
+                            }
+                        } catch (error) {
+                            console.warn(`Failed to load ${jsFile}:`, error);
+                        }
+                    }
+                    
+                    if (loadedCount === totalCount) {
+                        addResult('JavaScript Loading', 'success', `All ${totalCount} JavaScript files loaded successfully`);
+                        statusDiv.innerHTML = `<p style="color: green;">✅ All ${totalCount} JavaScript files loaded successfully</p>`;
+                    } else {
+                        addResult('JavaScript Loading', 'warning', `${loadedCount}/${totalCount} JavaScript files loaded`);
+                        statusDiv.innerHTML = `<p style="color: orange;">⚠️ ${loadedCount}/${totalCount} JavaScript files loaded</p>`;
+                    }
+                } else {
+                    addResult('JavaScript Loading', 'error', 'No JavaScript files found in HTML');
+                    statusDiv.innerHTML = '<p style="color: red;">❌ No JavaScript files found in HTML</p>';
+                }
+            } catch (error) {
+                addResult('JavaScript Loading', 'error', `Failed to test JavaScript loading: ${error.message}`);
+                statusDiv.innerHTML = `<p style="color: red;">❌ Failed to test JavaScript loading: ${error.message}</p>`;
+            }
+        }
+
+        function checkConsoleErrors() {
+            const statusDiv = document.getElementById('console-status');
+            statusDiv.innerHTML = '<p>Checking for console errors...</p>';
+            
+            // This is a client-side check - we'll provide guidance
+            addResult('Console Error Check', 'info', 'Console error check requires browser inspection');
+            statusDiv.innerHTML = `
+                <p style="color: blue;">ℹ️ Console error check requires browser inspection</p>
+                <p><strong>To check for console errors:</strong></p>
+                <ol>
+                    <li>Open the React app in a new tab: <a href="${REACT_APP_URL}" target="_blank">${REACT_APP_URL}</a></li>
+                    <li>Open Developer Tools (F12 or right-click → Inspect)</li>
+                    <li>Go to the Console tab</li>
+                    <li>Look for any red error messages</li>
+                    <li>Check the Network tab for failed requests</li>
+                </ol>
+            `;
+        }
+
+        async function testAPIEndpoints() {
+            const statusDiv = document.getElementById('api-status');
+            statusDiv.innerHTML = '<p>Testing API endpoints...</p>';
+            
+            const endpoints = [
+                '/health',
+                '/api/v1/status',
+                '/api/v1/stocks/AAPL'
+            ];
+            
+            let successCount = 0;
+            let totalCount = endpoints.length;
+            
+            for (const endpoint of endpoints) {
+                try {
+                    const response = await fetch(BACKEND_URL + endpoint);
+                    if (response.ok) {
+                        successCount++;
+                        addResult(`API Endpoint ${endpoint}`, 'success', 'Endpoint is accessible');
+                    } else {
+                        addResult(`API Endpoint ${endpoint}`, 'warning', `HTTP ${response.status}: ${response.statusText}`);
+                    }
+                } catch (error) {
+                    addResult(`API Endpoint ${endpoint}`, 'error', `Failed to access: ${error.message}`);
+                }
+            }
+            
+            if (successCount === totalCount) {
+                statusDiv.innerHTML = `<p style="color: green;">✅ All ${totalCount} API endpoints are accessible</p>`;
+            } else {
+                statusDiv.innerHTML = `<p style="color: orange;">⚠️ ${successCount}/${totalCount} API endpoints are accessible</p>`;
+            }
+        }
+
+        async function runFullTest() {
+            const statusDiv = document.getElementById('full-test-status');
+            statusDiv.innerHTML = '<p>Running full integration test...</p>';
+            
+            // Run all tests
+            await testReactApp();
+            await testJavaScriptLoading();
+            checkConsoleErrors();
+            await testAPIEndpoints();
+            
+            // Summary
+            const successCount = testResults.filter(r => r.status === 'success').length;
+            const totalCount = testResults.length;
+            
+            if (successCount === totalCount) {
+                statusDiv.innerHTML = `<p style="color: green;">🎉 All tests passed! (${successCount}/${totalCount})</p>`;
+            } else {
+                statusDiv.innerHTML = `<p style="color: orange;">⚠️ ${successCount}/${totalCount} tests passed</p>`;
+            }
+        }
+
+        // Auto-run basic tests on page load
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                testReactApp();
+                testJavaScriptLoading();
+                testAPIEndpoints();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
+

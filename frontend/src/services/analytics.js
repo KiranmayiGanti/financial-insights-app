@@ -1,13 +1,36 @@
 // Analytics Service for comprehensive tracking and monitoring
 class AnalyticsService {
   constructor() {
-    this.isEnabled = import.meta.env?.MODE === 'production' || import.meta.env?.VITE_ANALYTICS_ENABLED === 'true';
-    this.sessionId = this.generateSessionId();
-    this.userId = this.getUserId();
+    this.isEnabled = true;
     this.pageViews = [];
     this.interactions = [];
-    this.performanceMetrics = [];
-    this.errorLogs = [];
+    this.errors = [];
+    this.performance = [];
+    this.customEvents = [];
+    this.providers = new Set();
+    
+    // Safe timestamp generation to prevent conflicts
+    this.getTimestamp = () => {
+      try {
+        return Date.now();
+      } catch (error) {
+        console.warn('Date.now() failed, using fallback:', error);
+        return new Date().getTime();
+      }
+    };
+    
+    this.getISOTimestamp = () => {
+      try {
+        return new Date().toISOString();
+      } catch (error) {
+        console.warn('Date.toISOString() failed, using fallback:', error);
+        return new Date(this.getTimestamp()).toISOString();
+      }
+    };
+    
+    // Now that methods are defined, generate IDs
+    this.sessionId = this.generateSessionId();
+    this.userId = this.getUserId();
     
     // Initialize analytics
     this.initializeAnalytics();
@@ -19,23 +42,43 @@ class AnalyticsService {
       userAgent: navigator.userAgent,
       screenResolution: `${screen.width}x${screen.height}`,
       viewport: `${window.innerWidth}x${window.innerHeight}`,
-      timestamp: new Date().toISOString()
+      timestamp: this.getISOTimestamp()
     });
   }
 
   // Generate unique session ID
   generateSessionId() {
-    return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    try {
+      return 'session_' + this.getTimestamp() + '_' + Math.random().toString(36).substr(2, 9);
+    } catch (error) {
+      console.warn('Failed to generate session ID with getTimestamp, using fallback:', error);
+      return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    }
   }
 
   // Get user ID from localStorage or generate one
   getUserId() {
-    let userId = localStorage.getItem('analytics_user_id');
-    if (!userId) {
-      userId = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-      localStorage.setItem('analytics_user_id', userId);
+    try {
+      let userId = localStorage.getItem('analytics_user_id');
+      if (!userId) {
+        userId = 'user_' + this.getTimestamp() + '_' + Math.random().toString(36).substr(2, 9);
+        localStorage.setItem('analytics_user_id', userId);
+      }
+      return userId;
+    } catch (error) {
+      console.warn('Failed to get user ID with getTimestamp, using fallback:', error);
+      let userId = localStorage.getItem('analytics_user_id');
+      if (!userId) {
+        userId = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        localStorage.setItem('analytics_user_id', userId);
+      }
+      return userId;
     }
-    return userId;
+  }
+
+  // Get session ID
+  getSessionId() {
+    return this.sessionId;
   }
 
   // Initialize analytics providers
@@ -52,18 +95,21 @@ class AnalyticsService {
           'custom_parameter_2': 'user_id'
         }
       });
+      this.providers.add('Google Analytics');
     }
 
     // Initialize Mixpanel if available
     if (window.mixpanel) {
       window.mixpanel.identify(this.userId);
       window.mixpanel.track('Session Started');
+      this.providers.add('Mixpanel');
     }
 
     // Initialize Amplitude if available
     if (window.amplitude) {
       window.amplitude.getInstance().setUserId(this.userId);
       window.amplitude.getInstance().logEvent('Session Started');
+      this.providers.add('Amplitude');
     }
 
     // Track page view
@@ -77,7 +123,7 @@ class AnalyticsService {
       title: document.title,
       url: window.location.href,
       referrer: document.referrer,
-      timestamp: new Date().toISOString(),
+      timestamp: this.getISOTimestamp(),
       sessionId: this.sessionId,
       userId: this.userId
     };
@@ -103,7 +149,7 @@ class AnalyticsService {
         ...properties,
         sessionId: this.sessionId,
         userId: this.userId,
-        timestamp: new Date().toISOString(),
+        timestamp: this.getISOTimestamp(),
         page: window.location.pathname,
         userAgent: navigator.userAgent
       }
@@ -146,11 +192,11 @@ class AnalyticsService {
     const metricData = {
       metric: metricName,
       value: value,
-      timestamp: new Date().toISOString(),
+      timestamp: this.getISOTimestamp(),
       ...properties
     };
 
-    this.performanceMetrics.push(metricData);
+    this.performance.push(metricData);
 
     // Send to analytics providers
     this.sendToProviders('Performance Metric', metricData);
@@ -174,11 +220,11 @@ class AnalyticsService {
       context: {
         ...context,
         page: window.location.pathname,
-        timestamp: new Date().toISOString()
+        timestamp: this.getISOTimestamp()
       }
     };
 
-    this.errorLogs.push(errorData);
+    this.errors.push(errorData);
 
     // Send to analytics providers
     this.sendToProviders('Error', errorData);
@@ -314,7 +360,7 @@ class AnalyticsService {
           properties: properties,
           sessionId: this.sessionId,
           userId: this.userId,
-          timestamp: new Date().toISOString()
+          timestamp: this.getISOTimestamp()
         })
       });
 
@@ -425,10 +471,10 @@ class AnalyticsService {
       userId: this.userId,
       pageViews: this.pageViews.length,
       interactions: this.interactions.length,
-      performanceMetrics: this.performanceMetrics.length,
-      errorLogs: this.errorLogs.length,
+      performanceMetrics: this.performance.length,
+      errorLogs: this.errors.length,
       sessionDuration: this.getSessionDuration(),
-      timestamp: new Date().toISOString()
+      timestamp: this.getISOTimestamp()
     };
   }
 
@@ -447,8 +493,8 @@ class AnalyticsService {
       summary: this.getAnalyticsSummary(),
       pageViews: this.pageViews,
       interactions: this.interactions,
-      performanceMetrics: this.performanceMetrics,
-      errorLogs: this.errorLogs
+      performanceMetrics: this.performance,
+      errorLogs: this.errors
     };
   }
 
@@ -456,8 +502,8 @@ class AnalyticsService {
   clearAnalytics() {
     this.pageViews = [];
     this.interactions = [];
-    this.performanceMetrics = [];
-    this.errorLogs = [];
+    this.performance = [];
+    this.errors = [];
   }
 
   // Enable/disable analytics
@@ -487,23 +533,96 @@ class AnalyticsService {
 }
 
 // Create singleton instance
-const analytics = new AnalyticsService();
+let analytics = null;
+
+// Initialize analytics service when DOM is ready
+function initializeAnalytics() {
+  if (typeof window !== 'undefined' && document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      analytics = new AnalyticsService();
+    });
+  } else if (typeof window !== 'undefined' && document.readyState === 'complete') {
+    analytics = new AnalyticsService();
+  } else {
+    // Fallback for immediate initialization
+    analytics = new AnalyticsService();
+  }
+}
+
+// Initialize immediately
+initializeAnalytics();
 
 // Export the analytics service
 export default analytics;
 
 // Export individual tracking functions for convenience
-export const track = (eventName, properties) => analytics.track(eventName, properties);
-export const trackComponent = (componentName, action, properties) => analytics.trackComponent(componentName, action, properties);
-export const trackQuery = (query, properties) => analytics.trackQuery(query, properties);
-export const trackPerformance = (metricName, value, properties) => analytics.trackPerformance(metricName, value, properties);
-export const trackError = (error, context) => analytics.trackError(error, context);
-export const trackEngagement = (action, properties) => analytics.trackEngagement(action, properties);
-export const trackFinancial = (action, properties) => analytics.trackFinancial(action, properties);
-export const trackSearch = (query, results, properties) => analytics.trackSearch(query, results, properties);
-export const trackNavigation = (from, to, properties) => analytics.trackNavigation(from, to, properties);
-export const trackForm = (formName, action, properties) => analytics.trackForm(formName, action, properties);
-export const trackButtonClick = (buttonName, properties) => analytics.trackButtonClick(buttonName, properties);
-export const trackFeatureUsage = (featureName, properties) => analytics.trackFeatureUsage(featureName, properties);
-export const trackResponsiveness = (breakpoint, properties) => analytics.trackResponsiveness(breakpoint, properties);
-export const trackAccessibility = (action, properties) => analytics.trackAccessibility(action, properties);
+export const track = (eventName, properties) => {
+  if (analytics && typeof analytics.track === 'function') {
+    analytics.track(eventName, properties);
+  }
+};
+export const trackComponent = (componentName, action, properties) => {
+  if (analytics && typeof analytics.trackComponent === 'function') {
+    analytics.trackComponent(componentName, action, properties);
+  }
+};
+export const trackQuery = (query, properties) => {
+  if (analytics && typeof analytics.trackQuery === 'function') {
+    analytics.trackQuery(query, properties);
+  }
+};
+export const trackPerformance = (metricName, value, properties) => {
+  if (analytics && typeof analytics.trackPerformance === 'function') {
+    analytics.trackPerformance(metricName, value, properties);
+  }
+};
+export const trackError = (error, context) => {
+  if (analytics && typeof analytics.trackError === 'function') {
+    analytics.trackError(error, context);
+  }
+};
+export const trackEngagement = (action, properties) => {
+  if (analytics && typeof analytics.trackEngagement === 'function') {
+    analytics.trackEngagement(action, properties);
+  }
+};
+export const trackFinancial = (action, properties) => {
+  if (analytics && typeof analytics.trackFinancial === 'function') {
+    analytics.trackFinancial(action, properties);
+  }
+};
+export const trackSearch = (query, results, properties) => {
+  if (analytics && typeof analytics.trackSearch === 'function') {
+    analytics.trackSearch(query, results, properties);
+  }
+};
+export const trackNavigation = (from, to, properties) => {
+  if (analytics && typeof analytics.trackNavigation === 'function') {
+    analytics.trackNavigation(from, to, properties);
+  }
+};
+export const trackForm = (formName, action, properties) => {
+  if (analytics && typeof analytics.trackForm === 'function') {
+    analytics.trackForm(formName, action, properties);
+  }
+};
+export const trackButtonClick = (buttonName, properties) => {
+  if (analytics && typeof analytics.trackButtonClick === 'function') {
+    analytics.trackButtonClick(buttonName, properties);
+  }
+};
+export const trackFeatureUsage = (featureName, properties) => {
+  if (analytics && typeof analytics.trackFeatureUsage === 'function') {
+    analytics.trackFeatureUsage(featureName, properties);
+  }
+};
+export const trackResponsiveness = (breakpoint, properties) => {
+  if (analytics && typeof analytics.trackResponsiveness === 'function') {
+    analytics.trackResponsiveness(breakpoint, properties);
+  }
+};
+export const trackAccessibility = (action, properties) => {
+  if (analytics && typeof analytics.trackAccessibility === 'function') {
+    analytics.trackAccessibility(action, properties);
+  }
+};

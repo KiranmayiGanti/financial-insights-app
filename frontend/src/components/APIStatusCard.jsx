@@ -31,8 +31,8 @@ const APIStatusCard = () => {
     // Initial load
     checkAPIHealth();
     
-    // Set up periodic health checks every 30 seconds
-    const interval = setInterval(checkAPIHealth, 30000);
+    // Set up periodic health checks every 2 minutes (reduced from 30 seconds)
+    const interval = setInterval(checkAPIHealth, 120000);
     
     return () => clearInterval(interval);
   }, []);

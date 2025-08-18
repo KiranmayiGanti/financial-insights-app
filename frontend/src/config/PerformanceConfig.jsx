@@ -76,7 +76,7 @@ export const PERF_CONFIG = {
     vendor: ['react', 'react-dom'],
     ui: ['@mui/material', '@mui/icons-material'],
     charts: ['recharts', 'd3'],
-    utils: ['lodash', 'date-fns']
+    utils: ['date-fns']
   }
 };
 
@@ -376,7 +376,7 @@ export const PerformanceMonitor = {
     const result = callback();
     const end = performance.now();
     
-    if (process.env.NODE_ENV === 'development') {
+    if (import.meta?.env?.MODE === 'development') {
       console.log(`${componentName} render time: ${(end - start).toFixed(2)}ms`);
     }
     
@@ -390,7 +390,7 @@ export const PerformanceMonitor = {
       const result = await apiCall();
       const end = performance.now();
       
-      if (process.env.NODE_ENV === 'development') {
+      if (import.meta?.env?.MODE === 'development') {
         console.log(`${name} API time: ${(end - start).toFixed(2)}ms`);
       }
       

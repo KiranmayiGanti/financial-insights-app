@@ -2,45 +2,174 @@
 
 A comprehensive, production-ready financial analytics platform built with React, TypeScript, and advanced AI integration. This platform provides real-time portfolio analysis, AI-powered portfolio optimization, sentiment analysis, market data visualization, and intelligent financial insights.
 
-## 🚀 **Features**
+## 🚀 Features
 
-### **🎯 Portfolio Optimization & Risk Management**
-- **AI-Powered Portfolio Optimization**: Professional-grade portfolio optimization algorithm with real-time parameter adjustment
-- **Interactive Risk Management**: Risk tolerance slider (1-10 scale), investment goal selector, time horizon configuration
-- **Real-Time Re-optimization**: Adjust parameters and re-optimize portfolios instantly without page refresh
-- **Professional Charts**: Interactive pie charts, line charts, and bar charts using Recharts
-- **Risk Metrics**: Comprehensive risk assessment, volatility analysis, and Sharpe ratio calculations
-- **Actionable Recommendations**: Buy/sell suggestions with allocation change indicators
+### Core Functionality
+- **Portfolio Optimization & Risk Management**: AI-powered portfolio optimization with risk assessment
+- **Advanced Analytics Dashboard**: Interactive charts (Line, Bar, Candlestick, Pie) with real-time data
+- **AI-Powered Financial Chat**: Intelligent financial analysis and portfolio advice
+- **Real-Time Market Data**: Live stock prices, market indices, and financial news
+- **Help System**: Contextual help guides for each feature and tab
 
-### **📚 Comprehensive Help System**
-- **Contextual Help Guides**: Tab-specific help content with pro tips and usage instructions
-- **Multiple Display Variants**: Default (accordion), compact (icon), and inline (alert) help formats
-- **User Onboarding**: Step-by-step guidance for every feature and tab
-- **Pro Tips**: Expert advice and best practices for financial analysis
+### Technical Features
+- **Responsive Design**: Mobile-first approach with Material-UI components
+- **Performance Optimization**: Efficient chart rendering with Recharts
+- **Error Handling**: Graceful fallbacks and user-friendly error messages
+- **Production Ready**: Optimized for Vercel deployment with minimal dependencies
 
-### **🛠️ Production-Ready Configuration**
-- **Environment-Aware Tabs**: Automatic tab management based on development vs. production mode
-- **Production Tabs**: Dashboard, Real-Time Data, Advanced Analytics, Portfolio Optimizer, Advanced Features, Performance Dashboard
-- **Development Tabs**: API Testing, System Test, Error Recovery, Performance, Integration
-- **Smart Tab Filtering**: Automatic tab visibility based on NODE_ENV and hostname
+## ⚠️ Project Limitations & Current Constraints
 
-### **🤖 AI-Powered Financial Analysis**
-- **LangChain Integration**: Advanced chatbot with financial context awareness
-- **Hybrid Search**: Combines vector search (Weaviate) and graph search (Neo4j)
-- **Context-Aware Responses**: Intelligent financial analysis based on user queries
-- **Real-Time Market Data**: Live financial data integration and analysis
+### Vercel Deployment Limitations
+- **WebSocket Constraints**: Vercel's serverless functions have limited WebSocket support, affecting real-time data streaming
+- **Data Source Challenges**: Simplified backend with mock data due to Vercel's serverless architecture constraints
+- **Function Timeout**: 10-second execution limit for serverless functions
+- **Cold Start Latency**: Initial API response delays due to serverless function initialization
 
-### **📊 Advanced Analytics & Real-Time Data**
-- **Market Data Streaming**: Live market data with WebSocket streaming and SWR caching
-- **Sentiment Analysis**: Advanced news sentiment feed with market impact correlation
-- **Portfolio Performance**: Real-time portfolio tracking and performance analysis
-- **Risk Assessment**: Comprehensive risk profiling and portfolio optimization
+### Backend Simplifications
+- **Mock Data**: Currently using simulated financial data instead of live market feeds
+- **Limited AI Processing**: Basic chat responses due to simplified backend architecture
+- **No Persistent Storage**: Stateless design without database persistence
+- **Reduced Complexity**: Streamlined for deployment reliability over feature richness
 
-### **🏗️ Performance & Reliability**
-- **Error Boundaries**: Robust error handling with graceful degradation
-- **Performance Monitoring**: Real-time metrics and automatic optimization
-- **Memory Management**: Memory leak detection and prevention
-- **Network Resilience**: Offline support and automatic reconnection handling
+### Frontend Constraints
+- **Offline Limitations**: No offline data caching or progressive web app features
+- **Real-Time Updates**: Limited to polling-based updates instead of true WebSocket streaming
+- **Data Persistence**: User preferences and portfolio data not saved between sessions
+
+## 🔮 Future Scope & Development Roadmap
+
+### Phase 1: Enhanced Backend Infrastructure
+- **PostgreSQL Integration**: Implement user management and data persistence
+  - User authentication and authorization
+  - Portfolio data storage and retrieval
+  - Historical data tracking and analytics
+  - User preferences and settings management
+- **Real Data Sources**: Integrate live financial APIs
+  - Polygon.io for real-time market data
+  - Financial Modeling Prep for fundamental data
+  - NewsAPI for financial news and sentiment
+  - Alpha Vantage for technical indicators
+
+### Phase 2: Advanced AI & Analytics
+- **Enhanced LangChain Integration**: 
+  - Multi-agent financial analysis system
+  - Personalized investment recommendations
+  - Risk assessment algorithms
+  - Portfolio rebalancing suggestions
+- **Machine Learning Models**:
+  - Stock price prediction models
+  - Risk scoring algorithms
+  - Portfolio optimization using modern portfolio theory
+  - Sentiment analysis for market timing
+
+### Phase 3: Enterprise Features
+- **User Management System**:
+  - Role-based access control (Individual, Professional, Enterprise)
+  - Team collaboration features
+  - Portfolio sharing and benchmarking
+  - Advanced reporting and compliance tools
+- **Data Management**:
+  - Custom data import/export
+  - Historical data analysis
+  - Performance benchmarking
+  - Regulatory compliance reporting
+
+### Phase 4: Advanced Real-Time Features
+- **WebSocket Infrastructure**: 
+  - Dedicated WebSocket server for real-time updates
+  - Push notifications for market events
+  - Live portfolio tracking
+  - Real-time risk alerts
+- **Mobile Applications**:
+  - Native iOS and Android apps
+  - Push notifications
+  - Offline data synchronization
+  - Biometric authentication
+
+### Phase 5: Platform Expansion
+- **Multi-Asset Support**:
+  - Cryptocurrency trading
+  - Forex markets
+  - Commodities and futures
+  - Alternative investments
+- **Global Markets**:
+  - International stock exchanges
+  - Multi-currency support
+  - Regional market analysis
+  - Global economic indicators
+
+## 🛠️ Technical Improvements Planned
+
+### Backend Architecture
+- **Microservices**: Break down monolithic backend into specialized services
+- **Message Queues**: Implement Redis/RabbitMQ for asynchronous processing
+- **Caching Layer**: Redis for performance optimization
+- **Load Balancing**: Horizontal scaling for high availability
+
+### Database Design
+- **PostgreSQL Schema**:
+  ```sql
+  -- User Management
+  users (id, email, password_hash, role, created_at)
+  user_profiles (user_id, first_name, last_name, risk_tolerance, investment_goals)
+  
+  -- Portfolio Management
+  portfolios (id, user_id, name, description, created_at)
+  portfolio_holdings (portfolio_id, symbol, shares, avg_price, purchase_date)
+  
+  -- Market Data
+  stock_prices (symbol, price, volume, timestamp)
+  market_indicators (indicator_name, value, timestamp)
+  
+  -- Analytics
+  user_analytics (user_id, action_type, metadata, timestamp)
+  portfolio_performance (portfolio_id, date, value, return_pct)
+  ```
+
+### Security Enhancements
+- **JWT Authentication**: Secure token-based authentication
+- **Rate Limiting**: API usage throttling and abuse prevention
+- **Data Encryption**: Sensitive data encryption at rest and in transit
+- **Audit Logging**: Comprehensive activity tracking and compliance
+
+### Performance Optimization
+- **CDN Integration**: Global content delivery for faster loading
+- **Database Indexing**: Optimized queries for large datasets
+- **Background Jobs**: Asynchronous processing for heavy computations
+- **Horizontal Scaling**: Load balancing across multiple instances
+
+## 📊 Success Metrics & KPIs
+
+### User Engagement
+- **Daily Active Users**: Target 1,000+ active users
+- **Session Duration**: Average 15+ minutes per session
+- **Feature Adoption**: 80%+ users using portfolio optimization
+
+### Technical Performance
+- **API Response Time**: <200ms for 95% of requests
+- **Uptime**: 99.9% availability target
+- **Error Rate**: <0.1% error rate for critical endpoints
+
+### Business Impact
+- **User Retention**: 70%+ monthly retention rate
+- **Portfolio Performance**: Track user portfolio returns vs benchmarks
+- **User Satisfaction**: 4.5+ star rating target
+
+## 🔄 Development Methodology
+
+### Agile Development
+- **Sprint Planning**: 2-week development cycles
+- **User Stories**: Feature-driven development with user feedback
+- **Continuous Integration**: Automated testing and deployment
+- **Regular Releases**: Monthly feature updates
+
+### Quality Assurance
+- **Automated Testing**: Unit, integration, and end-to-end tests
+- **Code Review**: Peer review process for all changes
+- **Performance Testing**: Load testing and optimization
+- **Security Audits**: Regular security assessments
+
+This roadmap provides a clear path from the current simplified deployment to a full-featured, enterprise-ready financial analytics platform.
 
 ## 🏗️ **Architecture**
 
@@ -385,3 +514,11 @@ For support and questions:
 **Team Member**: Kiranmayi Ganti  
 **Submission Date**: August 16, 2025  
 **Capstone Project**: Financial Analytics Platform
+
+## 📚 Documentation
+
+- [CAPSTONE_DOCUMENTATION.md](CAPSTONE_DOCUMENTATION.md) - Comprehensive technical documentation
+- [CAPSTONE_PRESENTATION_SUMMARY.md](CAPSTONE_PRESENTATION_SUMMARY.md) - Presentation guide and key points
+- [FINAL_ACCOMPLISHMENT_SUMMARY.md](FINAL_ACCOMPLISHMENT_SUMMARY.md) - Project achievements summary
+- [FUTURE_SCOPE.md](FUTURE_SCOPE.md) - Development roadmap and future enhancements
+- [CAPSTONE_SUBMISSION_PREPARATION.md](CAPSTONE_SUBMISSION_PREPARATION.md) - Submission instructions
