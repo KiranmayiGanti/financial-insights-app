@@ -296,28 +296,6 @@ export default function Dashboard() {
                       </Paper>
                     </ErrorBoundary>
                   </Grid>
-
-                  {/* API Status Card */}
-                  <Grid item xs={12} lg={6}>
-                    <ErrorBoundary fallback={<ErrorFallback component="API Status" />}>
-                      <Paper elevation={3} sx={{ p: 1, minHeight: 300, height: 'fit-content' }}>
-                        <Suspense fallback={<LoadingFallback />}>
-                          <APIStatusCard />
-                        </Suspense>
-                      </Paper>
-                    </ErrorBoundary>
-                  </Grid>
-
-                  {/* API Test Panel */}
-                  <Grid item xs={12} lg={6}>
-                    <ErrorBoundary fallback={<ErrorFallback component="API Test Panel" />}>
-                      <Paper elevation={3} sx={{ p: 1, minHeight: 300, height: 'fit-content' }}>
-                        <Suspense fallback={<LoadingFallback />}>
-                          <APITestPanel />
-                        </Suspense>
-                      </Paper>
-                    </ErrorBoundary>
-                  </Grid>
                 </Grid>
               </Grow>
             )}
