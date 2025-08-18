@@ -11,7 +11,8 @@ import {
   Skeleton,
   LinearProgress,
   Collapse,
-  Paper
+  Paper,
+  Button
 } from '@mui/material';
 import {
   Refresh,
@@ -491,7 +492,17 @@ export const PortfolioChart = ({
   
   // Transform data for different chart types
   const chartData = useMemo(() => {
-    if (!portfolio?.allocations) return [];
+    if (!portfolio?.allocations) {
+      // Fallback data if no portfolio data is available
+      console.log('Using fallback data for chart');
+      return [
+        { id: 'AAPL', label: 'Apple Inc.', value: 30, color: '#0088FE', change_percent: 2.5, current_price: 150, sector: 'Technology', allocation_value: 30000 },
+        { id: 'MSFT', label: 'Microsoft Corp.', value: 25, color: '#00C49F', change_percent: 1.8, current_price: 300, sector: 'Technology', allocation_value: 25000 },
+        { id: 'GOOGL', label: 'Alphabet Inc.', value: 20, color: '#FFBB28', change_percent: -0.5, current_price: 2800, sector: 'Technology', allocation_value: 20000 },
+        { id: 'AMZN', label: 'Amazon.com Inc.', value: 15, color: '#FF8042', change_percent: 3.2, current_price: 3200, sector: 'Consumer', allocation_value: 15000 },
+        { id: 'TSLA', label: 'Tesla Inc.', value: 10, color: '#8884D8', change_percent: 5.1, current_price: 800, sector: 'Automotive', allocation_value: 10000 }
+      ];
+    }
     
     return portfolio.allocations.map(item => ({
       id: item.symbol,
@@ -631,18 +642,21 @@ export const PortfolioChart = ({
   // Handle refresh
   const handleRefresh = useCallback(async () => {
     try {
+      console.log('Refreshing portfolio data...');
       await refreshPortfolio();
+      console.log('Portfolio data refreshed');
       // Analytics tracking removed for compatibility
     } catch (error) {
+      console.error('Error refreshing portfolio:', error);
       // Analytics tracking removed for compatibility
     }
   }, [refreshPortfolio]);
   
-  // Loading state
-  if (isLoading) {
+  // Loading state - show skeleton but allow chart to render with fallback data
+  if (isLoading && !portfolio) {
     return <LoadingSkeleton />;
   }
-  
+
   // Error state
   if (error) {
     return (
@@ -652,12 +666,56 @@ export const PortfolioChart = ({
       />
     );
   }
-  
-  // No data state
-  if (!portfolio || !portfolio.allocations) {
+
+  // Debug information
+  console.log('PortfolioChart Debug:', {
+    portfolio,
+    allocations: portfolio?.allocations,
+    chartData,
+    isLoading,
+    error
+  });
+
+  // No data state with better debugging
+  if (!portfolio) {
+    return (
+      <Alert severity="warning" sx={{ m: 2 }}>
+        <Typography variant="body1" gutterBottom>
+          Portfolio data not loaded
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Status: {isLoading ? 'Loading...' : 'No data received'}
+        </Typography>
+        <Button 
+          size="small" 
+          onClick={handleRefresh} 
+          sx={{ mt: 1 }}
+        >
+          Retry
+        </Button>
+      </Alert>
+    );
+  }
+
+  if (!portfolio.allocations || portfolio.allocations.length === 0) {
     return (
       <Alert severity="info" sx={{ m: 2 }}>
-        No portfolio data available
+        <Typography variant="body1" gutterBottom>
+          No portfolio allocations available
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Portfolio value: ${portfolio.total_value?.toLocaleString() || 'N/A'}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Allocations count: {portfolio.allocations?.length || 0}
+        </Typography>
+        <Button 
+          size="small" 
+          onClick={handleRefresh} 
+          sx={{ mt: 1 }}
+        >
+          Refresh
+        </Button>
       </Alert>
     );
   }
@@ -679,6 +737,15 @@ export const PortfolioChart = ({
                     color="success"
                     variant="outlined"
                     icon={<TrendingUp />}
+                  />
+                )}
+                {!portfolio?.allocations && (
+                  <Chip
+                    label="Demo Data"
+                    size="small"
+                    color="warning"
+                    variant="outlined"
+                    icon={<Info />}
                   />
                 )}
               </Box>
@@ -735,6 +802,36 @@ export const PortfolioChart = ({
                 />
               </Box>
             )}
+
+            {/* Data Status and Refresh */}
+            <Box sx={{ 
+              display: 'flex', 
+              justifyContent: 'space-between', 
+              alignItems: 'center', 
+              mb: 2, 
+              p: 1, 
+              bgcolor: 'grey.50', 
+              borderRadius: 1,
+              flexShrink: 0
+            }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Typography variant="body2" color="text.secondary">
+                  Data Source: {portfolio?.allocations ? 'Portfolio API' : 'Demo Data'}
+                </Typography>
+                {isLoading && (
+                  <Chip label="Loading..." size="small" color="info" />
+                )}
+              </Box>
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={handleRefresh}
+                disabled={isLoading}
+                startIcon={<Refresh />}
+              >
+                {isLoading ? 'Refreshing...' : 'Refresh Data'}
+              </Button>
+            </Box>
             
             {/* Chart */}
             <Box sx={{ 
