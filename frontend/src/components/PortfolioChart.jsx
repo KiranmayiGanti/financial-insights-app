@@ -258,90 +258,27 @@ const ChartLegend = ({ data, onItemClick, selectedItems = [] }) => {
           </IconButton>
         </Box>
         
-        <Collapse in={expanded}>
-          <Box sx={{ 
-            display: 'flex', 
-            flexWrap: 'wrap', 
-            gap: 1,
-            maxHeight: 200,
-            overflowY: 'auto'
-          }}>
-            {data.map((item) => {
-              const isSelected = selectedItems.includes(item.id);
-              const change = item.change_percent || 0;
-              const isPositive = change >= 0;
-              
-              return (
-                <Chip
-                  key={item.id}
-                  label={`${item.id} (${item.value.toFixed(1)}%)`}
-                  size="small"
-                  variant={isSelected ? "filled" : "outlined"}
-                  color={isPositive ? "success" : "error"}
-                  onClick={() => onItemClick?.(item.id)}
-                  sx={{
-                    cursor: 'pointer',
-                    fontSize: '0.75rem',
-                    height: 24,
-                    '&:hover': {
-                      opacity: 0.8
-                    }
-                  }}
-                />
-              );
-            })}
-          </Box>
-        </Collapse>
-        
-        {/* Compact view when collapsed */}
-        {!expanded && (
-          <Box sx={{ 
-            display: 'flex', 
-            flexWrap: 'wrap', 
-            gap: 0.5,
-            maxHeight: 80,
-            overflowY: 'auto'
-          }}>
-            {data.slice(0, 8).map((item) => {
-              const change = item.change_percent || 0;
-              const isPositive = change >= 0;
-              
-              return (
-                <Chip
-                  key={item.id}
-                  label={`${item.id}`}
-                  size="small"
-                  variant="outlined"
-                  color={isPositive ? "success" : "error"}
-                  onClick={() => onItemClick?.(item.id)}
-                  sx={{
-                    cursor: 'pointer',
-                    fontSize: '0.7rem',
-                    height: 20,
-                    minWidth: 'auto',
-                    px: 0.5,
-                    '&:hover': {
-                      opacity: 0.8
-                    }
-                  }}
-                />
-              );
-            })}
-            {data.length > 8 && (
-              <Chip
-                label={`+${data.length - 8} more`}
-                size="small"
-                variant="outlined"
-                sx={{
-                  fontSize: '0.7rem',
-                  height: 20,
-                  minWidth: 'auto',
-                  px: 0.5
-                }}
-              />
-            )}
-          </Box>
-        )}
+        <Box sx={{ 
+          maxHeight: expanded ? 'none' : 80, 
+          overflowY: 'auto',
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 1
+        }}>
+          {data.map((item, index) => (
+            <Chip
+              key={item.id}
+              label={`${item.id}: ${item.value}%`}
+              size="small"
+              variant={selectedItems.includes(item.id) ? 'filled' : 'outlined'}
+              onClick={() => onItemClick?.(item.id)}
+              sx={{ 
+                cursor: onItemClick ? 'pointer' : 'default',
+                '&:hover': onItemClick ? { opacity: 0.8 } : {}
+              }}
+            />
+          ))}
+        </Box>
       </CardContent>
     </Card>
   );
@@ -432,13 +369,6 @@ export const PortfolioChart = ({
     const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D', '#FFC658', '#FF6B6B'];
     const chartHeight = currentChartType === 'pie' || currentChartType === 'donut' ? 300 : 400;
     
-    console.log('📊 renderChart called with:', {
-      currentChartType,
-      chartHeight,
-      chartData,
-      chartDataLength: chartData.length
-    });
-    
     switch (currentChartType) {
       case 'bar':
         return (
@@ -495,112 +425,124 @@ export const PortfolioChart = ({
   };
 
   return (
-    <div style={{ 
-      border: '3px solid red', 
-      padding: '20px', 
-      margin: '10px',
-      backgroundColor: '#fff3cd'
-    }}>
-      <Typography variant="h4" color="error" gutterBottom>
-        🚨 PORTFOLIO CHART DEBUG MODE 🚨
-      </Typography>
-      
-      <Typography variant="body1" gutterBottom>
-        Component is rendering! Chart Type: {currentChartType}
-      </Typography>
-      
-      <Typography variant="body1" gutterBottom>
-        Chart Data: {chartData.length} items
-      </Typography>
-      
-      <Typography variant="body1" gutterBottom>
-        Portfolio: {finalPortfolio ? '✅ Loaded' : '❌ Not loaded'}
-      </Typography>
-      
-      <Typography variant="body1" gutterBottom>
-        Allocations: {finalPortfolio?.allocations?.length || 0} items
-      </Typography>
-      
-      {/* Chart Type Selector */}
-      <Box sx={{ mb: 2, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-        {['pie', 'donut', 'bar', 'line'].map((type) => (
-          <Button
-            key={type}
-            variant={currentChartType === type ? 'contained' : 'outlined'}
-            size="small"
-            onClick={() => setCurrentChartType(type)}
-          >
-            {type.toUpperCase()}
-          </Button>
-        ))}
-      </Box>
-      
-      {/* Chart Display */}
-      <Box sx={{ 
-        width: '100%', 
-        height: 400, 
-        border: '2px solid blue', 
-        borderRadius: 2,
-        p: 2,
-        bgcolor: 'white'
-      }}>
-        <Typography variant="h6" color="primary" gutterBottom>
-          Chart: {currentChartType.toUpperCase()}
-        </Typography>
-        
-        {(() => {
-          try {
-            return renderChart();
-          } catch (chartError) {
-            console.error('❌ Chart rendering error:', chartError);
-            return (
-              <Box sx={{ 
-                display: 'flex', 
-                flexDirection: 'column', 
-                alignItems: 'center', 
-                justifyContent: 'center',
-                height: '100%',
-                p: 2,
-                border: '1px solid red',
-                borderRadius: 1
-              }}>
-                <Typography variant="h6" color="error" gutterBottom>
-                  ❌ Chart Error
-                </Typography>
-                <Typography variant="body2" color="text.secondary" textAlign="center">
-                  {chartError.message}
-                </Typography>
-                <Button 
-                  variant="outlined" 
-                  onClick={handleRefresh}
-                  sx={{ mt: 2 }}
-                >
-                  Retry Chart
-                </Button>
+    <MCPErrorBoundary agent="PortfolioChart">
+      <div style={{ height: '100%', overflow: 'hidden' }}>
+        <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+          <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', p: 2 }}>
+            {/* Header */}
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexShrink: 0 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PieChart color="primary" />
+                <Typography variant="h6">Portfolio Allocation</Typography>
+                <Chip
+                  label="Live Data"
+                  size="small"
+                  color="success"
+                  variant="outlined"
+                  icon={<TrendingUp />}
+                />
               </Box>
-            );
-          }
-        })()}
-      </Box>
-      
-      <Button 
-        variant="contained" 
-        color="primary" 
-        onClick={() => console.log('Button clicked!')}
-        sx={{ mt: 2 }}
-      >
-        Test Button - Check Console
-      </Button>
-      
-      <Box sx={{ mt: 3, p: 2, border: '2px solid blue', borderRadius: 2 }}>
-        <Typography variant="h6" color="primary">
-          Chart Container Test
-        </Typography>
-        <Typography variant="body2">
-          If you can see this, the component is working!
-        </Typography>
-      </Box>
-    </div>
+              
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                {/* Chart type selector */}
+                <MuiTooltip title="Chart Type">
+                  <IconButton
+                    size="small"
+                    onClick={() => {
+                      const types = ['pie', 'donut', 'bar', 'line'];
+                      const currentIndex = types.indexOf(currentChartType);
+                      const nextType = types[(currentIndex + 1) % types.length];
+                      setCurrentChartType(nextType);
+                    }}
+                  >
+                    {currentChartType === 'pie' && <PieChart />}
+                    {currentChartType === 'donut' && <PieChart />}
+                    {currentChartType === 'bar' && <BarChart />}
+                    {currentChartType === 'line' && <ShowChart />}
+                  </IconButton>
+                </MuiTooltip>
+                
+                {/* Refresh button */}
+                <MuiTooltip title="Refresh Data">
+                  <IconButton
+                    size="small"
+                    onClick={handleRefresh}
+                    disabled={isLoading}
+                  >
+                    <Refresh />
+                  </IconButton>
+                </MuiTooltip>
+              </Box>
+            </Box>
+            
+            {/* Portfolio Summary */}
+            {showSummary && !compact && (
+              <Box sx={{ flexShrink: 0, mb: 2 }}>
+                <PortfolioSummary 
+                  portfolio={finalPortfolio} 
+                  streamData={null}
+                />
+              </Box>
+            )}
+            
+            {/* Chart */}
+            <Box sx={{ 
+              flex: 1,
+              minHeight: 300,
+              maxHeight: 500,
+              position: 'relative',
+              overflow: 'hidden',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}>
+              {(() => {
+                try {
+                  return renderChart();
+                } catch (chartError) {
+                  console.error('Chart rendering error:', chartError);
+                  return (
+                    <Box sx={{ 
+                      display: 'flex', 
+                      flexDirection: 'column', 
+                      alignItems: 'center', 
+                      justifyContent: 'center',
+                      height: '100%',
+                      p: 2
+                    }}>
+                      <Typography variant="h6" color="error" gutterBottom>
+                        Chart Error
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" textAlign="center">
+                        {chartError.message}
+                      </Typography>
+                      <Button 
+                        variant="outlined" 
+                        onClick={handleRefresh}
+                        sx={{ mt: 2 }}
+                      >
+                        Retry Chart
+                      </Button>
+                    </Box>
+                  );
+                }
+              })()}
+            </Box>
+            
+            {/* Chart Legend */}
+            {showLegend && !compact && (
+              <Box sx={{ flexShrink: 0 }}>
+                <ChartLegend
+                  data={chartData}
+                  onItemClick={onItemClick}
+                  selectedItems={selectedItems}
+                />
+              </Box>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </MCPErrorBoundary>
   );
 };
 
