@@ -60,16 +60,28 @@ class PerformanceMonitor extends EventEmitter {
       return;
     }
     
-    this.isMonitoring = true;
-    this.setupObservers();
-    this.monitorPageLoad();
-    this.monitorNavigation();
-    this.monitorResources();
-    this.monitorMemory();
-    this.monitorErrors();
-    
-    console.log('🚀 Performance monitoring started successfully');
-    this.emit('monitoring-started');
+    try {
+      console.log('🔍 Starting performance monitoring...');
+      console.log('🔍 Browser support check:');
+      console.log('  - PerformanceObserver:', 'PerformanceObserver' in window);
+      console.log('  - Performance API:', 'performance' in window);
+      console.log('  - Memory API:', 'memory' in performance);
+      
+      this.isMonitoring = true;
+      this.setupObservers();
+      this.monitorPageLoad();
+      this.monitorNavigation();
+      this.monitorResources();
+      this.monitorMemory();
+      this.monitorErrors();
+      
+      console.log('🚀 Performance monitoring started successfully');
+      this.emit('monitoring-started');
+    } catch (error) {
+      console.error('❌ Failed to start performance monitoring:', error);
+      this.isMonitoring = false;
+      throw error; // Re-throw to let caller handle it
+    }
   }
 
   stop() {

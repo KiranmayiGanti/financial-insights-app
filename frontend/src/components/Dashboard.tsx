@@ -19,7 +19,7 @@ import {
   RealTimeData
 } from './index';
 import HelpGuide from './HelpGuide.jsx';
-import usePerformanceMonitor from '../hooks/usePerformanceMonitor';
+import usePerformanceMonitor from '../hooks/usePerformanceMonitor.js';
 import useOptimizedScroll from '../hooks/useOptimizedScroll';
 
   // Lazy load heavy components for better performance
@@ -380,8 +380,13 @@ export default function Dashboard() {
               <Grow in={true} timeout={400}>
                 <Box>
                   <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
-                    Performance Optimization & Monitoring
+                    Performance Optimization & Monitoring (Development Demo)
                   </Typography>
+                  
+                  <Alert severity="info" sx={{ mb: 2 }}>
+                    This is a development demo showing performance optimization techniques. 
+                    For production performance monitoring, use the "Performance Dashboard" tab.
+                  </Alert>
                   
                   {/* Help Guide for Performance Optimization */}
                   <HelpGuide tabName="performance" variant="inline" />

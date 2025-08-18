@@ -83,8 +83,24 @@ const PerformanceDashboard = () => {
   }, []);
 
   const startMonitoring = useCallback(() => {
-    performanceMonitor.start();
-    performanceMonitor.setThresholds(thresholds);
+    try {
+      console.log('🔍 Attempting to start performance monitoring...');
+      console.log('🔍 PerformanceMonitor available:', !!performanceMonitor);
+      console.log('🔍 PerformanceMonitor methods:', Object.getOwnPropertyNames(Object.getPrototypeOf(performanceMonitor)));
+      
+      performanceMonitor.start();
+      performanceMonitor.setThresholds(thresholds);
+      
+      console.log('✅ Performance monitoring started successfully');
+    } catch (error) {
+      console.error('❌ Failed to start performance monitoring:', error);
+      // Show user-friendly error
+      setWarnings(prev => [...prev, {
+        type: 'error',
+        message: `Failed to start monitoring: ${error.message}`,
+        timestamp: Date.now()
+      }]);
+    }
   }, [thresholds]);
 
   const stopMonitoring = useCallback(() => {
