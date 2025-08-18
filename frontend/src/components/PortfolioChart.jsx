@@ -7,7 +7,8 @@ import {
   Chip,
   IconButton,
   Tooltip as MuiTooltip,
-  Button
+  Button,
+  Collapse
 } from '@mui/material';
 import {
   Refresh,
