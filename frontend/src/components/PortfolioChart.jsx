@@ -269,13 +269,14 @@ const ChartLegend = ({ data, onItemClick, selectedItems = [] }) => {
           {data.map((item, index) => (
             <Chip
               key={item.id}
-              label={`${item.id}: ${item.value}%`}
+              label={`${item.id}: ${item.label} (${item.value}%)`}
               size="small"
               variant={selectedItems.includes(item.id) ? 'filled' : 'outlined'}
               onClick={() => onItemClick?.(item.id)}
               sx={{ 
                 cursor: onItemClick ? 'pointer' : 'default',
-                '&:hover': onItemClick ? { opacity: 0.8 } : {}
+                '&:hover': onItemClick ? { opacity: 0.8 } : {},
+                maxWidth: '100%'
               }}
             />
           ))}
@@ -376,9 +377,38 @@ export const PortfolioChart = ({
           <ResponsiveContainer width="100%" height={chartHeight}>
             <RechartsBarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="id" />
+              <XAxis dataKey="label" />
               <YAxis />
-              <Tooltip />
+              <Tooltip 
+                content={({ payload }) => {
+                  if (payload && payload.length > 0) {
+                    const data = payload[0].payload;
+                    return (
+                      <Box sx={{ 
+                        bgcolor: 'white', 
+                        p: 2, 
+                        border: '1px solid #ccc', 
+                        borderRadius: 1,
+                        boxShadow: 2
+                      }}>
+                        <Typography variant="subtitle2" fontWeight="bold">
+                          {data.label} ({data.id})
+                        </Typography>
+                        <Typography variant="body2">
+                          Allocation: {data.value}%
+                        </Typography>
+                        <Typography variant="body2">
+                          Value: ${data.allocation_value?.toLocaleString()}
+                        </Typography>
+                        <Typography variant="body2">
+                          Sector: {data.sector}
+                        </Typography>
+                      </Box>
+                    );
+                  }
+                  return null;
+                }}
+              />
               <Legend />
               <Bar dataKey="value" fill="#8884d8" />
             </RechartsBarChart>
@@ -390,9 +420,38 @@ export const PortfolioChart = ({
           <ResponsiveContainer width="100%" height={chartHeight}>
             <LineChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="id" />
+              <XAxis dataKey="label" />
               <YAxis />
-              <Tooltip />
+              <Tooltip 
+                content={({ payload }) => {
+                  if (payload && payload.length > 0) {
+                    const data = payload[0].payload;
+                    return (
+                      <Box sx={{ 
+                        bgcolor: 'white', 
+                        p: 2, 
+                        border: '1px solid #ccc', 
+                        borderRadius: 1,
+                        boxShadow: 2
+                      }}>
+                        <Typography variant="subtitle2" fontWeight="bold">
+                          {data.label} ({data.id})
+                        </Typography>
+                        <Typography variant="body2">
+                          Allocation: {data.value}%
+                        </Typography>
+                        <Typography variant="body2">
+                          Value: ${data.allocation_value?.toLocaleString()}
+                        </Typography>
+                        <Typography variant="body2">
+                          Sector: {data.sector}
+                        </Typography>
+                      </Box>
+                    );
+                  }
+                  return null;
+                }}
+              />
               <Legend />
               <Line type="monotone" dataKey="value" stroke="#8884d8" strokeWidth={2} />
             </LineChart>
@@ -408,7 +467,7 @@ export const PortfolioChart = ({
                 cx="50%"
                 cy="50%"
                 labelLine={false}
-                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                label={({ label, percent }) => `${label} ${(percent * 100).toFixed(0)}%`}
                 outerRadius={currentChartType === 'donut' ? 80 : 100}
                 innerRadius={currentChartType === 'donut' ? 40 : 0}
                 fill="#8884d8"
@@ -418,7 +477,36 @@ export const PortfolioChart = ({
                   <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                 ))}
               </Pie>
-              <Tooltip />
+              <Tooltip 
+                content={({ payload }) => {
+                  if (payload && payload.length > 0) {
+                    const data = payload[0].payload;
+                    return (
+                      <Box sx={{ 
+                        bgcolor: 'white', 
+                        p: 2, 
+                        border: '1px solid #ccc', 
+                        borderRadius: 1,
+                        boxShadow: 2
+                      }}>
+                        <Typography variant="subtitle2" fontWeight="bold">
+                          {data.label} ({data.id})
+                        </Typography>
+                        <Typography variant="body2">
+                          Allocation: {data.value}%
+                        </Typography>
+                        <Typography variant="body2">
+                          Value: ${data.allocation_value?.toLocaleString()}
+                        </Typography>
+                        <Typography variant="body2">
+                          Sector: {data.sector}
+                        </Typography>
+                      </Box>
+                    );
+                  }
+                  return null;
+                }}
+              />
             </RechartsPieChart>
           </ResponsiveContainer>
         );
