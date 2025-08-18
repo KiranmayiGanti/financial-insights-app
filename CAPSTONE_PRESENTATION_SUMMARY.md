@@ -10,6 +10,27 @@
 
 **Financial Analytics Platform** - A sophisticated, AI-powered portfolio optimization and financial analysis tool that demonstrates advanced web development, AI integration, and production engineering.
 
+## 🎯 **Problem Identification**
+
+### **Core Problem Statement**
+Individual investors and small financial advisors lack access to sophisticated financial analysis tools that combine real-time market data, news sentiment, and relationship insights to make informed investment decisions.
+
+### **Key Pain Points**
+- **Information Overload**: Thousands of news articles and market updates daily
+- **Fragmented Data**: Market data, news, and analysis exist in silos
+- **Limited Analysis**: Basic tools don't provide multi-factor analysis
+- **Time Constraints**: Manual research takes hours for comprehensive analysis
+- **Expensive Solutions**: Bloomberg Terminal (~$24k/year) is cost-prohibitive
+
+### **Target Users**
+- **Individual Retail Investors**: Self-directed investors seeking professional-grade analysis
+- **Small Investment Advisors**: Financial professionals managing client portfolios
+- **Finance Students and Researchers**: Academic users learning financial analysis
+- **Startup Financial Analysts**: Small teams requiring sophisticated analysis tools
+
+### **Our Solution**
+**Integrated AI-powered platform** that combines real-time data, news sentiment, and AI analysis at an accessible price point, democratizing access to professional-grade financial tools.
+
 ---
 
 ## 🚀 **Key Achievements - What Makes This Project Stand Out**
