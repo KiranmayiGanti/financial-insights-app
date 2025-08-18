@@ -1,8 +1,9 @@
 // Real AI Service for Financial Analytics
 class AIService {
   constructor() {
-    this.baseURL = process.env.REACT_APP_AI_API_URL || 'https://api.openai.com/v1';
-    this.apiKey = process.env.REACT_APP_OPENAI_API_KEY;
+    // Use import.meta.env for Vite/React applications
+    this.baseURL = import.meta.env.VITE_AI_API_URL || import.meta.env.REACT_APP_AI_API_URL || 'https://api.openai.com/v1';
+    this.apiKey = import.meta.env.VITE_OPENAI_API_KEY || import.meta.env.REACT_APP_OPENAI_API_KEY;
     this.model = 'gpt-4o-mini'; // Using GPT-4o-mini for cost efficiency
     this.maxTokens = 1000;
     this.temperature = 0.3; // Lower temperature for more focused financial responses
@@ -10,7 +11,21 @@ class AIService {
 
   // Check if AI service is properly configured
   isConfigured() {
-    return !!this.apiKey && !!this.baseURL;
+    const hasApiKey = !!this.apiKey;
+    const hasBaseURL = !!this.baseURL;
+    
+    // Debug logging
+    console.log('🔍 AI Service Configuration Check:');
+    console.log('  - API Key:', hasApiKey ? '✅ Set' : '❌ Missing');
+    console.log('  - Base URL:', hasBaseURL ? '✅ Set' : '❌ Missing');
+    console.log('  - Base URL Value:', this.baseURL);
+    console.log('  - Environment Variables:');
+    console.log('    VITE_OPENAI_API_KEY:', !!import.meta.env.VITE_OPENAI_API_KEY);
+    console.log('    REACT_APP_OPENAI_API_KEY:', !!import.meta.env.REACT_APP_OPENAI_API_KEY);
+    console.log('    VITE_AI_API_URL:', !!import.meta.env.VITE_AI_API_URL);
+    console.log('    REACT_APP_AI_API_URL:', !!import.meta.env.REACT_APP_AI_API_URL);
+    
+    return hasApiKey && hasBaseURL;
   }
 
   // Generate dynamic financial analysis using real AI
