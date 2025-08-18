@@ -10,7 +10,7 @@ import json
 
 async def test_polygon_direct():
     """Test Polygon API directly"""
-    api_key = "ULGblaAw1tGPW1ZQER6arT4zVuAo48fE"
+    api_key = os.getenv("POLYGON_API_KEY", "your-polygon-api-key")
     base_url = "https://api.polygon.io"
     
     print("🔍 Testing Polygon API directly...")

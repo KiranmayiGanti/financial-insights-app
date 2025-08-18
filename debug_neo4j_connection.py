@@ -18,11 +18,11 @@ async def test_different_connection_methods():
     # Test credentials
     uri_base = "5260b19b.databases.neo4j.io"
     username = "neo4j"
-    password = "iurWKN93jEQIOwhYwBe7zCzdo91-GeklpbPdK3p-Vrk"
+    password = os.getenv("NEO4J_PASSWORD", "your-neo4j-password")
     
     print(f"🔗 Base URI: {uri_base}")
     print(f"👤 Username: {username}")
-    print(f"🔑 Password: {password[:10]}...")
+    print(f"🔑 Password: {'*' * len(password) if password != 'your-neo4j-password' else 'Not Set'}")
     print()
     
     # Different connection methods to try
@@ -74,11 +74,9 @@ async def test_with_different_credentials():
         # Test with a simple connection first
         uri = "bolt+ssc://5260b19b.databases.neo4j.io"
         username = "neo4j"
-        password = "iurWKN93jEQIOwhYwBe7zCzdo91-GeklpbPdK3p-Vrk"
+        password = os.getenv("NEO4J_PASSWORD", "your-neo4j-password")
         
-        print(f"🔗 Testing URI: {uri}")
-        print(f"👤 Username: {username}")
-        print(f"🔑 Password: {password[:10]}...")
+        print(f"🔑 Password: {'*' * len(password) if password != 'your-neo4j-password' else 'Not Set'}")
         
         # Try to create driver without connecting
         try:

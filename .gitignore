@@ -35,7 +35,39 @@ wheels/
 .DS_Store
 Thumbs.db
 
-# Environment variables
+# Environment variables - CRITICAL SECURITY
 .env
 .env.local
+.env.production
+.env.development
+.env.test
 .vercel
+*.env
+
+# API Keys and Secrets - NEVER COMMIT THESE
+secrets/
+keys/
+credentials/
+*.key
+*.pem
+*.p12
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+dump.rdb
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Capstone submission files
+capstone-submission/
+*capstone*.zip
+KiranmayiGanti_capstone-submission/

@@ -69,7 +69,7 @@ def test_weaviate_connection():
     """Test Weaviate client connection"""
     print("\n=== Weaviate Client Test ===")
     
-    api_key = "ODg0eXRaWHpXbGFOSDRkVV8vUmRMcEdBMjJXcHBObk5vY0hCV1JtWkMydjFOWVRhWVdoU1pUZExXWnBEMEx6QTJOS2pHRjNCMnpQVjkyTWpBdw"
+    api_key = os.getenv("WEAVIATE_API_KEY", "your-weaviate-api-key")
     
     # Test different URL formats
     test_urls = [

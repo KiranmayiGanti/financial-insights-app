@@ -14,7 +14,7 @@ def test_official_connection():
     
     # Set environment variables for testing
     os.environ["WEAVIATE_URL"] = "https://jmelfrn5awtq9axekg.c0.us-west3.gcp.weaviate.cloud"
-    os.environ["WEAVIATE_API_KEY"] = "ODg0eXRaWHpXbGFOSDRkVV8vUmRMcEdBMjJXcHBObk5vY0hCV1JtWkMydjFOWVRhWVdoU1pUZExXWnBEMEx6QTJOS2pHRjNCMnpQVjkyTWpBdw"
+    os.environ["WEAVIATE_API_KEY"] = os.getenv("WEAVIATE_API_KEY", "your-weaviate-api-key")
     
     try:
         print(f"Connecting to: {os.environ['WEAVIATE_URL']}")
@@ -70,7 +70,7 @@ def test_with_different_urls():
         "https://jmelfrn5awtq9axekg.c0.us-west3.gcp.weaviate.cloud:443"
     ]
     
-    api_key = "ODg0eXRaWHpXbGFOSDRkVV8vUmRMcEdBMjJXcHBObk5vY0hCV1JtWkMydjFOWVRhWVdoU1pUZExXWnBEMEx6QTJOS2pHRjNCMnpQVjkyTWpBdw"
+    api_key = os.getenv("WEAVIATE_API_KEY", "your-weaviate-api-key")
     
     for url in test_urls:
         print(f"\nTesting URL: {url}")

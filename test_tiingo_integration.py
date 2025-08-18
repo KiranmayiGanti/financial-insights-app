@@ -29,7 +29,7 @@ async def test_tiingo_integration():
     print("=" * 50)
     
     # Set the Tiingo API key
-    os.environ["TIINGO_API_KEY"] = "60aac89f037a99e20fa1a49376118af387709ab3"
+    os.environ["TIINGO_API_KEY"] = os.getenv("TIINGO_API_KEY", "your-tiingo-api-key")
     
     # Initialize mock Redis client
     redis_client = MockRedisClient()
@@ -106,7 +106,7 @@ async def test_tiingo_fallback():
     print("=" * 50)
     
     # Set the Tiingo API key
-    os.environ["TIINGO_API_KEY"] = "60aac89f037a99e20fa1a49376118af387709ab3"
+    os.environ["TIINGO_API_KEY"] = os.getenv("TIINGO_API_KEY", "your-tiingo-api-key")
     
     # Initialize mock Redis client
     redis_client = MockRedisClient()
