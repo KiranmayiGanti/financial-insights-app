@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useCallback, useState } from 'react';
+import React, { useMemo, useCallback, useState } from 'react';
 import {
   Box,
   Card,
@@ -7,11 +7,6 @@ import {
   Chip,
   IconButton,
   Tooltip as MuiTooltip,
-  Alert,
-  Skeleton,
-  LinearProgress,
-  Collapse,
-  Paper,
   Button
 } from '@mui/material';
 import {
@@ -27,12 +22,7 @@ import {
 } from '@mui/icons-material';
 
 import { PieChart as RechartsPieChart, Pie, Cell, BarChart as RechartsBarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
-import { useSWRConfig } from 'swr';
 
-import { usePortfolioData } from '../hooks/useMCPData';
-import { useMarketStream } from '../hooks/useMarketStream';
-import { useMCPContext } from '../contexts/MCPContext';
-import { usePerformanceOptimization } from '../hooks/usePerformanceOptimization';
 import { MCPErrorBoundary } from './MCPErrorBoundary';
 
 // Enhanced tooltip component
@@ -679,39 +669,75 @@ export const PortfolioChart = ({
               alignItems: 'center',
               justifyContent: 'center'
             }}>
-              {/* Try to render the chart, with fallback */}
-              <Box sx={{ width: '100%', height: '100%' }}>
-                {(() => {
-                  try {
-                    return renderChart();
-                  } catch (chartError) {
-                    console.error('Chart rendering error:', chartError);
-                    return (
-                      <Box sx={{ 
-                        display: 'flex', 
-                        flexDirection: 'column', 
-                        alignItems: 'center', 
-                        justifyContent: 'center',
-                        height: '100%',
-                        p: 2
-                      }}>
-                        <Typography variant="h6" color="error" gutterBottom>
-                          Chart Error
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary" textAlign="center">
-                          {chartError.message}
-                        </Typography>
-                        <Button 
-                          variant="outlined" 
-                          onClick={handleRefresh}
-                          sx={{ mt: 2 }}
-                        >
-                          Retry Chart
-                        </Button>
-                      </Box>
-                    );
-                  }
-                })()}
+              {/* Simple HTML Chart Test */}
+              <Box sx={{ 
+                width: '100%', 
+                height: '100%', 
+                display: 'flex', 
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                <Typography variant="h6" gutterBottom>
+                  Chart Test - {currentChartType.toUpperCase()}
+                </Typography>
+                
+                {/* Simple HTML Chart */}
+                <Box sx={{ 
+                  width: 300, 
+                  height: 200, 
+                  border: '2px solid #ccc',
+                  borderRadius: 2,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  bgcolor: 'grey.100'
+                }}>
+                  <Typography variant="body1" color="text.secondary">
+                    Simple Chart Container
+                  </Typography>
+                </Box>
+                
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                  Chart Type: {currentChartType} | Data: {chartData.length} items
+                </Typography>
+                
+                {/* Try to render the Recharts chart */}
+                <Box sx={{ mt: 2, width: '100%', height: 300 }}>
+                  {(() => {
+                    try {
+                      return renderChart();
+                    } catch (chartError) {
+                      console.error('Chart rendering error:', chartError);
+                      return (
+                        <Box sx={{ 
+                          display: 'flex', 
+                          flexDirection: 'column', 
+                          alignItems: 'center', 
+                          justifyContent: 'center',
+                          height: '100%',
+                          p: 2,
+                          border: '1px solid red',
+                          borderRadius: 1
+                        }}>
+                          <Typography variant="h6" color="error" gutterBottom>
+                            Recharts Error
+                          </Typography>
+                          <Typography variant="body2" color="text.secondary" textAlign="center">
+                            {chartError.message}
+                          </Typography>
+                          <Button 
+                            variant="outlined" 
+                            onClick={handleRefresh}
+                            sx={{ mt: 2 }}
+                          >
+                            Retry Chart
+                          </Button>
+                        </Box>
+                      );
+                    }
+                  })()}
+                </Box>
               </Box>
               
               {/* Performance optimization status */}
