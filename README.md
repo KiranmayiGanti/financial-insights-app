@@ -43,8 +43,13 @@ Our platform solves these problems by creating an **AI-powered financial intelli
 - **Real-Time Data**: WebSocket streaming and live updates
 - **Multiple Data Sources**: Polygon, Finnhub, FinancialModelingPrep, NewsAPI
 - **Hybrid Search**: Vector (Weaviate) + Graph (Neo4j) database integration
+- **System Design**: Comprehensive architecture documentation in `SYSTEM_DESIGN_DIAGRAM.md`
 
-### 🛠️ **Technology Stack**
+### 🏗️ **System Architecture**
+
+For detailed system design and architecture diagrams, see [`SYSTEM_DESIGN_DIAGRAM.md`](./SYSTEM_DESIGN_DIAGRAM.md).
+
+## 🛠️ **Technology Stack**
 
 #### **Frontend**
 - **React 18 + TypeScript**: Modern, type-safe development
