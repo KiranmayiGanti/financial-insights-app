@@ -414,11 +414,30 @@ export const PortfolioChart = ({
     const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D', '#FFC658', '#FF6B6B'];
     const chartHeight = currentChartType === 'pie' || currentChartType === 'donut' ? 300 : 400;
     
+    // Debug chart data
+    console.log('renderChart called with:', {
+      currentChartType,
+      chartHeight,
+      chartData,
+      chartDataLength: chartData.length
+    });
+    
+    // Test with simple data first
+    const testData = [
+      { id: 'AAPL', value: 30, name: 'Apple' },
+      { id: 'MSFT', value: 25, name: 'Microsoft' },
+      { id: 'GOOGL', value: 20, name: 'Google' },
+      { id: 'AMZN', value: 15, name: 'Amazon' },
+      { id: 'TSLA', value: 10, name: 'Tesla' }
+    ];
+    
+    console.log('Using test data:', testData);
+    
     switch (currentChartType) {
       case 'bar':
         return (
           <ResponsiveContainer width="100%" height={chartHeight}>
-            <RechartsBarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+            <RechartsBarChart data={testData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="id" />
               <YAxis />
@@ -432,7 +451,7 @@ export const PortfolioChart = ({
       case 'line':
         return (
           <ResponsiveContainer width="100%" height={chartHeight}>
-            <LineChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+            <LineChart data={testData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="id" />
               <YAxis />
@@ -448,7 +467,7 @@ export const PortfolioChart = ({
           <ResponsiveContainer width="100%" height={chartHeight}>
             <PieChart>
               <Pie
-                data={chartData}
+                data={testData}
                 cx="50%"
                 cy="50%"
                 labelLine={false}
@@ -458,7 +477,7 @@ export const PortfolioChart = ({
                 fill="#8884d8"
                 dataKey="value"
               >
-                {chartData.map((entry, index) => (
+                {testData.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                 ))}
               </Pie>
@@ -660,7 +679,40 @@ export const PortfolioChart = ({
               alignItems: 'center',
               justifyContent: 'center'
             }}>
-              {renderChart()}
+              {/* Try to render the chart, with fallback */}
+              <Box sx={{ width: '100%', height: '100%' }}>
+                {(() => {
+                  try {
+                    return renderChart();
+                  } catch (chartError) {
+                    console.error('Chart rendering error:', chartError);
+                    return (
+                      <Box sx={{ 
+                        display: 'flex', 
+                        flexDirection: 'column', 
+                        alignItems: 'center', 
+                        justifyContent: 'center',
+                        height: '100%',
+                        p: 2
+                      }}>
+                        <Typography variant="h6" color="error" gutterBottom>
+                          Chart Error
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary" textAlign="center">
+                          {chartError.message}
+                        </Typography>
+                        <Button 
+                          variant="outlined" 
+                          onClick={handleRefresh}
+                          sx={{ mt: 2 }}
+                        >
+                          Retry Chart
+                        </Button>
+                      </Box>
+                    );
+                  }
+                })()}
+              </Box>
               
               {/* Performance optimization status */}
               {/* Removed performance optimization status */}
